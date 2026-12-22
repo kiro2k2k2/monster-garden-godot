@@ -192,7 +192,8 @@ func _fill_list() -> void:
 	scroll.custom_minimum_size.y = minf(Game.monsters.size() * 48.0, 340.0)
 	if Game.selected != _listed:
 		_listed = Game.selected
-		get_tree().process_frame.connect(_show_chosen_row, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		if not get_tree().process_frame.is_connected(_show_chosen_row):
+			get_tree().process_frame.connect(_show_chosen_row, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 
 ## Scrolls a long list to the selected monster.
