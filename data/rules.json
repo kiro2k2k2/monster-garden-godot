@@ -1,0 +1,7 @@
+{
+  "source": "Numbers taken from the browser game's index.html (startFruit, stepFruit, dashCdFor, freshState).",
+  "love": { "min": -100, "max": 100, "start": 0, "hearts_float_from": 50 },
+  "dash_cooldown": { "base_seconds": 6.0, "change_per_10_love": 0.05 },
+  "start_fruits": { "apple": 3 },
+  "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5 }
+}

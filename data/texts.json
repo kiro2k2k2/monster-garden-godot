@@ -1,0 +1,16 @@
+{
+  "love": { "en": "Love", "de": "Liebe" },
+  "feed": { "en": "Feed", "de": "Füttern" },
+  "dash_cooldown": { "en": "Dash cooldown {seconds}s", "de": "Dash-Abklingzeit {seconds} s" },
+  "loved_fruit": { "en": "{name} loved the {fruit}! Love {love}", "de": "{name} liebte {fruit}! Liebe {love}" },
+  "dash_now": { "en": " · dash cooldown now {seconds}s", "de": " · Dash-Abklingzeit jetzt {seconds} s" },
+  "so_happy": { "en": "{name} is so happy! Hearts float around now.", "de": "{name} ist so glücklich! Jetzt schweben Herzen um es herum." },
+  "get_apples": { "en": "+3 (test)", "de": "+3 (Test)" },
+  "placeholder_monster": { "en": "Test Monster", "de": "Testmonster" },
+  "follow_on": { "en": "Camera follows your monster", "de": "Kamera folgt deinem Monster" },
+  "follow_off": { "en": "Free camera", "de": "Freie Kamera" },
+  "help": {
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed · H: hide help",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: füttern · H: Hilfe ausblenden"
+  }
+}

@@ -1,0 +1,233 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/icon.gd" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/Fredoka.ttf" id="3"]
+
+[sub_resource type="FontVariation" id="font"]
+base_font = ExtResource("3")
+variation_opentype = { 2003265652: 560 }
+
+[sub_resource type="StyleBoxFlat" id="card"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.97, 0.89, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(1, 0.84, 0.4, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 7
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+bg_color = Color(1, 0.91, 0.56, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 7
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="button_down"]
+bg_color = Color(0.96, 0.75, 0.3, 1)
+border_width_left = 3
+border_width_top = 5
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="button_off"]
+bg_color = Color(0.86, 0.82, 0.76, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 7
+border_color = Color(0.45, 0.38, 0.5, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="bar_back"]
+bg_color = Color(0.9, 0.84, 0.8, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(1, 0.435, 0.612, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.13, 0.33, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="Theme" id="theme"]
+default_font = SubResource("font")
+default_font_size = 18
+Button/styles/disabled = SubResource("button_off")
+Button/styles/focus = SubResource("button_hover")
+Button/styles/hover = SubResource("button_hover")
+Button/styles/normal = SubResource("button")
+Button/styles/pressed = SubResource("button_down")
+Label/colors/font_color = Color(0.24, 0.13, 0.33, 1)
+PanelContainer/styles/panel = SubResource("card")
+ProgressBar/styles/background = SubResource("bar_back")
+ProgressBar/styles/fill = SubResource("bar_fill")
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = SubResource("theme")
+
+[node name="Card" type="PanelContainer" parent="Root"]
+offset_left = 18.0
+offset_top = 18.0
+offset_right = 268.0
+offset_bottom = 128.0
+mouse_filter = 2
+
+[node name="Lines" type="VBoxContainer" parent="Root/Card"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="Root/Card/Lines"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+text = "Test Monster"
+
+[node name="LoveRow" type="HBoxContainer" parent="Root/Card/Lines"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Heart" type="Control" parent="Root/Card/Lines/LoveRow"]
+custom_minimum_size = Vector2(24, 24)
+script = ExtResource("2")
+kind = "heart"
+
+[node name="LoveBar" type="ProgressBar" parent="Root/Card/Lines/LoveRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 18)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+show_percentage = false
+
+[node name="LoveLabel" type="Label" parent="Root/Card/Lines/LoveRow"]
+unique_name_in_owner = true
+text = "Love 0"
+
+[node name="DashLabel" type="Label" parent="Root/Card/Lines"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.42, 0.32, 0.5, 1)
+theme_override_font_sizes/font_size = 15
+text = "Dash cooldown 6.0s"
+
+[node name="FeedButton" type="Button" parent="Root"]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -56.0
+offset_top = -134.0
+offset_right = 56.0
+offset_bottom = -20.0
+focus_mode = 0
+
+[node name="Apple" type="Control" parent="Root/FeedButton"]
+offset_left = 25.0
+offset_top = 10.0
+offset_right = 87.0
+offset_bottom = 72.0
+script = ExtResource("2")
+
+[node name="CountLabel" type="Label" parent="Root/FeedButton"]
+unique_name_in_owner = true
+offset_left = 74.0
+offset_top = 6.0
+offset_right = 106.0
+offset_bottom = 30.0
+theme_override_font_sizes/font_size = 19
+text = "x3"
+horizontal_alignment = 2
+
+[node name="FeedLabel" type="Label" parent="Root/FeedButton"]
+unique_name_in_owner = true
+offset_top = 74.0
+offset_right = 112.0
+offset_bottom = 102.0
+theme_override_font_sizes/font_size = 20
+text = "Feed"
+horizontal_alignment = 1
+
+[node name="Help" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -98.0
+offset_right = 100.0
+offset_bottom = -20.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="HelpLabel" type="Label" parent="Root/Help"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 14
+text = "Help"
+
+[node name="ToastPlace" type="CenterContainer" parent="Root"]
+anchor_right = 1.0
+offset_top = 18.0
+offset_bottom = 78.0
+mouse_filter = 2
+
+[node name="Toast" type="PanelContainer" parent="Root/ToastPlace"]
+unique_name_in_owner = true
+mouse_filter = 2
+
+[node name="ToastLabel" type="Label" parent="Root/ToastPlace/Toast"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 20
+text = "Hello"

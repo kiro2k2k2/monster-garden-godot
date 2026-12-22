@@ -1,0 +1,112 @@
+[
+  {
+    "id": "apple",
+    "tier": 1,
+    "name": {
+      "en": "Apple",
+      "de": "Apfel"
+    },
+    "price": 6,
+    "love": 2,
+    "color": "#e8445a"
+  },
+  {
+    "id": "banana",
+    "tier": 2,
+    "name": {
+      "en": "Banana",
+      "de": "Banane"
+    },
+    "price": 10,
+    "love": 3,
+    "color": "#ffd93a"
+  },
+  {
+    "id": "strawberry",
+    "tier": 3,
+    "name": {
+      "en": "Strawberry",
+      "de": "Erdbeere"
+    },
+    "price": 17,
+    "love": 5,
+    "color": "#e8445a"
+  },
+  {
+    "id": "orange",
+    "tier": 4,
+    "name": {
+      "en": "Orange",
+      "de": "Orange"
+    },
+    "price": 27,
+    "love": 7,
+    "color": "#ff9a2a"
+  },
+  {
+    "id": "grapes",
+    "tier": 5,
+    "name": {
+      "en": "Grapes",
+      "de": "Trauben"
+    },
+    "price": 39,
+    "love": 9,
+    "color": "#8a5ad0"
+  },
+  {
+    "id": "watermelon",
+    "tier": 6,
+    "name": {
+      "en": "Watermelon",
+      "de": "Wassermelone"
+    },
+    "price": 54,
+    "love": 12,
+    "color": "#3fbf6a"
+  },
+  {
+    "id": "peach",
+    "tier": 7,
+    "name": {
+      "en": "Peach",
+      "de": "Pfirsich"
+    },
+    "price": 75,
+    "love": 15,
+    "color": "#ffb089"
+  },
+  {
+    "id": "pineapple",
+    "tier": 8,
+    "name": {
+      "en": "Pineapple",
+      "de": "Ananas"
+    },
+    "price": 102,
+    "love": 18,
+    "color": "#ffd93a"
+  },
+  {
+    "id": "mango",
+    "tier": 9,
+    "name": {
+      "en": "Mango",
+      "de": "Mango"
+    },
+    "price": 138,
+    "love": 22,
+    "color": "#ffa63a"
+  },
+  {
+    "id": "dragonfruit",
+    "tier": 10,
+    "name": {
+      "en": "Dragonfruit",
+      "de": "Drachenfrucht"
+    },
+    "price": 192,
+    "love": 28,
+    "color": "#e0409a"
+  }
+]
