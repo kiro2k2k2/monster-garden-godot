@@ -29,6 +29,11 @@ var _size := 1.0
 var _size_tween: Tween
 
 @onready var body: MonsterBody = $Body
+@onready var _aura := Aura.new()
+
+
+func _ready() -> void:
+	add_child(_aura)
 
 
 func setup(monster_data: MonsterData, garden_island: Island) -> void:
@@ -44,6 +49,7 @@ func refresh_look() -> void:
 	if key != _shown_look:
 		_shown_look = key
 		body.show_look(data.look())
+		_aura.show_for(data.align, Rules.alignment_of(data).id == "king")
 
 
 func _process(delta: float) -> void:

@@ -12,6 +12,10 @@ const PINK_LIGHT := Color(1.0, 0.78, 0.80)
 const LEAF := Color(0.27, 0.66, 0.34)
 const LEAF_LIGHT := Color(0.60, 0.88, 0.40)
 
+const HAIR := Color(0.57, 0.32, 0.17)
+const HAIR_LIGHT := Color(0.80, 0.51, 0.28)
+const GOLD := Color(1.0, 0.72, 0.16)
+
 var look: MonsterLook
 
 var hips: Node3D
@@ -135,7 +139,7 @@ func _build_head() -> void:
 	painter.ball(Vector3.ZERO, _head_size, _skin, _skin_light, Basis.IDENTITY, 28)
 	if look.muzzle:
 		painter.ball(_muzzle_at, _muzzle_size, _cream, _cream_light, Basis.IDENTITY, 24)
-	if look.back == "spikes" and look.top not in ["mohawk", "mushrooms"]:
+	if look.back == "spikes" and look.beast_level == 0 and look.top not in ["mohawk", "mushrooms"]:
 		painter.ball(Vector3(0, _head_size.y * 0.72, -_head_size.z * 0.62), Vector3(0.08, 0.16, 0.12), _accent, _accent_light, Basis(Vector3.RIGHT, -0.7), 12)
 	var marks := MeshPainter.new()
 	_paint_pattern(marks, Vector3.ZERO, _head_size, true)
@@ -174,6 +178,10 @@ func _build_eyes() -> void:
 	for side in places:
 		var size := look.eye_size * (1.55 if look.one_eye else 1.0)
 		var at := Vector2(side * look.eye_gap * look.head.x, look.eye_height + (0.05 if look.one_eye else 0.0))
+		if look.beast_level > 0:
+			# Stay below the monkey hair.
+			size *= minf(1.0, 0.2 / _eye_radius(size).y)
+			at.y = minf(at.y, _hairline() - 0.045 - _eye_radius(size).y)
 		if look.pattern == "eye_bags":
 			_build_eye_bag(at, size)
 		var eye := _pivot(head, _front(at.x, at.y) - Vector3(0, 0, 0.012))
@@ -245,6 +253,8 @@ func _build_eye_bag(at: Vector2, size: float) -> void:
 
 func _build_brow(at: Vector2, size: float, side: float) -> void:
 	var up := at.y + 0.175 * size
+	if look.beast_level > 0:
+		up = minf(up, _hairline() - 0.05)
 	var half := 0.085 * size
 	var thick: float = {"thin": 0.014, "thick": 0.034, "arc": 0.017, "none": 0.016}[look.brows]
 	# Dark monsters frown.
@@ -265,32 +275,16 @@ func _build_mouth() -> void:
 	var y := -0.17
 	var half := look.mouth_width * (0.5 if look.mouth == "small" else 1.0)
 	smile = _pivot(head, Vector3.ZERO)
-	var line := MeshPainter.new()
-	var points := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	for i in 17:
-		var t := i / 8.0 - 1.0
-		var curve := 0.05 * t * t - 0.025
-		if look.mouth == "cat":  # two small bows side by side
-			curve = -0.042 * absf(sin(t * PI))
-		elif look.mouth == "underbite":
-			curve = 0.022 - 0.03 * t * t
-		if look.align <= -15.0 and look.mouth not in ["cat", "underbite"]:
-			curve = lerpf(curve, 0.02 - 0.04 * t * t, clampf(-look.align / 40.0, 0.0, 1.0))
-		points.append(_front(t * half, y + curve) + Vector3(0, 0, 0.004))
-		radii.append(0.0135 if i % 16 else 0.004)
-	line.tube(points, radii, DARK, DARK, 6)
-	var teeth: Array[float] = []
-	if look.mouth == "tooth":
-		teeth = [0.5]
-	elif look.mouth in ["fangs", "underbite"]:
-		teeth = [-0.62, 0.62]
-	for t in teeth:
-		var up := 1.0 if look.mouth == "underbite" else -1.0
-		var base := 0.008 if look.mouth == "underbite" else 0.05 * t * t - 0.025
-		line.ball(_front(t * half, y + base + up * 0.028), Vector3(0.024, 0.042, 0.02), Color.WHITE, CLEAR, Basis.IDENTITY, 8,
-			func(p: Vector3) -> Vector3: return Vector3(p.x * (1.0 - 0.45 * p.y * up), p.y, p.z))
-	line.add_to(smile, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+	var painter := MeshPainter.new()
+	if look.align <= -80.0:
+		_paint_evil_grin(painter, y)
+	elif look.align <= -40.0:
+		_paint_smirk(painter, y, maxf(half, 0.13))
+	elif look.align >= 50.0:
+		_paint_big_smile(painter, y, half)
+	else:
+		_paint_calm_mouth(painter, y, half)
+	painter.add_to(smile, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
 
 	mouth_point = _front(0, y)
 	mouth = _pivot(head, mouth_point - Vector3(0, 0.0, 0.045))
@@ -301,10 +295,94 @@ func _build_mouth() -> void:
 	mouth.visible = false
 
 
+## The mouth from the seed. It smiles more from 15 and pouts from -15.
+func _paint_calm_mouth(painter: MeshPainter, y: float, half: float) -> void:
+	var happy := smoothstep(10.0, 50.0, look.align)
+	var sad := clampf(-look.align / 40.0, 0.0, 1.0) if look.align <= -15.0 else 0.0
+	half = lerpf(half, maxf(half, 0.15) * 1.25, happy)
+	var underbite := look.mouth == "underbite" and look.align < 15.0
+	var height := func(t: float) -> float:
+		var curve := (0.05 + 0.07 * happy) * (t * t - 0.5)
+		if look.mouth == "cat":  # two small bows side by side
+			curve = -(0.042 + 0.035 * happy) * absf(sin(t * PI)) + 0.02 * happy * t * t
+		elif underbite:
+			curve = 0.022 - 0.03 * t * t
+		return y + lerpf(curve, 0.02 - 0.045 * t * t, sad)
+	_paint_line(painter, half, height)
+	for t in _teeth():
+		_paint_tooth(painter, Vector2(t * half, height.call(t)), 1.0 if underbite else -1.0)
+
+
+## Open and laughing, wider the holier the monster is.
+func _paint_big_smile(painter: MeshPainter, y: float, half: float) -> void:
+	var holy := smoothstep(50.0, 90.0, look.align)
+	half = maxf(half, 0.14) * lerpf(1.2, 1.5, holy)
+	var deep := lerpf(0.085, 0.135, holy)
+	var top := func(t: float) -> float: return y + 0.03 + 0.045 * t * t
+	_paint_opening(painter, half, top, deep)
+	painter.ball(Vector3.ZERO, Vector3.ONE, Color(1.0, 0.45, 0.55), CLEAR, Basis.IDENTITY, 14, func(p: Vector3) -> Vector3:
+		return _front(p.x * half * 0.5, y + 0.03 - deep * (0.68 - 0.22 * p.y)) + Vector3(0, 0, 0.008 + 0.012 * p.z))
+	for t in _teeth():
+		_paint_tooth(painter, Vector2(t * half, top.call(t)), -1.0)
+
+
+## One corner goes up and shows a fang.
+func _paint_smirk(painter: MeshPainter, y: float, half: float) -> void:
+	var height := func(t: float) -> float: return y - 0.02 + 0.025 * t + 0.045 * maxf(t, 0.0) * t - 0.012 * (1.0 - t * t)
+	_paint_line(painter, half, height)
+	_paint_tooth(painter, Vector2(half * 0.55, height.call(0.55)), -1.0)
+
+
+## A wide grin full of pointed teeth.
+func _paint_evil_grin(painter: MeshPainter, y: float) -> void:
+	var half := maxf(look.mouth_width, 0.15) * 1.45
+	var deep := 0.10
+	var top := func(t: float) -> float: return y + 0.015 + 0.075 * t * t
+	_paint_opening(painter, half, top, deep)
+	for i in 6:
+		var t := (i - 2.5) / 3.1
+		_paint_tooth(painter, Vector2(t * half, top.call(t) + 0.006), -1.0, 1.05)
+
+
+func _teeth() -> Array[float]:
+	if look.mouth == "tooth":
+		return [0.5]
+	if look.mouth in ["fangs", "underbite"]:
+		return [-0.62, 0.62]
+	return []
+
+
+## Dark line across the face. "height" gives y for t from -1 to 1.
+func _paint_line(painter: MeshPainter, half: float, height: Callable, thick := 0.0135) -> void:
+	var points := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 21:
+		var t := i / 10.0 - 1.0
+		points.append(_front(t * half, height.call(t)) + Vector3(0, 0, 0.004))
+		radii.append(thick if i % 20 else 0.004)
+	painter.tube(points, radii, DARK, DARK, 6)
+
+
+## The dark inside of an open mouth with a line around it.
+func _paint_opening(painter: MeshPainter, half: float, top: Callable, deep: float) -> void:
+	var bottom := func(t: float) -> float: return top.call(t) - deep * sqrt(maxf(0.0, 1.0 - t * t))
+	painter.ball(Vector3.ZERO, Vector3.ONE, Color(0.42, 0.08, 0.20), Color(0.30, 0.05, 0.16), Basis.IDENTITY, 26, func(p: Vector3) -> Vector3:
+		return _front(p.x * half, top.call(p.x) + deep * minf(p.y, 0.0)) + Vector3(0, 0, 0.002 + 0.006 * p.z))
+	_paint_line(painter, half, top, 0.012)
+	_paint_line(painter, half, bottom, 0.012)
+
+
+func _paint_tooth(painter: MeshPainter, at: Vector2, up: float, size := 1.0) -> void:
+	painter.ball(_front(at.x, at.y + up * 0.028 * size) + Vector3(0, 0, 0.008), Vector3(0.024, 0.042, 0.02) * size, Color.WHITE, CLEAR, Basis.IDENTITY, 8,
+		func(p: Vector3) -> Vector3: return Vector3(p.x * (1.0 - 0.45 * p.y * up), p.y, p.z))
+
+
 func _build_top() -> void:
 	wobble = _pivot(head, Vector3(0, _head_size.y, 0))
 	var painter := MeshPainter.new()
 	var sway := 0.0
+	if look.beast_level > 0:
+		return  # the monkey hair is there instead
 	match look.top:
 		"sprout":
 			painter.tube(PackedVector3Array([Vector3(0, -0.04, 0), Vector3(0.01, 0.1, 0), Vector3(0, 0.2, 0)]), PackedFloat32Array([0.04, 0.03, 0.025]), LEAF, LEAF, 8)
@@ -364,7 +442,7 @@ func _build_top() -> void:
 	painter.add_to(wobble, Vector3.ZERO, MeshPainter.toon(true, sway))
 
 
-## Halo, devil horns, monkey hair and crown.
+## Halo, devil horns and monkey hair.
 func _build_alignment() -> void:
 	var top := _head_size.y
 	if look.align >= 60.0:
@@ -387,34 +465,96 @@ func _build_alignment() -> void:
 			horns.tube(PackedVector3Array([from, from + Vector3(side * 0.12, 0.1, 0) * size, from + Vector3(side * 0.17, 0.24, 0.02) * size, from + Vector3(side * 0.1, 0.38, 0.05) * size]),
 				PackedFloat32Array([0.085 * size, 0.07 * size, 0.045 * size, 0.004]), Color(0.25, 0.08, 0.14), Color(0.75, 0.13, 0.20), 10)
 		horns.add_to(head)
-	if look.beast_level >= 1:
-		var hair := MeshPainter.new()
-		var brown := Color(0.50, 0.30, 0.18)
-		var brown_light := Color(0.74, 0.50, 0.29)
-		for i in 15:  # a fluffy ring around the face, open at the chin
-			var a := lerpf(-0.62, PI + 0.62, i / 14.0)
-			var way := Vector3(cos(a), sin(a), 0)
-			var long := 0.17 + 0.03 * (i % 2)
-			hair.ball(Vector3(way.x * _head_size.x * 0.97, way.y * _head_size.y * 0.97, -0.02), Vector3(0.105, long, 0.12), brown, brown_light,
-				Basis(Quaternion(Vector3.UP, way.normalized())) if way.y > -0.99 else Basis.IDENTITY, 10)
-		hair.add_to(head)
-	if look.beast_level >= 2:
-		var crown := MeshPainter.new()
-		var gold := Color(1.0, 0.72, 0.18)
-		var gold_light := Color(1.0, 0.90, 0.45)
-		var band := PackedVector3Array()
+	if look.beast_level > 0:
+		_build_monkey_hair(look.beast_level >= 2)
+
+
+## Height of the hair above the eyes. The King's headband sits here.
+func _hairline() -> float:
+	return _head_size.y * 0.6
+
+
+## Monkey King style, like in the browser game: a smooth cap of hair with a zigzag
+## edge and a flame-like tuft. The King has fuller hair and the golden headband.
+func _build_monkey_hair(is_king: bool) -> void:
+	var hair := MeshPainter.new()
+	var volume := 0.085 if is_king else 0.05
+	var front := acos(_hairline() / _head_size.y) - (0.13 if is_king else 0.12)
+	var back := 1.9 if is_king else 1.75
+	var bangs := 0.2 if is_king else 0.3
+	var rows: Array[PackedVector3Array] = []
+	var colors: Array[PackedColorArray] = []
+	for i in 15:
+		var t := i / 14.0
+		var row := PackedVector3Array()
+		var row_colors := PackedColorArray()
+		for j in 85:
+			var around := TAU * j / 84
+			var ahead := cos(around)
+			var edge := front + (back - front) * (1.0 - ahead) / 2.0
+			if ahead > 0.35:
+				edge += bangs * (ahead - 0.35) / 0.65 * pow(maxf(0.0, cos(around * 7.0)), 3)
+			var down := edge * t
+			var r := 1.012 + volume * (1.0 - t * t)
+			row.append(Vector3(sin(down) * sin(around), cos(down), sin(down) * ahead) * r * _head_size)
+			var strand := 0.5 + 0.5 * cos(around * 14.0 + t * 2.0)
+			row_colors.append(HAIR.lerp(HAIR_LIGHT, clampf(0.75 - t * 0.75 + strand * 0.35 * t, 0.0, 1.0)))
+		rows.append(row)
+		colors.append(row_colors)
+	hair.sheet(rows, colors)
+	# Each lock: size, direction around the head, distance from the top, lean.
+	var locks: Array[Vector4] = [Vector4(1.7, 0, 0.1, 0.18), Vector4(1.15, 0.9, 0.24, -0.5)]
+	if is_king:
+		locks = [Vector4(1.75, 0, 0.08, 0.2), Vector4(1.15, 1.0, 0.26, -0.55), Vector4(0.95, -1.1, 0.3, 0.6)]
+	for lock in locks:
+		var way := Vector3(sin(lock.z) * sin(lock.y), cos(lock.z), sin(lock.z) * cos(lock.y))
+		var turn := Basis(Quaternion(Vector3.UP, (way / _head_size).normalized())) * Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, lock.w)
+		var path := PackedVector3Array()
 		var radii := PackedFloat32Array()
-		for i in 17:  # golden circlet across the forehead
-			var a := lerpf(-1.25, 1.25, i / 16.0)
-			var up := top * 0.66
-			var round := sqrt(1.0 - 0.66 * 0.66) * 1.03
-			band.append(Vector3(sin(a) * _head_size.x * round, up + 0.02 * cos(a), cos(a) * _head_size.z * round))
-			radii.append(0.036)
-		crown.tube(band, radii, gold, gold, 8)
-		crown.ball(Vector3(0, top * 0.70, _head_size.z * 0.80), Vector3(0.075, 0.09, 0.05), Color(0.90, 0.20, 0.35), Color(1.0, 0.50, 0.60), Basis.IDENTITY, 12)
-		for side: float in [-1.0, 1.0]:
-			crown.ball(Vector3(side * 0.17, top * 0.78, _head_size.z * 0.70), Vector3(0.04, 0.085, 0.035), gold, gold_light, Basis(Vector3.BACK, -side * 0.35), 10)
-		crown.add_to(head)
+		for i in 9:
+			var t := i / 8.0
+			var bend := Vector3(0, -0.04 + 0.27 * t, 0.1 * sin(t * PI) - 0.075 * t * t)
+			path.append(way * _head_size * 1.02 + turn * bend * lock.x * 0.82)
+			radii.append((0.1 * (1.0 - pow(t, 1.5)) + 0.004) * lock.x * 0.82)
+		hair.tube(path, radii, HAIR, HAIR_LIGHT, 10)
+	hair.add_to(head)
+	if is_king:
+		_build_headband()
+
+
+## Golden band around the head. It is open in front, where both ends curl up.
+func _build_headband() -> void:
+	var curl := 0.062
+	var gap := (curl + 0.012) / _head_size.z
+	var on_band := func(around: float) -> Vector3:  # 0 is the front
+		var y := _hairline() - _head_size.y * 0.12 * (1.0 - cos(around)) / 2.0
+		var wide := sqrt(1.0 - pow(y / _head_size.y, 2)) * 1.085
+		return Vector3(sin(around) * _head_size.x * wide, y, cos(around) * _head_size.z * wide)
+	var path := PackedVector3Array()
+	for side: float in [1.0, -1.0]:
+		var spiral := PackedVector3Array()
+		var start: Vector3 = on_band.call(side * gap)
+		var inward := Vector3(-side, 0, 0)
+		for i in 35:
+			var t := i / 34.0
+			var a := -PI / 2 + t * TAU * 1.2
+			var r := curl * (1.0 - 0.62 * t)
+			spiral.append(start + inward * r * cos(a) + Vector3(0, curl + r * sin(a), 0.012 + 0.012 * t))
+		if side > 0.0:
+			spiral.reverse()
+			path.append_array(spiral)
+			for i in range(1, 60):
+				path.append(on_band.call(gap + (TAU - 2.0 * gap) * i / 60.0))
+		else:
+			path.append_array(spiral)
+	var radii := PackedFloat32Array()
+	radii.resize(path.size())
+	radii.fill(0.027)
+	var band := MeshPainter.new()
+	band.tube(path, radii, GOLD, GOLD, 8)
+	for tip: Vector3 in [path[0], path[-1]]:
+		band.ball(tip, Vector3.ONE * 0.032, GOLD, Color(1.0, 0.92, 0.5), Basis.IDENTITY, 10)
+	band.add_to(head, Vector3.ZERO, MeshPainter.toon(true, 0.0, 0.2, 0.0))
 
 
 func _tiny_mushroom(painter: MeshPainter, at: Vector3, size: float) -> void:

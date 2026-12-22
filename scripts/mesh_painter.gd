@@ -81,6 +81,12 @@ func tube(path: PackedVector3Array, radii: PackedFloat32Array, from: Color, to: 
 	return self
 
 
+## A free surface. Every row goes once around, so its first and last point are equal.
+func sheet(rows: Array[PackedVector3Array], colors: Array[PackedColorArray]) -> MeshPainter:
+	_grid(rows, colors)
+	return self
+
+
 func is_empty() -> bool:
 	return _verts.is_empty()
 
