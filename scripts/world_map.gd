@@ -37,7 +37,7 @@ func _ready() -> void:
 		if not busy:
 			_point_at(MapHud.NOWHERE)
 			closed.emit())
-	hud.restart_wanted.connect(new_map.bind(false))
+	hud.restart_wanted.connect(func(world: int) -> void: new_map(false, world))
 	hud.go_wanted.connect(go)
 	hud.stop_chosen.connect(func(_stop: Vector2i) -> void: _refresh())
 	monster = MONSTER.instantiate()
@@ -56,6 +56,7 @@ func _build(through_portal := false) -> void:
 	if land:
 		land.free()
 	land = MapLand.new(Game.run)
+	LandTheme.paint_sky(get_viewport(), Game.run.world)
 	add_child(land)
 	var at := land.place_of(Game.run.place)
 	monster.home_turn = 0.0
@@ -100,6 +101,10 @@ func _set_busy(on: bool) -> void:
 	if on:
 		_point_at(MapHud.NOWHERE)
 	_refresh()
+
+
+func _exit_tree() -> void:
+	LandTheme.paint_sky(get_viewport(), 1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -236,7 +241,7 @@ func _run_race(stop: Vector2i, difficulty: String) -> void:
 func _run_special() -> void:
 	_set_busy(true)
 	var special := Race.new(hud.long_name("special"), Game.run.special_track, "special", 0)
-	var egg := "light" if special.sim.racers[1].data.align > 0.0 else "dark"
+	var egg := special.sim.racers[1].egg
 	var result := await _show_race(special)
 	_set_busy(false)
 	if result.is_empty():
@@ -292,9 +297,11 @@ func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) ->
 		if stop == Game.run.boss():
 			_celebrate(3.0, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")])
 			await get_tree().create_timer(1.2).timeout
-			await hud.tell("map_cleared", "map_cleared_text", "map_next")
+			var next := Rules.world_after(Game.run.world)
+			await hud.tell("map_cleared", "map_cleared_text" if next > Game.run.world else "map_cleared_last_text", "map_next",
+				{"world": Rules.world_name(Game.run.world), "next": Rules.world_name(next)})
 			await _go_into_portal()
-			Game.new_map(true)
+			Game.new_map(true, next)
 			_build(true)
 			return
 	else:
@@ -325,15 +332,14 @@ func finish_special(won: bool, egg: String, order: Array) -> void:
 	_set_busy(false)
 
 
-func new_map(keep: bool) -> void:
-	Game.new_map(keep)
+func new_map(keep: bool, world := 1) -> void:
+	Game.new_map(keep, world)
 	_build()
 
 
 # --- the portal to the next world ---
 
-## A portal opens in the gate of the boss and takes the monster along. There is only one
-## world so far, so it leads to a new Noob Island.
+## A portal opens in the gate of the boss and takes the monster along.
 func _go_into_portal() -> void:
 	hud.hide()
 	rig.keys_enabled = false
@@ -392,7 +398,7 @@ func _come_out_of_portal() -> void:
 	await tween.finished
 	portal.close()
 	_celebrate(1.4, [Portal.VIOLET, Portal.BLUE, Color.WHITE])
-	hud.toast(Rules.text("world_arrived"))
+	hud.toast(Rules.text("world_arrived", {"world": Rules.world_name(Game.run.world)}))
 	await get_tree().create_timer(0.9).timeout
 	portal.queue_free()
 	rig.keys_enabled = true
@@ -418,7 +424,7 @@ func _be_sad() -> void:
 ## Runs, climbs, swims or flies to the next stop.
 func _travel(stop: Vector2i) -> void:
 	var way := land.way_to_from(stop, _standing_at())
-	var style := way.style()
+	var style := way.style(0.0)
 	monster.start_travel(style)
 	var distance := 0.0
 	var wait := 0.0
@@ -427,6 +433,9 @@ func _travel(stop: Vector2i) -> void:
 		await get_tree().process_frame
 		var delta := get_process_delta_time()
 		var amount := way.amount(distance)
+		if way.style(distance) != style:
+			style = way.style(distance)
+			monster.body.travel = style
 		distance = minf(distance + lerpf(MapWay.SPEED.run, MapWay.SPEED[style], amount) * delta, way.length)
 		var before := monster.position
 		monster.position = way.feet(distance)

@@ -643,7 +643,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_worlds", Game.test_open_worlds], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()

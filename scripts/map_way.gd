@@ -10,6 +10,8 @@ const LEVEL := 1.2
 const WATER := LEVEL - 0.3
 ## Free space around the middle of a stop.
 const PAD := 2.5
+## Half of the land between the two halves of a mixed way.
+const BRIDGE := 0.95
 const SPEED := {"run": 5.2, "climb": 2.7, "swim": 3.4, "fly": 4.6}
 
 var from: Vector2i
@@ -18,11 +20,35 @@ var kind := ""
 ## Every STEP metres along the way.
 var points := PackedVector2Array()
 var length := 0.0
-## The special ground lies between these two distances.
+## All special ground lies between these two distances.
 var begin := 0.0
 var end := 0.0
-## Rocks to climb over: distance of the middle, half length and height.
-var mounds: Array[Vector3] = []
+## One, or two if the race has two stats.
+var sections: Array[Section] = []
+
+## A piece with only one kind of special ground.
+class Section:
+	var kind := ""
+	var begin := 0.0
+	var end := 0.0
+	## Rocks to climb over: distance of the middle, half length and height.
+	var mounds: Array[Vector3] = []
+
+	func _init(ground: String, from: float, to: float, is_turned: bool) -> void:
+		kind = ground
+		begin = from
+		end = to
+		if kind != "climb":
+			return
+		var heights := [1.25, 2.0, 1.5] if to - from > 5.0 else [1.35, 1.9]
+		if is_turned:
+			heights.reverse()
+		var half := (end - begin) / 2.0 / heights.size()
+		for i in heights.size():
+			mounds.append(Vector3(begin + half * (1 + 2 * i), half * 1.12, heights[i]))
+
+	func amount(distance: float) -> float:
+		return smoothstep(begin - 0.7, begin + 0.5, distance) * (1.0 - smoothstep(end - 0.5, end + 0.7, distance))
 
 
 func _init(way: Array, way_kind: String, a: Vector2, b: Vector2) -> void:
@@ -44,13 +70,14 @@ func _init(way: Array, way_kind: String, a: Vector2, b: Vector2) -> void:
 	end = curve.get_closest_offset(b - into * PAD)
 	for i in ceili(length / STEP) + 1:
 		points.append(curve.sample_baked(minf(i * STEP, length)))
-	if kind == "climb":
-		var heights := [1.25, 2.0, 1.5]
-		if (from.x + from.y + to.x) % 2:
-			heights.reverse()
-		var half := (end - begin) / 6.0
-		for i in 3:
-			mounds.append(Vector3(begin + half * (1 + 2 * i), half * 1.12, heights[i]))
+	var is_turned := (from.x + from.y + to.x) % 2 != 0
+	var stats := MapRun.stats_of(kind)
+	if stats.size() == 2:
+		var middle := (begin + end) / 2.0
+		sections.append(Section.new(stats[0], begin, middle - BRIDGE, is_turned))
+		sections.append(Section.new(stats[1], middle + BRIDGE, end, is_turned))
+	else:
+		sections.append(Section.new(kind, begin, end, is_turned))
 
 
 func spot(distance: float) -> Vector2:
@@ -69,27 +96,33 @@ func beside(distance: float, side: float) -> Vector2:
 	return spot(distance) + Vector2(-ahead.y, ahead.x) * side
 
 
-## How the monster moves on this way. Only races have their own style.
-func style() -> String:
-	return kind if kind in MapRun.RACE_KINDS else "run"
+func section_at(distance: float) -> Section:
+	return sections[0] if distance < (begin + end) / 2.0 else sections[-1]
 
 
-## 0 on the stops, 1 on the special ground.
+## How the monster moves here. Only races have their own style.
+func style(distance: float) -> String:
+	var ground := section_at(distance).kind
+	return ground if ground in MapRun.RACE_KINDS else "run"
+
+
+## 0 on the stops and between two sections, 1 on the special ground.
 func amount(distance: float) -> float:
-	return smoothstep(begin - 0.7, begin + 0.5, distance) * (1.0 - smoothstep(end - 0.5, end + 0.7, distance))
+	return section_at(distance).amount(distance)
 
 
 ## Where the feet of the monster are.
 func feet(distance: float) -> Vector3:
 	var at := spot(distance)
 	var y := LEVEL
-	match kind:
+	var section := section_at(distance)
+	match section.kind:
 		"swim":
-			y -= 1.0 * amount(distance)
+			y -= 1.0 * section.amount(distance)
 		"fly":
-			y += (1.35 + 0.2 * sin(distance * 1.1)) * amount(distance)
+			y += (1.35 + 0.2 * sin(distance * 1.1)) * section.amount(distance)
 		"climb":
-			for mound in mounds:
+			for mound in section.mounds:
 				y = maxf(y, LEVEL + mound_height(mound, distance))
 	return Vector3(at.x, y, at.y)
 

@@ -49,6 +49,7 @@ func _run() -> void:
 	_check_tracks()
 	_check_race_rules()
 	_check_boss_rules()
+	_check_volcano_rules()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -514,10 +515,12 @@ func _has_good_relic_events(run: Object) -> bool:
 
 
 func _check_land() -> void:
+	var ways_seen := 0
 	var smooth := true
 	var fits := true
 	for i in 6:
-		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create())
+		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create(null, 1 + ways_seen % 2))
+		ways_seen += 1
 		root.add_child(land)
 		for way: Object in land.ways:
 			var last: Vector3 = way.feet(0.0)
@@ -527,16 +530,20 @@ func _check_land() -> void:
 				var now: Vector3 = way.feet(at)
 				smooth = smooth and now.distance_to(last) < 0.45
 				last = now
-			var middle: Vector2 = way.spot((way.begin + way.end) / 2.0)
-			var ground: float = land.height_at(middle.x, middle.y)
-			match way.kind:
-				"swim":
-					fits = fits and ground < way.WATER - 0.4
-				"fly":
-					fits = fits and ground < -2.0
-				_:
-					fits = fits and absf(ground - way.LEVEL) < 0.15
-			fits = fits and way.end - way.begin > 4.0 and land.shore_distance(middle.x, middle.y) > 3.0
+			for part: Object in way.sections:
+				var middle: Vector2 = way.spot((part.begin + part.end) / 2.0)
+				var ground: float = land.height_at(middle.x, middle.y)
+				match part.kind:
+					"swim":
+						fits = fits and ground < way.WATER - 0.4
+					"fly":
+						fits = fits and ground < -2.0
+					_:
+						fits = fits and absf(ground - way.LEVEL) < 0.15
+				fits = fits and part.end - part.begin > 2.7 and land.shore_distance(middle.x, middle.y) > 3.0
+			if way.sections.size() == 2:
+				var bridge: Vector2 = way.spot((way.begin + way.end) / 2.0)
+				fits = fits and absf(land.height_at(bridge.x, bridge.y) - way.LEVEL) < 0.3
 		land.free()
 		await process_frame
 	_check("the monster moves along every way without jumps", smooth)
@@ -642,14 +649,93 @@ func _check_boss_rules() -> void:
 	sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "run", 0)
 	var rival: RefCounted = sim.racers[1]
 	var chases: Array[bool] = []
-	for gap: float in [0.29, 0.31, 0.2, 0.16, 0.14, 0.2, -0.4]:
+	for gap: float in [0.09, 0.11, 0.08, 0.06, 0.04, 0.08, -0.4]:
 		rival.nitro_from = 99.0
 		sim.player.distance = sim.track.length * 0.5
 		rival.distance = sim.player.distance - gap * sim.track.length
 		sim.step(0.001, false)
 		chases.append(rival.is_using_nitro)
-	_check("a rival 30% behind gets nitro until it is 15% behind", chases == [false, true, true, true, false, false, false])
+	_check("a rival 10% behind gets nitro until it is 5% behind", chases == [false, true, true, true, false, false, false])
 	_check("the Special Boss is alone, has 90% of the stats and 10 more in the weakest", fair and sides.size() == 2)
+
+
+func _check_volcano_rules() -> void:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	var fair := true
+	for i in 200:
+		var run: Object = maps.create(null, 2)
+		good = good and _has_good_relic_events(run) and run.stops[8] == ["rest", "rest", "rest"]
+		for row in 8:
+			var pairs: Array = run.stops[row].filter(func(kind: String) -> bool: return kind in maps.PAIRS)
+			for lane in 3:
+				var kind: String = run.stops[row][lane]
+				if kind in ["chest", "relic"]:
+					continue
+				good = good and pairs.count(kind) == 1 and (row == 0 or run.stops[row - 1][lane] != kind)
+				var parts: Array = run.track(Vector2i(lane, row))
+				var both: Array = maps.stats_of(kind)
+				fair = fair and parts.size() == 10 and parts[0] in both and parts.count(both[0]) + parts.count(both[1]) >= 9 and parts.count(both[0]) >= 4 and parts.count(both[1]) >= 4
+		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+		good = good and again != null and again.world == 2 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
+	_check("Volcano Island has races for two stats, never the same twice in a row or line", good)
+	_check("a mixed race has 9 parts of its two stats and 1 random part", fair)
+
+	var none: Array[String] = []
+	var track: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = 40.0
+	monster.stats.climb = 20.0
+	monster.stats.fly = 30.0
+	var speeds := [0.0, 0.0]
+	var dressed := true
+	for i in 60:
+		for world in [1, 2]:
+			var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "boss", 9, "normal", world)
+			for racer: RefCounted in sim.racers.slice(1):
+				speeds[world - 1] += (racer.base.run - 2.0) * (racer.base.run - 2.0)
+			var needs: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> int: return _rules.animals_to_wear[racer.data.equip.values()[0]].needs.size())
+			needs.sort()
+			dressed = dressed and needs == ([1, 1, 1, 1, 2] if world == 1 else [2, 2, 2, 2, 3]) and sim.racers[1].nitro_seconds == 6 and sim.racers[2].nitro_seconds == world + 1
+	_check("Volcano Island rivals are 10% stronger, have 3 seconds of nitro and other costumes", dressed and absf(speeds[1] / speeds[0] - 1.1) < 0.04)
+	var eggs := {}
+	var copied := true
+	for i in 80:
+		var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "special", 0, "normal", 2)
+		var champion: RefCounted = sim.racers[1]
+		eggs[champion.egg] = true
+		copied = copied and is_equal_approx(champion.data.stats.run, 38.0) and is_equal_approx(champion.data.stats.climb, 29.0) and is_equal_approx(champion.data.stats.fly, 38.5) and (champion.data.beast_level > 0) == (champion.egg == "basic")
+	_check("its Special Boss has 95% of the stats and 10 more in the two weakest, or is a Beast or King", copied and eggs.size() == 3)
+
+
+## Volcano Island from the choice of the island to the Fire Orb.
+func _check_volcano(world: Node) -> void:
+	world.hud._ask_restart()
+	var buttons: Array = world.hud._window.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return "Vol" in button.text or "Vulkan" in button.text)
+	_check("Restart world offers Volcano Island after the first boss", buttons.size() == 1 and not buttons[0].disabled)
+	buttons[0].pressed.emit()
+	await _until_map_free()
+	_check("Volcano Island is there", _game.run.world == 2 and _game.run.place == Vector2i(1, -1) and world.land.world == 2 and _game.run.lives == 3)
+	await _open_race(world, Vector2i(1, 0), "")
+	_check("its races are mixed", world.race.sim.track.parts == _game.run.track(Vector2i(1, 0)) and world.race.land.world == 2)
+	world.race.hud.back_wanted.emit()
+	await _until_map_free()
+	world.finish_race(Vector2i(1, 0), true, "normal")
+	await _until_map_free()
+	_check("the monster walks a way with two kinds of ground", _at_stop(world, Vector2i(1, 0)))
+	while _game.run.place.y < 8:
+		_game.run.complete(_game.run.open_stops()[0])
+	world._build()
+	await _until_map_free()
+	var run_stat: float = _game.selected.stats.run
+	world.finish_race(_game.run.boss(), true, "normal")
+	await _until_map_free()
+	_check("its boss gives the Fire Orb and the portal leads to Noob Island", _game.fruits.get("fireorb", 0) == 1 and _game.run.world == 1 and "volcano" in _game.first_wins)
+	var fly: float = _game.selected.stats.fly
+	_game.take_fruit("fireorb")
+	_game.give_fruit(_game.selected, "fireorb")
+	_check("the Fire Orb gives 5 in all four stats", is_equal_approx(_game.selected.stats.run, run_stat + 5.0) and is_equal_approx(_game.selected.stats.fly, fly + 5.0) and _game.fruits.fireorb == 0)
 
 
 func _check_race_rules() -> void:
@@ -947,12 +1033,13 @@ func _check_world_map() -> void:
 	await _until_map_free()
 	_check("the boss gives the Monkey King Staff and an injector", _game.fruits.monkeystaff == staffs + 1 and _game.dna.injector.light >= 1)
 	_check("after the portal the monster can be seen in full size", world.monster.visible and world.monster.scale.is_equal_approx(Vector3.ONE) and world.hud.visible and world.rig.target == world.monster and world.rig.keys_enabled)
-	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and _game.boss_beaten)
+	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and "noob" in _game.first_wins and _game.worlds_open == 2)
 	_check("then a new map begins with the same relics", _game.run.cleared.is_empty() and _game.run.relics.size() >= relics and relics > 0 and _at_stop(world, Vector2i(1, -1)))
 	for i in 3:
 		world.finish_race(_game.run.open_stops()[0], false, "normal")
 		await _until_map_free()
 	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
+	await _check_volcano(world)
 	world.rig.yaw = 2.0
 	world.rig.zoom(100.0)
 	for i in 60:

@@ -3,10 +3,15 @@ extends RefCounted
 ## One try at the world map: the random paths, the lives, the relics and how far the
 ## monster came. The rules come from genRun() in the browser game.
 
-## Stops that are not races. A race stop has its stat as kind: "run", "climb"...
+## Stops that are not races. A race stop has its stat as kind: "run", "climb"... On an
+## island with mixed races it has two: "run+swim".
 const OTHER_KINDS: Array[String] = ["chest", "relic", "rest", "boss"]
 const RACE_KINDS: Array[String] = ["run", "climb", "swim", "fly"]
+const PAIRS: Array[String] = ["run+climb", "run+swim", "run+fly", "climb+swim", "climb+fly", "swim+fly"]
 const START := Vector2i(1, -1)
+
+## Number of the island, see worlds.json.
+var world := 1
 
 ## Rows from the start to the resting spots. The boss waits one row further.
 var rows := 0
@@ -31,10 +36,19 @@ var special_used := false
 var has_grown := false
 
 
+## The stats of a race stop. Empty for all other kinds.
+static func stats_of(stop_kind: String) -> Array[String]:
+	var list: Array[String] = []
+	if stop_kind in RACE_KINDS or stop_kind in PAIRS:
+		list.assign(stop_kind.split("+"))
+	return list
+
+
 ## A new random map. "before" keeps its lives and relics, after a won boss.
-static func create(before: MapRun = null) -> MapRun:
+static func create(before: MapRun = null, number := 1) -> MapRun:
 	var rule: Dictionary = Rules.data.map
 	var run := MapRun.new()
+	run.world = number
 	run.rows = int(rule.rows)
 	run.lanes = int(rule.lanes)
 	run.lives = before.lives if before else int(rule.lives)
@@ -57,7 +71,7 @@ func kind(stop: Vector2i) -> String:
 
 
 func is_race(stop: Vector2i) -> bool:
-	return kind(stop) in RACE_KINDS
+	return not stats_of(kind(stop)).is_empty()
 
 
 ## Stops the monster can go to now.
@@ -110,6 +124,9 @@ func _roll_stops(rule: Dictionary, first: int) -> void:
 		for row in range(from, rows - 1):
 			if stops[row][lane] == "" and randf() < rule.chest_chance:
 				stops[row][lane] = "chest"
+	if Rules.world(world).skills == 2:
+		_roll_pairs(first)
+		return
 	# All four stats come about equally often, never twice in one row and rarely twice
 	# in a line.
 	var counts := {"run": 0, "climb": 0, "swim": 0, "fly": 0}
@@ -128,13 +145,41 @@ func _roll_stops(rule: Dictionary, first: int) -> void:
 			used.append(stat)
 
 
+## Mixed races. All stats come about equally often, and no pair comes twice in a row
+## or twice in a line.
+func _roll_pairs(first: int) -> void:
+	var counts := {"run": 0.0, "climb": 0.0, "swim": 0.0, "fly": 0.0}
+	for row in range(first, rows):
+		var used := []
+		for lane in lanes:
+			if stops[row][lane] != "":
+				continue
+			var best := ""
+			var least := INF
+			for pair in PAIRS:
+				if pair in used or (row > 0 and stops[row - 1][lane] == pair):
+					continue
+				var both := stats_of(pair)
+				var score: float = counts[both[0]] + counts[both[1]] + randf() * 1.6
+				if score < least:
+					least = score
+					best = pair
+			stops[row][lane] = best
+			used.append(best)
+			for stat in stats_of(best):
+				counts[stat] += 1.0
+
+
 ## One part of the main stat first, then the main stat with some random other parts.
 func _roll_tracks() -> void:
 	var rule: Dictionary = Rules.data.map.track
 	for row in rows:
 		for lane in lanes:
 			var stat: String = stops[row][lane]
-			if stat not in RACE_KINDS or tracks.has(Vector2i(lane, row)):
+			if stats_of(stat).is_empty() or tracks.has(Vector2i(lane, row)):
+				continue
+			if stat in PAIRS:
+				tracks[Vector2i(lane, row)] = _mixed_track(stat)
 				continue
 			var parts: Array[String] = []
 			for i in int(rule.parts):
@@ -148,6 +193,20 @@ func _roll_tracks() -> void:
 	if special_track.is_empty():
 		for i in int(Rules.data.map.special.parts):
 			special_track.append(RACE_KINDS.pick_random())
+
+
+## Nearly the same number of both stats, and one random part that is never the first.
+func _mixed_track(pair: String) -> Array[String]:
+	var rule: Dictionary = Rules.data.map.track
+	var both := stats_of(pair)
+	both.shuffle()
+	var parts: Array[String] = []
+	for i in int(rule.parts) - int(rule.random_if_mixed):
+		parts.append(both[i % 2])
+	parts.shuffle()
+	for i in int(rule.random_if_mixed):
+		parts.insert(randi_range(1, parts.size()), RACE_KINDS.pick_random())
+	return parts
 
 
 ## The parts of a race or boss stop.
@@ -190,6 +249,7 @@ func _targets(lane: int, row: int) -> Array[int]:
 
 func to_save() -> Dictionary:
 	return {
+		"world": world,
 		"stops": stops, "lives": lives, "relics": relics, "special_used": special_used, "place": _pair(place),
 		"shifts": shifts.map(func(row: Array) -> Array: return row.map(func(move: Vector2) -> Array: return [snappedf(move.x, 0.01), snappedf(move.y, 0.01)])),
 		"ways": ways.map(func(way: Array) -> Array: return _pair(way[0]) + _pair(way[1])),
@@ -211,6 +271,9 @@ static func from_save(saved: Variant) -> MapRun:
 			return null
 	var rule: Dictionary = Rules.data.map
 	var run := MapRun.new()
+	# Maps from before the second island have no number.
+	run.world = clampi(int(saved.world), 1, Rules.worlds.size()) if saved.get("world") is float else 1
+	var allowed: Array[String] = (RACE_KINDS if Rules.world(run.world).skills == 1 else PAIRS) + OTHER_KINDS
 	run.rows = saved.stops.size()
 	run.lanes = int(rule.lanes)
 	if run.rows not in [int(rule.rows), int(rule.rows_before)] or saved.shifts.size() != run.rows:
@@ -222,7 +285,7 @@ static func from_save(saved: Variant) -> MapRun:
 			return null
 		var places := []
 		for lane in run.lanes:
-			if kinds[lane] not in RACE_KINDS + OTHER_KINDS or not _numbers(moves[lane], 2):
+			if kinds[lane] not in allowed or not _numbers(moves[lane], 2):
 				return null
 			places.append(Vector2(moves[lane][0], moves[lane][1]))
 		run.stops.append(kinds.duplicate())

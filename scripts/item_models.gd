@@ -43,7 +43,30 @@ static func create(id: String) -> Node3D:
 			return _single(glove())
 		"monkeystaff":
 			return _single(_monkey_staff())
+		"fireorb":
+			return _single(_fire_orb())
 	return _single(_fruit(id))
+
+
+## A drop of lava held by three claws of black rock, with a flame on top.
+static func _fire_orb() -> MeshPainter:
+	var p := MeshPainter.new()
+	var flame := func(v: Vector3) -> Vector3:
+		var slim := 1.0 - 0.8 * maxf(v.y, 0.0)
+		return Vector3(v.x * slim + 0.16 * maxf(v.y, 0.0) * sin(v.y * 3.0), v.y, v.z * slim)
+	for side: Vector3 in [Vector3(0, 0.3, 0.3), Vector3(-0.17, 0.2, 0.2), Vector3(0.17, 0.2, 0.2)]:
+		p.ball(Vector3(side.x, side.y, -0.03), Vector3(0.1, side.z, 0.08), Color("#ff5a14"), Color("#ffc22a"), Basis.IDENTITY, 14, flame)
+	p.ball(Vector3.ZERO, Vector3.ONE * 0.25, Color("#d8280c"), Color("#ffa01e"), Basis.IDENTITY, 24)
+	# Glowing cracks around it.
+	p.ball(Vector3(-0.07, 0.07, 0.19), Vector3(0.075, 0.055, 0.05), Color("#ffd23a"), Color("#fff6b0"), Basis(Vector3.BACK, 0.7), 12)
+	for points: Array in [[Vector3(-0.17, -0.06, 0.18), Vector3(-0.04, -0.02, 0.253), Vector3(0.05, -0.1, 0.236), Vector3(0.17, -0.03, 0.19)], [Vector3(0.05, -0.1, 0.236), Vector3(0.1, 0.07, 0.226), Vector3(0.05, 0.18, 0.17)]]:
+		_curved(p, PackedVector3Array(points), PackedFloat32Array([0.008, 0.02, 0.02, 0.008] if points.size() == 4 else [0.01, 0.02, 0.006]), Color("#ffe04a"), Color("#fff3a0"))
+	for i in 3:
+		var a := PI / 2.0 + TAU * i / 3.0
+		var out := Vector3(cos(a), 0, sin(a))
+		_curved(p, PackedVector3Array([Vector3(0, -0.33, 0) + out * 0.06, Vector3(0, -0.27, 0) + out * 0.21, Vector3(0, -0.12, 0) + out * 0.28]), PackedFloat32Array([0.09, 0.07, 0.008]), Color("#2c2734"), Color("#7a7088"))
+	p.lathe(Vector3(0, -0.4, 0), PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.21, 0.05), Vector2(0.12, 0.11), Vector2(0, 0.11)]), PackedColorArray([Color("#2c2734"), Color("#2c2734"), Color("#5a5068"), Color("#7a7088"), Color("#7a7088")]), Basis.IDENTITY, 9)
+	return p
 
 
 ## Short and thick, so that it can be seen well in a small picture.

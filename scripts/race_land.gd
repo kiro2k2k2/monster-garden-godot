@@ -40,8 +40,9 @@ class Isle:
 		return most
 
 
-func _init(race_track: RaceTrack) -> void:
+func _init(race_track: RaceTrack, number := 1) -> void:
 	track = race_track
+	world = number
 	_random.randomize()
 
 
@@ -150,9 +151,7 @@ func _build_ground(isle: Isle) -> void:
 		for c in columns - 1:
 			var a := r * columns + c
 			index.append_array([a, a + columns, a + 1, a + 1, a + columns, a + columns + 1])
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/ground.gdshader")
-	_add_surface(verts, norms, cols, index, material)
+	_add_surface(verts, norms, cols, index, _ground_material())
 
 
 ## Earth and stone below the grass. It gets narrower further down.
@@ -177,6 +176,9 @@ func _build_cliff(isle: Isle) -> void:
 		sizes = [1.0, 1.02, 0.99, 1.0, 1.01, 1.0, 1.02, 0.8, 0.5, 0.12]
 	var grass := Color("#4fae4c")
 	var bands: Array[Color] = [Color("#b07a52"), Color("#c99468"), Color("#a87a62"), Color("#96705f"), Color("#7e6260"), Color("#6a5560")]
+	if LandTheme.is_volcano(world):
+		grass = Color("#3a323e")
+		bands = [Color("#5a4a50"), Color("#6b5a60"), Color("#4c4048"), Color("#3c333e"), Color("#322a36"), Color("#8a3420")]
 	var middle := (isle.from + isle.to) / 2.0
 	var rows: Array[PackedVector3Array] = []
 	var colors: Array[PackedColorArray] = []
@@ -298,9 +300,13 @@ func _build_clouds(part: int) -> void:
 		isle.scale = Vector3.ONE * _random.randf_range(0.8, 1.15)
 		add_child(isle)
 		var p := MeshPainter.new()
-		p.ball(Vector3(0, -1.1, 0), Vector3(1.9, 1.5, 1.7), Color("#7e6260"), Color("#c99468"), Basis.IDENTITY, 16, func(v: Vector3) -> Vector3: return Vector3(v.x * (0.75 + 0.35 * v.y), v.y, v.z * (0.75 + 0.35 * v.y)))
-		p.ball(Vector3(0, 0.1, 0), Vector3(2.1, 0.42, 1.9), LEAF_DARK, LEAF_LIGHT, Basis.IDENTITY, 18)
+		var is_black := LandTheme.is_volcano(world)
+		p.ball(Vector3(0, -1.1, 0), Vector3(1.9, 1.5, 1.7), LandTheme.BASALT if is_black else Color("#7e6260"), LandTheme.ROCK if is_black else Color("#c99468"), Basis.IDENTITY, 16, func(v: Vector3) -> Vector3: return Vector3(v.x * (0.75 + 0.35 * v.y), v.y, v.z * (0.75 + 0.35 * v.y)))
+		p.ball(Vector3(0, 0.1, 0), Vector3(2.1, 0.42, 1.9), LandTheme.ROCK if is_black else LEAF_DARK, LandTheme.ROCK_LIGHT if is_black else LEAF_LIGHT, Basis.IDENTITY, 18)
 		p.add_to(isle)
+		if is_black:
+			_basalt().add_to(isle, Vector3(0.2, 0.3, 0)).scale = Vector3.ONE * 0.6
+			continue
 		var trunk := _tree_trunk().add_to(isle, Vector3(0.2, 0.3, 0))
 		var crown := _tree_crown(LEAF_DARK if i else Color(0.86, 0.33, 0.50), LEAF_LIGHT if i else Color(1.0, 0.68, 0.74), 0, true).add_to(isle, Vector3(0.2, 0.3 + 2.95 * 0.5, 0), MeshPainter.toon(true, 0.012))
 		trunk.scale = Vector3.ONE * 0.5
@@ -334,6 +340,21 @@ func _build_plants(isle: Isle) -> void:
 			tufts.append(place)
 		else:
 			flowers[i % 4].append(place)
+	if LandTheme.is_volcano(world):
+		# Every third plant is a burnt tree, the others are black columns and boulders.
+		var kinds: Array[Array] = [[], [], []]
+		for i in trunks.size():
+			kinds[i % 3].append(trunks[i])
+		_add_many(burnt_tree().build(), kinds[0])
+		_add_many(_basalt().build(), kinds[1])
+		var rock := MeshPainter.new()
+		_rock(rock, Vector3(0, 0.3, 0), 1.5)
+		_rock(rock, Vector3(1.4, 0.1, 0.5), 0.8)
+		_add_many(rock.build(), kinds[2])
+		_add_many(_tuft().build(MeshPainter.toon(false, 0.12)), tufts.slice(0, tufts.size() / 2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.BASALT, LandTheme.BASALT_LIGHT, Basis.IDENTITY, 8)
+		_add_many(pebble.build(), flowers[0] + flowers[1])
+		return
 	_add_many(_tree_trunk().build(), trunks)
 	var leaves := MeshPainter.toon(true, 0.012)
 	_add_many(_tree_crown(LEAF_DARK, LEAF_LIGHT, 0, true).build(leaves), crowns[0])
@@ -406,8 +427,11 @@ func _build_sea() -> void:
 	sea.position.y = SEA
 	const WIDE := 320.0
 	var water := _add_water(PackedVector3Array([Vector3(-WIDE, 0, -WIDE), Vector3(WIDE, 0, -WIDE), Vector3(-WIDE, 0, WIDE), Vector3(WIDE, 0, WIDE)]),
-		PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]), PackedColorArray([Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0)]), PackedInt32Array([0, 1, 2, 1, 3, 2]), 0.05)
+		PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]), PackedColorArray([Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0)]), PackedInt32Array([0, 1, 2, 1, 3, 2]), 0.05, true)
 	water.reparent(sea, false)
+	if LandTheme.is_volcano(world):
+		# Behind the finish, beside the way.
+		add_volcano(Vector3(-34, -2, -track.starts.back() - 95.0), 52.0).reparent(sea, false)
 	# Far clouds and islands lie beside the whole track.
 	var clouds: Array = []
 	for i in ceili((track.starts.back() + 120.0) / 9.0):

@@ -24,7 +24,17 @@ var is_chosen := false
 
 
 static func color_of(stop_kind: String) -> Color:
-	return Color(COLORS[stop_kind]) if COLORS.has(stop_kind) else Color(Rules.data.stats.colors[stop_kind])
+	return Color(COLORS[stop_kind]) if COLORS.has(stop_kind) else Color(Rules.data.stats.colors[MapRun.stats_of(stop_kind)[0]])
+
+
+## The other colour of a mixed race, or the same one.
+static func second_color_of(stop_kind: String) -> Color:
+	var stats := MapRun.stats_of(stop_kind)
+	return color_of(stop_kind) if stats.size() < 2 else color_of(stats[1])
+
+
+static func _pad_colors(color: Color) -> PackedColorArray:
+	return PackedColorArray([color.darkened(0.35), color.darkened(0.1), color.lightened(0.15), color, Color("#d8c8a8"), Color("#f0e4c8")])
 
 
 static func picture(stop_kind: String, size: float) -> Sprite3D:
@@ -41,15 +51,14 @@ func _init(stop_kind: String) -> void:
 
 
 func _ready() -> void:
-	var color := color_of(kind)
 	var pad := MeshPainter.new()
 	pad.lathe(Vector3.ZERO, PackedVector2Array([Vector2(RADIUS + 0.08, -0.15), Vector2(RADIUS + 0.05, 0.05), Vector2(RADIUS - 0.08, 0.13), Vector2(RADIUS - 0.36, 0.12), Vector2(RADIUS - 0.4, 0.06), Vector2(0, 0.06)]),
-		PackedColorArray([color.darkened(0.35), color.darkened(0.1), color.lightened(0.15), color, Color("#d8c8a8"), Color("#f0e4c8")]), Basis.IDENTITY, 32)
+		_pad_colors(color_of(kind)), Basis.IDENTITY, 32, _pad_colors(second_color_of(kind)))
 	pad.add_to(self)
 	_build_props()
 	if kind == "start":
 		return
-	_picture = picture(kind, 1.9 if kind != "boss" else 2.4)
+	_picture = picture(kind, 2.4 if kind == "boss" or kind in MapRun.PAIRS else 1.9)
 	_picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_picture)
 	var glow := MeshPainter.toon(true, 0.0, 0.5, 0.0)

@@ -63,12 +63,12 @@ class Runner:
 ## See RaceSim for bosses.
 func _init(title: String, parts: Array[String], main: String, row: int, difficulty := "normal") -> void:
 	_title = title
-	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty)
+	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty, Game.run.world)
 	sim.happened.connect(_on_happened)
 
 
 func _ready() -> void:
-	land = RaceLand.new(sim.track)
+	land = RaceLand.new(sim.track, Game.run.world)
 	add_child(land)
 	var lanes := [0, 1, 4, 5]
 	lanes.shuffle()

@@ -10,6 +10,8 @@ var fruits: Dictionary = {}
 var brushes: Dictionary = {}
 ## Rare things from the bosses. They are fed like fruit, but give stats instead of love.
 var treasures: Dictionary = {}
+## The islands in their order. World 1 is the first one.
+var worlds: Array = []
 var texts: Dictionary = {}
 var stats: Array[String] = []
 var animals: Array[String] = []
@@ -30,6 +32,7 @@ func _ready() -> void:
 		fruits[fruit.id] = fruit
 	for brush: Dictionary in _read("res://data/brushes.json"):
 		brushes[brush.id] = brush
+	worlds = _read("res://data/worlds.json")
 	for treasure: Dictionary in _read("res://data/treasures.json"):
 		treasures[treasure.id] = treasure
 	for animal: Dictionary in _read("res://data/animals.json"):
@@ -78,6 +81,24 @@ func dash_cooldown(love: float) -> float:
 
 func add_love(love: float, amount: float) -> float:
 	return clampf(love + amount, data.love.min, data.love.max)
+
+
+func world(number: int) -> Dictionary:
+	return worlds[number - 1]
+
+
+func world_name(number: int) -> String:
+	return in_language(world(number).name)
+
+
+## The world behind the portal. After the last one it begins again.
+func world_after(number: int) -> int:
+	return number % worlds.size() + 1
+
+
+## "Run" or "Run + Swim" for the kind of a race stop.
+func skills_text(kind: String) -> String:
+	return " + ".join(MapRun.stats_of(kind).map(func(stat: String) -> String: return text("stat_" + stat)))
 
 
 ## "+5 Run"

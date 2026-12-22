@@ -3,7 +3,7 @@ extends Menu
 ## Menus over the world map: lives, relics, symbols, stats and the chosen stop.
 
 signal back_wanted
-signal restart_wanted
+signal restart_wanted(world: int)
 signal stop_chosen(stop: Vector2i)
 signal go_wanted(stop: Vector2i, difficulty: String)
 signal _answered(answer: String)
@@ -30,6 +30,9 @@ var _special: Button
 var _buttons: Array[Button] = []
 var _cover: ColorRect
 var _cover_sign: Control
+var _world_names: Array[Label] = []
+## The mixed races in the list of symbols, only for islands that have them.
+var _mixed_symbol: Array[Control] = []
 var _cover_tween: Tween
 
 
@@ -58,7 +61,8 @@ func _build_top() -> void:
 	bar.add_child(_top_button("map_back", back_wanted.emit))
 	var sign := PanelContainer.new()
 	bar.add_child(sign)
-	sign.add_child(_label(Rules.text("noob_island"), "TitleLabel"))
+	_world_names.append(_label("", "TitleLabel"))
+	sign.add_child(_world_names[-1])
 	_special = _top_button("special_boss", show_stop.bind(MapLand.SPECIAL))
 	bar.add_child(_special)
 
@@ -102,6 +106,10 @@ func _build_left() -> void:
 	for kind: String in MapRun.RACE_KINDS + MapRun.OTHER_KINDS + ["special"]:
 		symbols.add_child(_icon("stop_" + kind, 26))
 		symbols.add_child(_label(_short_name(kind), "SmallLabel"))
+		if kind == "fly":
+			_mixed_symbol = [_icon("stop_run+swim", 26), _label(Rules.text("map_mixed"), "SmallLabel")]
+			for part in _mixed_symbol:
+				symbols.add_child(part)
 
 
 func _build_right() -> void:
@@ -148,6 +156,7 @@ func _build_right() -> void:
 func refresh(busy: bool) -> void:
 	_busy = busy
 	var run := Game.run
+	_show_world()
 	for i in _hearts.get_child_count():
 		(_hearts.get_child(i) as Control).modulate = Color.WHITE if i < run.lives else Color(0.25, 0.2, 0.35, 0.45)
 	_coins.text = Rules.text("coins", {"count": Game.coins})
@@ -166,6 +175,13 @@ func refresh(busy: bool) -> void:
 	if _chosen != NOWHERE and _chosen != MapLand.SPECIAL and _chosen in run.cleared:
 		_chosen = NOWHERE
 	_fill_box()
+
+
+func _show_world() -> void:
+	for label in _world_names:
+		label.text = Rules.world_name(Game.run.world)
+	for part in _mixed_symbol:
+		part.visible = Rules.world(Game.run.world).skills == 2
 
 
 func _fill_stats() -> void:
@@ -233,9 +249,7 @@ func _fill_stop(lines: Control) -> void:
 		_fill_track(words, run.special_track, "")
 	elif kind == "boss" or run.is_race(_chosen):
 		_fill_track(words, run.track(_chosen), kind)
-	var rule: Dictionary = Rules.data.map
-	var text := _paragraph(Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind,
-		{"min": int(rule.chest.coins[0]), "max": int(rule.chest.coins[1])}))
+	var text := _paragraph(_stop_text(kind))
 	text.theme_type_variation = "SmallLabel"
 	text.custom_minimum_size.x = 430
 	words.add_child(text)
@@ -250,18 +264,36 @@ func _fill_stop(lines: Control) -> void:
 		for difficulty in DIFFICULTIES:
 			row.add_child(_button("boss_" + difficulty, go_wanted.emit.bind(_chosen, difficulty)))
 	else:
-		var go := _button("start" if is_special or kind in MapRun.RACE_KINDS else "go", go_wanted.emit.bind(_chosen, ""))
+		var go := _button("start" if is_special or run.is_race(_chosen) else "go", go_wanted.emit.bind(_chosen, ""))
 		go.custom_minimum_size.x = 130
 		row.add_child(go)
 
 
+func _stop_text(kind: String) -> String:
+	var world := Rules.world(Game.run.world)
+	var special: Dictionary = world.special
+	var chest: Dictionary = Rules.data.map.chest
+	match kind:
+		"chest":
+			return Rules.text("map_chest_text", {"min": int(chest.coins[0]), "max": int(chest.coins[1])})
+		"boss":
+			return Rules.text("map_boss_text", {"treasure": "%s (%s)" % [Rules.item_name(Rules.treasures[world.treasure]), Rules.treasure_text(world.treasure)]})
+		"special":
+			return Rules.text("map_special_wild_text" if special.wild_chance > 0.0 else "map_special_text",
+				{"stats": roundi(special.stats * 100), "weakest": int(special.weakest), "min": int(special.coins[0]), "max": int(special.coins[1])})
+	if kind in MapRun.PAIRS:
+		return Rules.text("race_mixed_text", {"world": Rules.world_name(Game.run.world)})
+	return Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind)
+
+
 ## Says how many parts the track has of what, and shows them in order. Random parts
-## stay a question mark. "main" is the stat of the race, "boss", or "" for all random.
+## stay a question mark. "main" is the kind of the race, "boss", or "" for all random.
 func _fill_track(lines: Control, track: Array[String], main: String) -> void:
 	var known := {}
 	var random := 0
+	var stats := MapRun.stats_of(main)
 	for part in track:
-		if main == "boss" or part == main:
+		if main == "boss" or part in stats:
 			known[part] = known.get(part, 0) + 1
 		else:
 			random += 1
@@ -280,18 +312,33 @@ func _short_name(kind: String) -> String:
 
 
 func long_name(kind: String) -> String:
-	return Rules.text("race_title", {"stat": Rules.text("stat_" + kind)}) if kind in MapRun.RACE_KINDS else Rules.text("map_" + kind)
+	return Rules.text("map_" + kind) if MapRun.stats_of(kind).is_empty() else Rules.text("race_title", {"stat": Rules.skills_text(kind)})
 
 
 # --- windows ---
 
 func _ask_restart() -> void:
-	_open_window(Rules.text("map_restart"), _paragraph(Rules.text("map_restart_text")), [["cancel", Callable()], ["map_restart", restart_wanted.emit]])
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 12)
+	lines.add_child(_paragraph(Rules.text("map_restart_text")))
+	lines.add_child(_label(Rules.text("map_restart_where"), ""))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	lines.add_child(row)
+	for number in range(1, Rules.worlds.size() + 1):
+		var choose := _button("", func() -> void:
+			close_window()
+			restart_wanted.emit(number))
+		var is_open := number <= Game.worlds_open
+		choose.text = Rules.world_name(number) if is_open else Rules.text("world_locked", {"world": Rules.world_name(number)})
+		choose.disabled = not is_open
+		row.add_child(choose)
+	_open_window(Rules.text("map_restart"), lines, [["cancel", Callable()]])
 
 
 ## A message that has to be answered. Waits for the button.
-func tell(title: String, text: String, button: String) -> void:
-	_open_window(Rules.text(title), _paragraph(Rules.text(text)), [[button, _answered.emit.bind("")]])
+func tell(title: String, text: String, button: String, values := {}) -> void:
+	_open_window(Rules.text(title, values), _paragraph(Rules.text(text, values)), [[button, _answered.emit.bind("")]])
 	_must_answer = true
 	await _answered
 
@@ -474,19 +521,21 @@ func _build_cover() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var sign := PanelContainer.new()
 	center.add_child(sign)
-	sign.add_child(_label(Rules.text("noob_island"), "TitleLabel"))
+	_world_names.append(_label("", "TitleLabel"))
+	sign.add_child(_world_names[-1])
 	_cover = sky
 	_cover_sign = sign
 
 
 ## White and without a sign after a portal.
 func cover(on: bool, is_white := false) -> void:
+	_show_world()
 	if _cover_tween:
 		_cover_tween.kill()
 	_root.move_child(_cover, -1)
 	_chosen = NOWHERE
 	if on:
-		_cover.color = Color.WHITE if is_white else SKY
+		_cover.color = Color.WHITE if is_white else (LandTheme.VOLCANO_SKY.middle if LandTheme.is_volcano(Game.run.world) else SKY)
 		_cover_sign.visible = not is_white
 		_cover.modulate.a = 1.0
 		_cover.show()

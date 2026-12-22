@@ -12,6 +12,8 @@ const DEEP := -6.0
 const FASTEST := 7.0
 
 var stop := MapStop.new("special")
+## Number of the island it belongs to.
+var world := 1
 ## The monster. The islet stays where it is without it.
 var target: Node3D
 ## It doesn't swim further north than this.
@@ -28,9 +30,12 @@ var _foam_wait := 0.0
 func _ready() -> void:
 	var ground := MeshPainter.new()
 	var outline := PackedVector2Array([Vector2(SIZE + 0.7, -1.6), Vector2(SIZE + 0.35, -0.55), Vector2(SIZE, -0.2), Vector2(SIZE - 0.3, -0.04), Vector2(SIZE - 0.45, 0.02), Vector2(0, 0.02)])
-	var sand := Color("#ffe3a0")
-	var grass := Color("#8be05a")
-	ground.lathe(Vector3.ZERO, outline, PackedColorArray([Color("#c98f5a"), Color("#e8c07a"), sand, sand, grass, grass]), Basis.IDENTITY, 36)
+	var is_black := LandTheme.is_volcano(world)
+	var sand := LandTheme.BASALT_LIGHT if is_black else Color("#ffe3a0")
+	var grass := LandTheme.ROCK_LIGHT if is_black else Color("#8be05a")
+	var low := LandTheme.BASALT if is_black else Color("#c98f5a")
+	var side := LandTheme.ROCK if is_black else Color("#e8c07a")
+	ground.lathe(Vector3.ZERO, outline, PackedColorArray([low, side, sand, sand, grass, grass]), Basis.IDENTITY, 36)
 	ground.add_to(self)
 	add_child(stop)
 	var rocks := MeshPainter.new()
@@ -42,10 +47,13 @@ func _ready() -> void:
 	palm.rotation.y = 0.8  # it leans away from the star
 	palm.scale = Vector3.ONE * 0.62
 	add_child(palm)
-	Scenery.palm_trunk().add_to(palm)
-	Scenery.palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
+	if is_black:
+		Scenery.burnt_tree().add_to(palm)
+	else:
+		Scenery.palm_trunk().add_to(palm)
+		Scenery.palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
 	var foam := MeshPainter.new()
-	var white := Color(0.9, 1.0, 1.0)
+	var white := LandTheme.LAVA_LIGHT if is_black else Color(0.9, 1.0, 1.0)
 	foam.lathe(Vector3.ZERO, PackedVector2Array([Vector2(SIZE + 0.72, 0), Vector2(SIZE + 0.7, 0.03), Vector2(SIZE + 0.1, 0.03)]), PackedColorArray([white, white, white]), Basis.IDENTITY, 36)
 	foam.add_to(self, Vector3(0, 0.03 - MapWay.LEVEL, 0), MeshPainter.toon(false, 0.0, 0.6, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -87,7 +95,7 @@ func _process(delta: float) -> void:
 	_foam_wait -= delta
 	if absf(way) > 1.5 * delta and _up == 1.0 and _foam_wait <= 0.0:
 		_foam_wait = 0.12
-		Effects.puff(get_parent(), Vector3(position.x + randf_range(-2.2, 2.2), 0.1, position.z - signf(way) * (SIZE + 0.5)), Color.WHITE, Vector3(0, 0.5, -signf(way) * 0.8), 0.8, 2.2)
+		Effects.puff(get_parent(), Vector3(position.x + randf_range(-2.2, 2.2), 0.1, position.z - signf(way) * (SIZE + 0.5)), LandTheme.splash_colors(world)[0], Vector3(0, 0.5, -signf(way) * 0.8), 0.8, 2.2)
 
 
 func _show() -> void:
@@ -99,4 +107,4 @@ func _show() -> void:
 func _splash() -> void:
 	for i in 14:
 		var out := Vector2.from_angle(TAU * i / 14.0)
-		Effects.puff(get_parent(), Vector3(position.x + out.x * SIZE, 0.1, position.z + out.y * SIZE), [Color.WHITE, Color("#a8f0f8")][i % 2], Vector3(out.x, randf_range(1.4, 2.4), out.y), 0.8, 2.6)
+		Effects.puff(get_parent(), Vector3(position.x + out.x * SIZE, 0.1, position.z + out.y * SIZE), LandTheme.splash_colors(world)[i % 2], Vector3(out.x, randf_range(1.4, 2.4), out.y), 0.8, 2.6)

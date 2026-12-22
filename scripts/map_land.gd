@@ -1,12 +1,13 @@
 class_name MapLand
 extends Scenery
-## Noob Island: a long island with a river, rocks, a gap full of clouds or a path to
+## An island of the world map: a long land with a river, rocks, a gap full of clouds or a path to
 ## every stop. Built new for every random map.
 
 ## The Special Boss has its own islet in the sea.
 const SPECIAL := Vector2i(-9, -9)
 const LANE := 9.0
 const ROW := 12.0
+const MIXED_ROW := 14.5  # a way with two kinds of ground needs more space
 const CELL := 0.4
 const WEST := -23.0
 const SOUTH := 15.0
@@ -19,6 +20,7 @@ const LIGHT_CROWN := Color(0.42, 0.80, 0.50)
 const FISH := [[Color("#ff7a2a"), Color("#ffc27a")], [Color("#f04a7a"), Color("#ffb0c8")], [Color("#f2b21f"), Color("#fff0a0")], [Color("#8a5fe0"), Color("#cdb4ff")]]
 
 var run: MapRun
+var row_length := ROW
 var ways: Array[MapWay] = []
 var stops: Dictionary = {}  # Vector2i -> MapStop
 ## Flags turn to the camera.
@@ -41,6 +43,9 @@ var _time := 0.0
 
 func _init(map_run: MapRun) -> void:
 	run = map_run
+	world = run.world
+	if Rules.world(world).skills == 2:
+		row_length = MIXED_ROW
 	_random.seed = hash(run.stops) + hash(run.shifts)
 
 
@@ -59,7 +64,7 @@ func _ready() -> void:
 func place_of(stop: Vector2i) -> Vector2:
 	if stop == MapRun.START:
 		return Vector2.ZERO
-	var at := Vector2((stop.x - run.lanes / 2) * LANE, -(stop.y + 1) * ROW)
+	var at := Vector2((stop.x - run.lanes / 2) * LANE, -(stop.y + 1) * row_length)
 	if stop.y < run.rows:
 		at += run.shifts[stop.y][stop.x] * Vector2(1.0, 1.2)
 	return at
@@ -67,7 +72,7 @@ func place_of(stop: Vector2i) -> Vector2:
 
 ## North end of the island.
 func _length() -> float:
-	return (run.rows + 1) * ROW
+	return (run.rows + 1) * row_length
 
 
 func way_to_from(stop: Vector2i, start: Vector2i) -> MapWay:
@@ -121,15 +126,18 @@ func _measure() -> void:
 		field.resize(_columns * _lines)
 		field.fill(FAR)
 	for way in ways:
-		var field := _paths
-		if way.kind == "swim":
-			field = _rivers
-		elif way.kind == "fly":
-			field = _gaps
-		for i in range(floori(way.begin / MapWay.STEP), ceili(way.end / MapWay.STEP) + 1):
-			_stamp(field, way.points[i], 0.0)
-			if way.kind == "boss":
-				_stamp(_darks, way.points[i], 0.0)
+		for part in way.sections:
+			var field := _paths
+			if part.kind == "swim":
+				field = _rivers
+			elif part.kind == "fly":
+				field = _gaps
+			for i in range(floori(part.begin / MapWay.STEP), ceili(part.end / MapWay.STEP) + 1):
+				_stamp(field, way.points[i], 0.0)
+				if part.kind == "boss":
+					_stamp(_darks, way.points[i], 0.0)
+		if way.sections.size() > 1:  # a piece of land between two kinds of ground
+			_stamp(_paths, way.spot((way.begin + way.end) / 2.0), 0.3)
 	for stop in _all_stops():
 		_stamp(_paths, place_of(stop), 1.5)
 	_stamp(_darks, place_of(run.boss()), 1.5)
@@ -204,9 +212,7 @@ func _build_ground() -> void:
 		for ix in _columns - 1:
 			var a := iz * _columns + ix
 			index.append_array([a, a + _columns, a + 1, a + 1, a + _columns, a + _columns + 1])
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/ground.gdshader")
-	_add_surface(verts, norms, cols, index, material)
+	_add_surface(verts, norms, cols, index, _ground_material())
 
 
 func _build_sea() -> void:
@@ -237,7 +243,7 @@ func _build_sea() -> void:
 			norms.append(Vector3.UP)
 			cols.append(Color(1, 0, 0))
 		index.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
-	_add_water(verts, norms, cols, index, 0.05)
+	_add_water(verts, norms, cols, index, 0.05, true)
 
 
 # --- ways ---
@@ -246,36 +252,37 @@ func _build_ways() -> void:
 	var props := {}  # name -> places
 	for i in ways.size():
 		var way := ways[i]
-		match way.kind:
-			"swim":
-				_build_river(way, i * 0.004)
-			"climb":
-				_build_mounds(way)
-			"fly":
-				_build_gap(way)
-			"run":
-				_line_up(props, "slab", way, 1.1, 0.27, 0.03)
-				_line_up(props, "fence", way, 2.6, 1.6, 0.0)
-			"chest":
-				_line_up(props, "coin", way, 1.0, 1.0, 0.05)
-			"relic":
-				_line_up(props, "crystal", way, 1.7, 1.4, 0.0)
-			"rest":
-				_line_up(props, "lantern", way, 2.8, 1.4, 0.0)
-			"boss":
-				_line_up(props, "torch", way, 2.8, 1.5, 0.0)
-				_line_up(props, "spike", way, 1.4, 1.75, -0.05)
+		for part in way.sections:
+			match part.kind:
+				"swim":
+					_build_river(way, part, i * 0.004)
+				"climb":
+					_build_mounds(way, part)
+				"fly":
+					_build_gap(way, part)
+				"run":
+					_line_up(props, "slab", way, part, 1.1, 0.27, 0.03)
+					_line_up(props, "fence", way, part, 2.6, 1.6, 0.0)
+				"chest":
+					_line_up(props, "coin", way, part, 1.0, 1.0, 0.05)
+				"relic":
+					_line_up(props, "crystal", way, part, 1.7, 1.4, 0.0)
+				"rest":
+					_line_up(props, "lantern", way, part, 2.8, 1.4, 0.0)
+				"boss":
+					_line_up(props, "torch", way, part, 2.8, 1.5, 0.0)
+					_line_up(props, "spike", way, part, 1.4, 1.75, -0.05)
 		_add_flag(way)
 	for prop: String in props:
 		_add_many(_prop(prop).build(), props[prop])
 
 
 ## Places things on both sides in turn.
-func _line_up(props: Dictionary, prop: String, way: MapWay, gap: float, side: float, up: float) -> void:
+func _line_up(props: Dictionary, prop: String, way: MapWay, part: MapWay.Section, gap: float, side: float, up: float) -> void:
 	var list: Array = props.get_or_add(prop, [])
-	var count := floori((way.end - way.begin) / gap)
+	var count := floori((part.end - part.begin) / gap)
 	for i in count + 1:
-		var distance := way.begin + (way.end - way.begin - count * gap) / 2.0 + i * gap
+		var distance := part.begin + (part.end - part.begin - count * gap) / 2.0 + i * gap
 		for sign: float in [-1.0, 1.0]:
 			if prop in ["slab", "coin", "spike"] and (i % 2 == 0) != (sign > 0.0):
 				continue
@@ -292,15 +299,15 @@ func _line_up(props: Dictionary, prop: String, way: MapWay, gap: float, side: fl
 			list.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * _random.randf_range(0.85, 1.1)), ground_point(at.x, at.y) + Vector3(0, up, 0)))
 
 
-func _build_river(way: MapWay, lift: float) -> void:
+func _build_river(way: MapWay, part: MapWay.Section, lift: float) -> void:
 	const ACROSS: Array[float] = [-1.7, -1.2, -0.85, -0.5, 0.0, 0.5, 0.85, 1.2, 1.7]
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var index := PackedInt32Array()
-	var steps := ceili((way.end - way.begin + 2.4) / 0.4)
+	var steps := ceili((part.end - part.begin + 2.4) / 0.4)
 	for i in steps + 1:
-		var distance := way.begin - 1.2 + (way.end - way.begin + 2.4) * i / steps
+		var distance := part.begin - 1.2 + (part.end - part.begin + 2.4) * i / steps
 		for side in ACROSS:
 			var at := way.beside(distance, side)
 			verts.append(Vector3(at.x, MapWay.WATER + lift, at.y))
@@ -311,11 +318,12 @@ func _build_river(way: MapWay, lift: float) -> void:
 			var a := i * ACROSS.size() + k
 			index.append_array([a, a + ACROSS.size(), a + 1, a + 1, a + ACROSS.size(), a + ACROSS.size() + 1])
 	_add_water(verts, norms, cols, index, 0.09)
-	for i in 3:
+	var fishes := 3 if part.end - part.begin > 5.0 else 2
+	for i in fishes:
 		var colors: Array = FISH.pick_random()
 		var node := MapModels.fish(colors[0], colors[1]).add_to(self)
 		node.scale = Vector3.ONE * 1.25
-		_fishes.append({"node": node, "way": way, "at": i / 3.0, "side": [-0.45, 0.4, 0.0][i], "speed": randf_range(0.8, 1.2)})
+		_fishes.append({"node": node, "way": way, "part": part, "at": float(i) / fishes, "side": [-0.45, 0.4, 0.0][i], "speed": randf_range(0.8, 1.2)})
 	for i in 5:
 		var pad := MeshPainter.new()
 		pad.ball(Vector3.ZERO, Vector3(0.27, 0.03, 0.25), LEAF_DARK, LEAF_LIGHT, Basis.IDENTITY, 12)
@@ -323,16 +331,17 @@ func _build_river(way: MapWay, lift: float) -> void:
 			for k in 5:
 				var b := TAU * k / 5
 				pad.ball(Vector3(cos(b) * 0.08, 0.08, sin(b) * 0.08), Vector3(0.09, 0.05, 0.055), Color(1, 0.62, 0.78), Color(1, 0.88, 0.94), Basis(Vector3.UP, -b) * Basis(Vector3.BACK, 0.5), 8)
-		var at := way.beside(lerpf(way.begin + 0.6, way.end - 0.6, i / 4.0), 0.85 if i % 2 else -0.85)
+		var at := way.beside(lerpf(part.begin + 0.6, part.end - 0.6, i / 4.0), 0.85 if i % 2 else -0.85)
 		pad.add_to(self, Vector3(at.x, MapWay.WATER + 0.03, at.y))
 
 
 ## Fishes swim up the river and jump out of the water now and then.
 func _swim(fish: Dictionary) -> void:
 	var way: MapWay = fish.way
-	var long := way.end - way.begin - 1.0
+	var part: MapWay.Section = fish.part
+	var long := part.end - part.begin - 1.0
 	var t := fposmod(fish.at + _time * fish.speed / long, 1.0)
-	var distance := way.begin + 0.5 + t * long
+	var distance := part.begin + 0.5 + t * long
 	var beat := fposmod(t * long / 3.6 + fish.at * 2.0, 1.0)
 	var jump := clampf((beat - 0.55) / 0.35, 0.0, 1.0)
 	var at := way.beside(distance, fish.side)
@@ -344,9 +353,9 @@ func _swim(fish: Dictionary) -> void:
 	node.scale = Vector3.ONE * 1.25 * clampf(minf(t, 1.0 - t) * 12.0, 0.01, 1.0)
 
 
-func _build_mounds(way: MapWay) -> void:
+func _build_mounds(way: MapWay, part: MapWay.Section) -> void:
 	var rocks := MeshPainter.new()
-	for mound in way.mounds:
+	for mound in part.mounds:
 		var at := way.spot(mound.x)
 		var ahead := way.direction(mound.x)
 		var turn := Basis(Vector3.UP, atan2(ahead.x, ahead.y)) * Basis.from_scale(Vector3(1.55, mound.z, mound.y))
@@ -372,25 +381,25 @@ func _build_mounds(way: MapWay) -> void:
 		rocks.sheet(rows, colors)
 	# Small rocks at the foot.
 	for i in 7:
-		var at := way.beside(lerpf(way.begin, way.end, i / 6.0), 1.7 if i % 2 else -1.7)
+		var at := way.beside(lerpf(part.begin, part.end, i / 6.0), 1.7 if i % 2 else -1.7)
 		if way_distance(at.x, at.y) > 1.0:
 			_rock(rocks, ground_point(at.x, at.y), _random.randf_range(0.22, 0.42))
 	rocks.add_to(self)
 
 
 ## Clouds and no floor.
-func _build_gap(way: MapWay) -> void:
+func _build_gap(way: MapWay, part: MapWay.Section) -> void:
 	# Blue sky hides the ground below.
 	var sky := MeshPainter.new()
-	var middle := way.spot((way.begin + way.end) / 2.0)
-	var ahead := way.direction((way.begin + way.end) / 2.0)
-	sky.ball(Vector3(middle.x, GAP_FLOOR + 1.0, middle.y), Vector3(3.2, 0.1, (way.end - way.begin) / 2.0 + 3.0), SKY, SKY, Basis(Vector3.UP, atan2(ahead.x, ahead.y)), 12)
+	var middle := way.spot((part.begin + part.end) / 2.0)
+	var ahead := way.direction((part.begin + part.end) / 2.0)
+	sky.ball(Vector3(middle.x, GAP_FLOOR + 1.0, middle.y), Vector3(3.2, 0.1, (part.end - part.begin) / 2.0 + 3.0), SKY, SKY, Basis(Vector3.UP, atan2(ahead.x, ahead.y)), 12)
 	sky.add_to(self, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.9, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for layer in 2:
 		var places: Array = []
-		var count := ceili((way.end - way.begin) / (1.5 if layer == 0 else 1.0))
+		var count := ceili((part.end - part.begin) / (1.5 if layer == 0 else 1.0))
 		for i in count + 1:
-			var at := way.beside(way.begin + (way.end - way.begin) * i / count, _random.randf_range(0.45, 1.25) * (1.0 if (i + layer) % 2 else -1.0))
+			var at := way.beside(part.begin + (part.end - part.begin) * i / count, _random.randf_range(0.45, 1.25) * (1.0 if (i + layer) % 2 else -1.0))
 			var size := _random.randf_range(0.4, 0.68)
 			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, _random.randf_range(-1.7, -0.9) if layer else _random.randf_range(-0.4, 0.2), at.y)))
 		var node := _add_many(_cloud(1.0).build(MeshPainter.toon(false, 0.0, 0.12, 0.0)), places)
@@ -431,6 +440,7 @@ func _build_stops() -> void:
 		stop.position = Vector3(place.x, MapWay.LEVEL, place.y)
 		add_child(stop)
 		stops[at] = stop
+	islet.world = world
 	islet.last_z = place_of(Vector2i(run.lanes / 2, run.rows - 1)).y
 	add_child(islet)
 	stops[SPECIAL] = islet.stop
@@ -439,6 +449,9 @@ func _build_stops() -> void:
 # --- plants and sky ---
 
 func _build_plants() -> void:
+	if LandTheme.is_volcano(world):
+		_build_rocks()
+		return
 	var trunks: Array = []
 	var crowns := {"green": [], "dark": [], "pink": [], "apple": []}
 	var taken: Array[Vector3] = []
@@ -501,6 +514,56 @@ func _scatter(mesh: Mesh, count: int, smallest: float, biggest: float) -> void:
 		if shore_distance(x, z) > 3.9 and way_distance(x, z) > 1.6:
 			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(smallest, biggest)), ground_point(x, z)))
 	_add_many(mesh, places).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The volcano with black columns, burnt trees and boulders instead of a green forest.
+func _build_rocks() -> void:
+	var long := _length() / 72.0
+	var taken: Array[Vector3] = []
+	var free := func(spot: Vector2, size: float) -> bool:
+		return not taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + size)
+	var columns: Array = []
+	var trees: Array = []
+	var stones: Array = []
+	var pools: Array = []
+	for i in roundi(520 * long):
+		var spot := Vector2(_random.randf_range(-14, 14), _random.randf_range(-_length() - 7.0, 9.0))
+		var size := _random.randf_range(0.6, 1.0)
+		if way_distance(spot.x, spot.y) < 3.0 or shore_distance(spot.x, spot.y) < 2.6 or not free.call(spot, 1.5) or taken.size() > 50 * long:
+			continue
+		taken.append(Vector3(spot.x, spot.y, 1.3))
+		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size)
+		var place := Transform3D(turn, ground_point(spot.x, spot.y))
+		[columns, trees, stones, columns, pools, trees, stones][taken.size() % 7].append(place)
+	# Black rocks stand along the shore too.
+	for i in roundi(300 * long):
+		var spot := Vector2(_random.randf_range(-13.6, 13.6), _random.randf_range(-_length() - 10.0, 12.0))
+		var shore := shore_distance(spot.x, spot.y)
+		if shore < -0.6 or shore > 2.4 or way_distance(spot.x, spot.y) < 2.6 or not free.call(spot, 1.3):
+			continue
+		taken.append(Vector3(spot.x, spot.y, 1.0))
+		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.45, 0.8)), ground_point(spot.x, spot.y) - Vector3(0, 0.1, 0))
+		(columns if i % 3 == 0 else stones).append(place)
+	_add_many(_basalt().build(), columns)
+	_add_many(burnt_tree().build(), trees)
+	var rock := MeshPainter.new()
+	_rock(rock, Vector3(0, 0.2, 0), 1.0)
+	_rock(rock, Vector3(1.0, 0.05, 0.4), 0.55)
+	_rock(rock, Vector3(-0.7, 0.0, 0.8), 0.4)
+	_add_many(rock.build(), stones)
+	# Small lava pools in a ring of stones.
+	var ring := MeshPainter.new()
+	for i in 11:
+		var a := TAU * i / 11.0
+		ring.ball(Vector3(cos(a) * 1.02, 0.04, sin(a) * 0.92), Vector3(0.3, 0.24, 0.27) * (1.0 + 0.25 * sin(i * 2.3)), LandTheme.BASALT, LandTheme.BASALT_LIGHT, Basis(Vector3.UP, a), 8)
+	_add_many(ring.build(), pools)
+	var lava := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.95, 0.09, 0.85), LandTheme.LAVA, Color("#ff9a2a"), Basis.IDENTITY, 18)
+	_add_many(lava.build(MeshPainter.toon(false, 0.0, 0.9, 0.0)), pools).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_scatter(_tuft().build(MeshPainter.toon(false, 0.12)), roundi(300 * long), 0.8, 1.4)
+	var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.BASALT, LandTheme.BASALT_LIGHT, Basis.IDENTITY, 8)
+	_scatter(pebble.build(), roundi(420 * long), 0.6, 1.7)
+	# The boss waits at the foot of the volcano.
+	add_volcano(Vector3(0, 0.6, -_length() - 13.5), 11.0)
 
 
 ## Clouds over the sea, beside the island, so they never cover the monster.

@@ -1,0 +1,14 @@
+[
+	{
+		"id": "noob", "name": { "en": "Noob Island", "de": "Anfänger Insel" }, "skills": 1,
+		"rivals": 1.0, "nitro_seconds": 2, "coins": 1.0, "dna_quality": { "light": 92, "medium": 8, "heavy": 0 },
+		"treasure": "monkeystaff", "costumes": [4, 1], "costume_needs": [1, 2],
+		"special": { "stats": 0.9, "weakest": 1, "coins": [20, 25], "wild_chance": 0.0 }
+	},
+	{
+		"id": "volcano", "name": { "en": "Volcano Island", "de": "Vulkan Insel" }, "skills": 2,
+		"rivals": 1.1, "nitro_seconds": 3, "coins": 1.5, "dna_quality": { "light": 80, "medium": 16, "heavy": 4 },
+		"treasure": "fireorb", "costumes": [4, 1], "costume_needs": [2, 3],
+		"special": { "stats": 0.95, "weakest": 2, "coins": [35, 40], "wild_chance": 0.35 }
+	}
+]

@@ -16,6 +16,8 @@ const PETALS: Array[Color] = [Color(1, 0.55, 0.70), Color(1, 0.86, 0.38), Color(
 var obstacles: Array[Vector3] = []
 
 var _random := RandomNumberGenerator.new()
+## Number of the island whose colours and plants it has.
+var world := 1
 
 
 ## Every land has its own shape.
@@ -104,17 +106,21 @@ static func palm_leaves() -> MeshPainter:
 
 func _rock(painter: MeshPainter, at: Vector3, size: float) -> void:
 	var o := _random.randf() * 9.0
-	painter.ball(at, Vector3(size, size * 0.72, size * 0.85), STONE_DARK, STONE_LIGHT, Basis.IDENTITY, 14,
+	var is_dark := LandTheme.is_volcano(world)
+	painter.ball(at, Vector3(size, size * 0.72, size * 0.85), LandTheme.ROCK if is_dark else STONE_DARK, LandTheme.ROCK_LIGHT if is_dark else STONE_LIGHT, Basis.IDENTITY, 14,
 		func(p: Vector3) -> Vector3: return p * (1.0 + 0.13 * sin(p.x * 3.1 + o) * cos(p.z * 2.7 + o) + 0.07 * sin(p.y * 5.0 + o)))
 
 
 func _tuft() -> MeshPainter:
 	var tuft := MeshPainter.new()
+	var is_dry := LandTheme.is_volcano(world)
+	var low := Color("#7a3a2a") if is_dry else Color(0.27, 0.62, 0.30)
+	var high := Color("#f0a050") if is_dry else Color(0.66, 0.90, 0.40)
 	for i in 5:
 		var a := TAU * i / 5
 		var lean := Vector3(cos(a), 0, sin(a))
 		tuft.tube(PackedVector3Array([lean * 0.03, lean * 0.08 + Vector3(0, 0.14, 0), lean * 0.17 + Vector3(0, 0.26, 0)]),
-			PackedFloat32Array([0.035, 0.03, 0.002]), Color(0.27, 0.62, 0.30), Color(0.66, 0.90, 0.40), 5)
+			PackedFloat32Array([0.035, 0.03, 0.002]), low, high, 5)
 	return tuft
 
 
@@ -138,10 +144,93 @@ func _cloud(size: float) -> MeshPainter:
 	return cloud
 
 
-func _add_water(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, index: PackedInt32Array, foam: float) -> MeshInstance3D:
+## Ground with the colours of this island.
+func _ground_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/ground.gdshader")
+	if LandTheme.is_volcano(world):
+		LandTheme.paint(material, LandTheme.VOLCANO_GROUND)
+	return material
+
+
+# --- things of the volcano ---
+
+## Black columns with six sides, high in the middle.
+func _basalt() -> MeshPainter:
+	var p := MeshPainter.new()
+	for column: Vector3 in [Vector3(0, 0, 2.3), Vector3(0.62, 0.1, 1.6), Vector3(-0.58, 0.22, 1.75), Vector3(0.24, 0.62, 1.1), Vector3(-0.3, -0.56, 1.35), Vector3(0.4, -0.5, 0.8), Vector3(-0.85, -0.35, 0.6)]:
+		p.lathe(Vector3(column.x, -0.2, column.y), PackedVector2Array([Vector2(0.4, 0), Vector2(0.38, column.z), Vector2(0.3, column.z + 0.09), Vector2(0, column.z + 0.09)]),
+			PackedColorArray([LandTheme.BASALT, LandTheme.BASALT.lerp(LandTheme.BASALT_LIGHT, 0.45), LandTheme.BASALT_LIGHT, LandTheme.BASALT_LIGHT.lightened(0.08)]), Basis(Vector3.UP, 0.3), 6)
+	return p
+
+
+## A burnt tree without leaves. Its twigs still glow.
+static func burnt_tree() -> MeshPainter:
+	var p := MeshPainter.new()
+	var dark := Color("#2a2028")
+	var light := Color("#6a4c48")
+	p.tube(PackedVector3Array([Vector3(0, -0.1, 0), Vector3(0.05, 0.6, 0), Vector3(-0.05, 1.4, 0.03), Vector3(0.08, 2.2, 0), Vector3(0.02, 2.9, 0)]), PackedFloat32Array([0.32, 0.22, 0.18, 0.12, 0.02]), dark, light, 9)
+	for i in 5:
+		var out := Vector3(cos(i * 2.4), 0, sin(i * 2.4))
+		var from := Vector3(0, 1.15 + i * 0.3, 0)
+		var tip := from + out * (0.95 - i * 0.09) + Vector3(0, 0.75, 0)
+		p.tube(PackedVector3Array([from, from + out * 0.5 + Vector3(0, 0.2, 0), tip]), PackedFloat32Array([0.12, 0.08, 0.015]), dark, light, 7)
+		p.ball(tip, Vector3.ONE * 0.12, LandTheme.LAVA, LandTheme.LAVA_LIGHT, Basis.IDENTITY, 8)
+	return p
+
+
+## A mountain with a glowing crater. Its middle is at zero, "size" is its half width.
+func add_volcano(at: Vector3, size: float) -> Node3D:
+	var node := Node3D.new()
+	node.position = at
+	add_child(node)
+	var outline := [[0.05, 0.50], [0.17, 0.55], [0.21, 0.74], [0.25, 0.755], [0.29, 0.70], [0.36, 0.55], [0.46, 0.40], [0.58, 0.27], [0.72, 0.155], [0.87, 0.06], [1.02, -0.04], [1.1, -0.16]]
+	var rows: Array[PackedVector3Array] = []
+	var colors: Array[PackedColorArray] = []
+	const AROUND := 48
+	for r in outline.size():
+		var row := PackedVector3Array()
+		var tints := PackedColorArray()
+		for s in AROUND + 1:
+			row.append(_on_volcano(outline, r, TAU * s / AROUND) * size)
+			var tone := 0.5 + 0.5 * sin(TAU * s / AROUND * 9.0 + r * 1.9)
+			tints.append(Color("#c8401a") if r < 2 else LandTheme.BASALT.lerp(LandTheme.ROCK_LIGHT, 0.12 + 0.28 * tone + (0.25 if r in [2, 3] else 0.0)))
+		rows.append(row)
+		colors.append(tints)
+	MeshPainter.new().sheet(rows, colors).add_to(node)
+	var glow := MeshPainter.toon(false, 0.0, 0.9, 0.0)
+	var lava := MeshPainter.new()
+	lava.ball(Vector3(0, 0.57, 0) * size, Vector3(0.2, 0.05, 0.2) * size, LandTheme.LAVA, LandTheme.LAVA_LIGHT, Basis.IDENTITY, 20)
+	# Lava runs over the edge and down to the foot.
+	for stream: Vector2 in [Vector2(1.95, 1.0), Vector2(0.75, 0.72), Vector2(3.4, 0.8), Vector2(5.2, 0.9)]:
+		var path := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		var steps := roundi((outline.size() - 3) * stream.y)
+		for k in steps:
+			path.append(_on_volcano(outline, k + 2, stream.x + 0.13 * sin(k * 1.4 + stream.x)) * size)
+			radii.append(size * lerpf(0.045, 0.062, float(k) / steps) * (1.0 if k < steps - 1 else 0.5))
+		lava.tube(path, radii, LandTheme.LAVA_LIGHT, LandTheme.LAVA, 8)
+	lava.add_to(node, Vector3.ZERO, glow).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var smoke := MeshPainter.new()
+	for puff: Array in [[Vector3(0, 0.9, 0), 0.13], [Vector3(0.1, 1.08, 0.02), 0.18], [Vector3(0.26, 1.3, 0), 0.23], [Vector3(0.5, 1.5, -0.04), 0.26]]:
+		smoke.ball(puff[0] * size, Vector3(1.15, 0.85, 1.0) * puff[1] * size, Color("#5a4a5c"), Color("#b8a0a8"), Basis.IDENTITY, 14)
+	smoke.add_to(node, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.25, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## A point on the side of the mountain, for a half width of 1. The sides have ridges.
+static func _on_volcano(outline: Array, r: int, a: float) -> Vector3:
+	var out: float = outline[r][0]
+	var ridge := 1.0 + smoothstep(0.25, 0.7, out) * (0.07 * sin(a * 7.0 + r * 0.35) + 0.04 * sin(a * 13.0 - r * 0.6))
+	return Vector3(cos(a) * out * ridge, outline[r][1] + (0.025 * sin(a * 5.0) if r in [2, 3] else 0.0), sin(a) * out * ridge)
+
+
+func _add_water(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, index: PackedInt32Array, foam: float, is_sea := false) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/water.gdshader")
 	material.set_shader_parameter("foam_width", foam)
+	if is_sea and LandTheme.is_volcano(world):
+		LandTheme.paint(material, LandTheme.VOLCANO_SEA)
 	var node := _add_surface(verts, norms, cols, index, material)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
@@ -199,9 +288,15 @@ func _flag(kind: String) -> Node3D:
 	var p := MeshPainter.new()
 	p.tube(PackedVector3Array([Vector3(-0.52, -0.1, 0), Vector3(-0.52, 2.45, 0)]), PackedFloat32Array([0.07, 0.055]), WOOD_DARK, WOOD_LIGHT, 8)
 	p.ball(Vector3(-0.52, 2.5, 0), Vector3.ONE * 0.11, MapModels.GOLD, MapModels.GOLD_LIGHT, Basis.IDENTITY, 10)
-	p.ball(Vector3(0.05, 1.78, 0), Vector3(0.6, 0.55, 0.05), color.darkened(0.12), color.lightened(0.12), Basis.IDENTITY, 24, func(v: Vector3) -> Vector3:
-		var flat := MapModels._boxy(v)
-		return Vector3(flat.x, flat.y + 0.1 * sin(flat.x * 3.0), flat.z + 1.4 * sin(flat.x * 3.0)))
+	# A mixed race has a flag with two colours.
+	var other := MapStop.second_color_of(kind)
+	for half: float in ([0.0] if other == color else [-0.5, 0.5]):
+		var tone := other if half > 0.0 else color
+		p.ball(Vector3(0.05, 1.78, 0), Vector3(0.6, 0.55, 0.05), tone.darkened(0.12), tone.lightened(0.12), Basis.IDENTITY, 24, func(v: Vector3) -> Vector3:
+			var flat := MapModels._boxy(v)
+			if half != 0.0:
+				flat.x = flat.x * 0.5 + half
+			return Vector3(flat.x, flat.y + 0.1 * sin(flat.x * 3.0), flat.z + 1.4 * sin(flat.x * 3.0)))
 	p.add_to(flag)
 	var picture := MapStop.picture(kind, 0.78)
 	picture.position = Vector3(0.07, 1.78, 0.16)

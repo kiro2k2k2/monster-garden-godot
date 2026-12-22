@@ -883,10 +883,6 @@
     "en": "{stats}: {step} points per part, up to {parts} parts",
     "de": "{stats}: {step} Punkte pro Teil, bis zu {parts} Teile"
   },
-  "noob_island": {
-    "en": "Noob Island",
-    "de": "Anfänger Insel"
-  },
   "map_back": {
     "en": "Back to the garden",
     "de": "Zurück zum Garten"
@@ -1008,12 +1004,12 @@
     "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück oder lauf ein kurzes Mini-Rennen einer Fähigkeit für DNA."
   },
   "map_boss_text": {
-    "en": "A tough race over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the Monkey King Staff, an injector, DNA and coins, and open the way to the next world. The first win on Normal also gives a light or dark egg. Harder versions give more coins and more often an egg.",
-    "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen den Affenkönig Stab, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
+    "en": "A tough race over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and open the way to the next world. The first win on Normal also gives a light or dark egg. Harder versions give more coins and more often an egg.",
+    "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
   },
   "map_special_text": {
-    "en": "One against one with a fully holy or fully dark animal champion. It has 90% of your stats and +10 in your weakest one. Win a light or dark egg and 20 to 25 coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat 90% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und 20 bis 25 Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "en": "One against one with a fully holy or fully dark animal champion. It has {stats}% of your stats and +10 in your weakest one. Win a light or dark egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat {stats}% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
   },
   "special_lost_text": {
     "en": "No reward, but it cost no life and no love. The Special Boss has left this map.",
@@ -1040,8 +1036,8 @@
     "de": "Dein stärkster Rivale: {name}"
   },
   "world_arrived": {
-    "en": "Welcome to a new Noob Island!",
-    "de": "Willkommen auf einer neuen Anfänger Insel!"
+    "en": "Welcome to {world}!",
+    "de": "Willkommen auf {world}!"
   },
   "legendary": {
     "en": "Legendary",
@@ -1050,6 +1046,42 @@
   "ate_treasure": {
     "en": "{name} got the {item}: {gifts}",
     "de": "{name} hat {item} bekommen: {gifts}"
+  },
+  "map_special_wild_text": {
+    "en": "One against one with a holy or dark animal champion, or sometimes a Beast or King. It has {stats}% of your stats and +10 in your {weakest} weakest ones. Win its egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen heiligen oder dunklen Tier Champion, manchmal auch ein Beast oder König. Er hat {stats}% deiner Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne sein Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+  },
+  "race_mixed_text": {
+    "en": "A race for two skills. The rivals on {world} are stronger. Places 1 to 3 win DNA and more coins, and sometimes a relic. A lower place costs 1 life.",
+    "de": "Ein Rennen für zwei Fähigkeiten. Die Rivalen auf {world} sind stärker. Platz 1 bis 3 gewinnt DNA und mehr Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+  },
+  "map_mixed": {
+    "en": "Two skills",
+    "de": "Zwei Fähigkeiten"
+  },
+  "map_restart_where": {
+    "en": "Start on:",
+    "de": "Starte auf:"
+  },
+  "world_locked": {
+    "en": "{world} (beat the boss first)",
+    "de": "{world} (besiege erst den Boss)"
+  },
+  "map_cleared_last_text": {
+    "en": "You beat the boss of the last island so far! The next world isn't built yet, so the portal leads back to {next}. You keep your lives and relics.",
+    "de": "Du hast den Boss der bisher letzten Insel besiegt! Die nächste Welt ist noch nicht gebaut, also führt das Portal zurück nach {next}. Du behältst deine Leben und Relikte."
+  },
+  "champion_beast": {
+    "en": "Beast",
+    "de": "Beast"
+  },
+  "champion_king": {
+    "en": "King",
+    "de": "König"
+  },
+  "test_worlds": {
+    "en": "Open all islands",
+    "de": "Alle Inseln öffnen"
   },
   "boss_normal": {
     "en": "Normal",
@@ -1128,12 +1160,12 @@
     "de": "Neu beginnen"
   },
   "map_cleared": {
-    "en": "Noob Island cleared!",
-    "de": "Anfänger Insel geschafft!"
+    "en": "{world} cleared!",
+    "de": "{world} geschafft!"
   },
   "map_cleared_text": {
-    "en": "You beat the boss! A portal opens to the next world. That world isn't built yet, so the portal leads to a new Noob Island. You keep your lives and relics.",
-    "de": "Du hast den Boss besiegt! Ein Portal öffnet sich in die nächste Welt. Diese Welt ist noch nicht gebaut, also führt das Portal zu einer neuen Anfänger Insel. Du behältst deine Leben und Relikte."
+    "en": "You beat the boss! A portal opens to {next}. You keep your lives and relics.",
+    "de": "Du hast den Boss besiegt! Ein Portal öffnet sich nach {next}. Du behältst deine Leben und Relikte."
   },
   "map_next": {
     "en": "Into the portal",

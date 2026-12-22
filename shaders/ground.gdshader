@@ -11,6 +11,8 @@ uniform vec3 sand_a : source_color = vec3(0.98, 0.87, 0.62);
 uniform vec3 sand_b : source_color = vec3(0.93, 0.76, 0.49);
 uniform vec3 earth : source_color = vec3(0.71, 0.47, 0.32);
 uniform vec3 path : source_color = vec3(0.93, 0.78, 0.53);
+// 1 for glowing cracks in the ground.
+uniform float cracks = 0.0;
 uniform vec3 dark_path : source_color = vec3(0.47, 0.38, 0.58);
 
 varying vec3 world_pos;
@@ -53,7 +55,12 @@ void fragment() {
 	vec3 way = mix(dark_path, path, COLOR.a);
 	col = mix(col, way * 0.78, smoothstep(0.38, 0.42, COLOR.g + ragged) * step(0.45, COLOR.r));
 	col = mix(col, way * (0.94 + 0.12 * step(0.55, mid)), smoothstep(0.5, 0.54, COLOR.g + ragged) * step(0.45, COLOR.r));
-	ALBEDO = col;
+	float gap = abs(noise(p * 0.55 + 11.0) - noise(p * 0.62 + 77.0) + (fine - 0.5) * 0.05);
+	float hot = cracks * smoothstep(0.55, 0.62, big) * smoothstep(0.7, 0.95, COLOR.r) * (1.0 - smoothstep(0.02, 0.12, COLOR.g));
+	col = mix(col, grass_b * 0.55, smoothstep(0.075, 0.055, gap) * hot);
+	vec3 lava = mix(vec3(1.0, 0.16, 0.01), vec3(1.0, 0.62, 0.08), smoothstep(0.03, 0.0, gap)) * smoothstep(0.045, 0.03, gap) * hot;
+	ALBEDO = col * (1.0 - smoothstep(0.045, 0.03, gap) * hot);
+	EMISSION = lava * (0.9 + 0.12 * sin(TIME * 1.3 + p.x));
 	ROUGHNESS = 1.0;
 }
 

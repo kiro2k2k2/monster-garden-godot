@@ -26,8 +26,10 @@ var stock: Dictionary = {}
 var settings: Dictionary = {}
 ## The try at the world map, or null before the first visit.
 var run: MapRun
-## The Noob Island boss was beaten on Normal once.
-var boss_beaten := false
+## The highest world that can be chosen.
+var worlds_open := 1
+## Worlds whose boss was beaten on Normal once, for the first egg.
+var first_wins: Array[String] = []
 
 ## Food on its way to the mouth, as [bag, id]. A save still counts it as not eaten, so
 ## nothing is lost if the game closes now.
@@ -91,7 +93,7 @@ func save() -> void:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
 		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "settings": settings,
-		"run": run.to_save() if run else null, "boss_beaten": boss_beaten}, "\t")
+		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
 	save_works = file != null and file.store_string(text)
@@ -183,7 +185,16 @@ func _use(saved: Variant) -> bool:
 	else:
 		stock = Rules.roll_stock()
 	run = MapRun.from_save(saved.get("run"))
-	boss_beaten = saved.get("boss_beaten") == true
+	if saved.get("first_wins") is Array:
+		for id: String in Rules.worlds.map(func(world: Dictionary) -> String: return world.id):
+			if id in saved.first_wins:
+				first_wins.append(id)
+		worlds_open = clampi(int(saved.get("worlds_open", 1)), 1, Rules.worlds.size())
+	else:  # from before the second island
+		if saved.get("boss_beaten") == true:
+			first_wins.append("noob")
+		if saved.get("boss_beaten") == true or fruits.get("monkeystaff", 0) > 0:
+			worlds_open = 2
 	var saved_settings: Variant = saved.get("settings")
 	if saved_settings is Dictionary:
 		for volume: String in ["music", "sounds"]:
@@ -213,7 +224,8 @@ func _empty() -> void:
 	brushes = {}
 	stock = {}
 	run = null
-	boss_beaten = false
+	worlds_open = 1
+	first_wins = []
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
 		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false,
 		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
@@ -541,8 +553,8 @@ func restock() -> void:
 # The functions change everything at once and save. The map shows it afterwards.
 
 ## Starts a new random map. Lives and relics stay after a won boss.
-func new_map(keep := false) -> void:
-	run = MapRun.create(run if keep else null)
+func new_map(keep := false, world := 1) -> void:
+	run = MapRun.create(run if keep else null, world)
 	stock = Rules.roll_stock()
 	_done()
 
@@ -550,7 +562,10 @@ func new_map(keep := false) -> void:
 ## Makes sure there is a map that can be played.
 func open_map() -> void:
 	if run == null or run.is_over():
-		run = MapRun.create(run if run and run.lives > 0 else null)
+		if run and run.lives > 0:  # it was closed before the portal
+			run = MapRun.create(run, Rules.world_after(run.world))
+		else:
+			run = MapRun.create()
 		_done()
 	elif run.has_grown:
 		run.has_grown = false
@@ -614,21 +629,24 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 	var rule: Dictionary = Rules.data.map.race
 	var kind := run.kind(stop)
 	var is_boss := kind == "boss"
+	var world := Rules.world(run.world)
 	var found := {"coins": int(rule.coins[rank - 1]) * (int(Rules.data.map.boss[difficulty].coins) if is_boss else 1), "dna": []}
 	if randf() < rule.bonus_chance:
 		found.coins += randi_range(int(rule.bonus_coins[0]), int(rule.bonus_coins[1]))
+	found.coins = roundi(found.coins * world.coins)
 	var chances := {"run": 1.0, "climb": 1.0, "swim": 1.0, "fly": 1.0}
-	if not is_boss:
-		chances[kind] = 2.0
+	for stat in MapRun.stats_of(kind):
+		chances[stat] = 2.0
 	for i in 4 - rank:
-		found.dna.append([Rules.dna_for(Rules.pick(chances)), Rules.pick(rule.dna_quality)])
+		found.dna.append([Rules.dna_for(Rules.pick(chances)), Rules.pick(world.dna_quality)])
 	if randf() < rule.relic_chance[rank - 1]:
 		found.relic = Rules.random_relic(Rules.pick({"green": rule.green, "blue": rule.blue, "purple": rule.purple}), run.relics)
 	if is_boss:
 		found.dna.append(["injector", "light"])
-		found.treasure = Rules.data.map.boss_treasure
-		if difficulty == "normal" and not boss_beaten:
-			boss_beaten = true
+		found.treasure = world.treasure
+		worlds_open = maxi(worlds_open, mini(run.world + 1, Rules.worlds.size()))
+		if difficulty == "normal" and world.id not in first_wins:
+			first_wins.append(world.id)
 			found.egg = ["light", "dark"].pick_random()
 			found.first_win = true
 		elif randf() < Rules.data.map.boss[difficulty].egg:
@@ -657,10 +675,10 @@ func lose_race() -> void:
 
 
 ## The Special Boss can be tried once per map. Losing costs nothing.
-## A holy champion leaves a light egg, a dark one a dark egg.
+## A holy champion leaves a light egg, a dark one a dark egg, a wild one a basic egg.
 func finish_special(won: bool, egg: String) -> Dictionary:
 	run.special_used = true
-	var coins: Array = Rules.data.map.special.coins
+	var coins: Array = Rules.world(run.world).special.coins
 	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": egg} if won else {})
 
 
@@ -699,6 +717,11 @@ func gift_dna() -> void:
 		for quality in Rules.QUALITIES:
 			if animal != "injector" or quality == "light":
 				dna[animal][quality] += int(Rules.data.test_gifts.dna)
+	_done()
+
+
+func test_open_worlds() -> void:
+	worlds_open = Rules.worlds.size()
 	_done()
 
 

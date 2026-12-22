@@ -1,3 +1,4 @@
 [
-	{ "id": "monkeystaff", "name": { "en": "Monkey King Staff", "de": "Affenkönig Stab" }, "stats": { "run": 5 }, "color": "#d9402b", "from": { "en": "Noob Island boss, places 1 to 3", "de": "Anfänger Insel Boss, Platz 1 bis 3" } }
+	{ "id": "monkeystaff", "name": { "en": "Monkey King Staff", "de": "Affenkönig Stab" }, "stats": { "run": 5 }, "color": "#d9402b", "from": { "en": "Noob Island boss, places 1 to 3", "de": "Anfänger Insel Boss, Platz 1 bis 3" } },
+	{ "id": "fireorb", "name": { "en": "Fire Orb", "de": "Feuerkugel" }, "stats": { "run": 5, "climb": 5, "swim": 5, "fly": 5 }, "color": "#ff6a1f", "from": { "en": "Volcano Island boss, places 1 to 3", "de": "Vulkan Insel Boss, Platz 1 bis 3" } }
 ]
