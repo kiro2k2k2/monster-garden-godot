@@ -2,7 +2,7 @@ class_name Garden
 extends Node3D
 ## The garden scene: connects island, monster, camera and menus.
 
-const MONSTER_START := Vector2(0.3, 1.3)
+const FIRST_SEED := 151762
 const CLICK_RADIUS := 0.85  # size of the monster for mouse clicks
 
 var fruits: Dictionary = {}
@@ -18,9 +18,10 @@ var _press_at := Vector2.ZERO
 func _ready() -> void:
 	fruits = Rules.data.start_fruits.duplicate()
 	monster.island = island
-	monster.monster_name = Rules.text("placeholder_monster")
-	monster.position = island.ground_point(MONSTER_START.x, MONSTER_START.y)
-	monster.rotation.y = 0.35
+	monster.become(FIRST_SEED)
+	monster.position = island.ground_point(Island.CENTER.x, Island.CENTER.y)
+	monster.home_turn = CameraRig.START_YAW
+	monster.rotation.y = monster.home_turn
 	monster.fed.connect(_on_fed)
 	monster.finished_eating.connect(_refresh)
 	rig.island = island
@@ -28,6 +29,7 @@ func _ready() -> void:
 	rig.follow_changed.connect(func(on: bool) -> void: hud.toast(Rules.text("follow_on" if on else "follow_off")))
 	hud.feed_pressed.connect(feed.bind("apple"))
 	hud.refill_pressed.connect(_refill)
+	hud.new_monster_pressed.connect(new_monster)
 	_refresh()
 
 
@@ -42,6 +44,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_F:
 				feed("apple")
+			KEY_N:
+				new_monster()
 			KEY_SPACE:
 				rig.set_following(not rig.following)
 
@@ -89,6 +93,18 @@ func _on_fed(fruit_id: String, old_love: float) -> void:
 	if old_love < Rules.data.love.hearts_float_from and love >= Rules.data.love.hearts_float_from:
 		message = Rules.text("so_happy", {"name": monster.monster_name})
 	hud.toast(message)
+	_refresh()
+
+
+## Test helper: shows another random monster. Hatching eggs comes in phase 2.
+func new_monster() -> void:
+	if monster.is_busy():
+		return
+	monster.become(MonsterLook.random_seed())
+	monster.love = Rules.data.love.start
+	monster.body.play("hop")
+	Effects.burst(self, monster.global_position + Vector3(0, 0.8, 0), [Color.WHITE, Color("#ffe27a"), Color("#ffb3d1")], 22)
+	Sound.play("hop")
 	_refresh()
 
 

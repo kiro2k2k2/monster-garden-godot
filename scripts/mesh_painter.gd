@@ -81,6 +81,10 @@ func tube(path: PackedVector3Array, radii: PackedFloat32Array, from: Color, to: 
 	return self
 
 
+func is_empty() -> bool:
+	return _verts.is_empty()
+
+
 func build(material: Material = null) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

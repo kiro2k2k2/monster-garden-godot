@@ -4,12 +4,14 @@ extends Node3D
 ## Builds the garden island: ground, water, plants, hut and clouds.
 ## Runs in the editor too, so the island is visible while editing the scene.
 
+## The selected monster stands here.
+const CENTER := Vector2(0.0, 0.4)
 const POND := Vector2(5.6, 3.4)
 const POND_LEVEL := 0.92
 const HILL := Vector2(6.0, -6.2)
 const HUT := Vector2(-2.2, -7.0)
 const PATH: Array[Vector2] = [
-	Vector2(-2.0, -5.0), Vector2(-1.2, -2.8), Vector2(0.4, -0.6), Vector2(-0.2, 2.2),
+	Vector2(-2.0, -5.0), Vector2(-1.2, -2.8), Vector2(0.0, -0.8), Vector2(-0.2, 2.2),
 	Vector2(-2.2, 5.0), Vector2(-2.8, 8.0), Vector2(-3.2, 11.0),
 ]
 const LEAF_DARK := Color(0.20, 0.55, 0.31)
@@ -79,7 +81,8 @@ func shore_distance(x: float, z: float) -> float:
 
 
 func path_distance(p: Vector2) -> float:
-	var best := 99.0
+	# The path widens to a round place in the middle.
+	var best := maxf(0.0, p.distance_to(CENTER) - 1.0)
 	for i in PATH.size() - 1:
 		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, PATH[i], PATH[i + 1])))
 	return best
@@ -373,7 +376,7 @@ func _add_palm(at: Vector2, size: float, angle: float) -> void:
 
 func _build_small_things() -> void:
 	# Basket with apples, next to the path.
-	var basket_at := Vector2(1.9, 0.3)
+	var basket_at := Vector2(1.9, -0.1)
 	obstacles.append(Vector3(basket_at.x, basket_at.y, 0.45))
 	var basket := MeshPainter.new()
 	var straw := Color(0.90, 0.66, 0.36)
@@ -393,6 +396,8 @@ func _build_small_things() -> void:
 	for i in 13:
 		var t := i / 12.0 * (PATH.size() - 1.01)
 		var at := PATH[int(t)].lerp(PATH[int(t) + 1], fposmod(t, 1.0)) + Vector2(0.24 * (1 if i % 2 else -1), 0)
+		if at.distance_to(CENTER) < 1.5:
+			continue
 		var slab := MeshPainter.new()
 		slab.ball(Vector3.ZERO, Vector3(0.34, 0.07, 0.27), STONE_DARK, Color(0.80, 0.78, 0.80), Basis(Vector3.UP, i * 1.7), 12)
 		slab.add_to(self, ground_point(at.x, at.y) + Vector3(0, 0.01, 0))

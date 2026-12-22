@@ -14,6 +14,10 @@ const TURN_SPEED := 5.0
 var island: Island
 var monster_name := ""
 var love := 0.0
+## The selected monster stands in the middle and doesn't walk away.
+var selected := true
+## Where the selected monster looks when nothing happens.
+var home_turn := 0.0
 
 var _mood := Mood.IDLE
 var _mood_time := 0.0
@@ -22,6 +26,7 @@ var _target := Vector3.ZERO
 var _eating := ""
 var _love_added := false
 var _heart_wait := 0.0
+var _last_emote := ""
 
 @onready var body: MonsterBody = $Body
 
@@ -36,8 +41,10 @@ func _process(delta: float) -> void:
 	var joy := 0.0
 	match _mood:
 		Mood.IDLE:
+			if selected:
+				rotation.y = rotate_toward(rotation.y, home_turn, TURN_SPEED * 0.5 * delta)
 			if _mood_time > _idle_for:
-				_choose_target()
+				_next_idle()
 		Mood.WALK:
 			walking = 1.0
 			_walk(delta)
@@ -58,12 +65,20 @@ func is_walking() -> bool:
 	return _mood == Mood.WALK
 
 
-## Little jump when the player clicks the monster.
+## Turns this into the monster that belongs to the seed.
+func become(seed_number: int) -> void:
+	monster_name = MonsterLook.name_from_seed(seed_number)
+	body.show_look(MonsterLook.from_seed(seed_number))
+
+
+## Does a trick when the player clicks the monster. Never the same one twice in a row.
 func greet() -> void:
-	if not is_busy():
-		_set_mood(Mood.IDLE)
-		_idle_for = 1.6
-		body.hop()
+	if is_busy() or body.is_playing():
+		return
+	_set_mood(Mood.IDLE)
+	var tricks := MonsterBody.EMOTES.filter(func(emote: String) -> bool: return emote != _last_emote)
+	_last_emote = tricks.pick_random()
+	body.play(_last_emote)
 
 
 ## Stop, look at the player and open the mouth.
@@ -97,6 +112,15 @@ func _set_mood(mood: Mood) -> void:
 	_mood = mood
 	_mood_time = 0.0
 	_idle_for = randf_range(1.5, 4.0)
+
+
+func _next_idle() -> void:
+	if selected:
+		body.play(MonsterBody.IDLE_EMOTES.pick_random())
+		_set_mood(Mood.IDLE)
+		_idle_for += 3.0
+	else:
+		_choose_target()
 
 
 func _choose_target() -> void:

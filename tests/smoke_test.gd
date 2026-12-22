@@ -3,6 +3,10 @@ extends SceneTree
 ##   godot --headless --fixed-fps 20 -s tests/smoke_test.gd
 ## Exit code 0 means everything passed.
 
+# Calculated with rng() and genName() from the browser game.
+const DICE_12345 := 0.9797282677609473
+const NAME_12345 := "PoMi"
+
 var _failed := 0
 
 
@@ -43,7 +47,30 @@ func _run() -> void:
 	await _wait(4.0)
 	_check("love stops at 100", is_equal_approx(monster.love, 100.0))
 
-	# Walking around for three minutes.
+	# The selected monster stays where it is.
+	var home: Vector3 = monster.position
+	var moved := false
+	for i in 1200:
+		await process_frame
+		if i % 100 == 0:
+			monster.greet()
+		moved = moved or monster.position.distance_to(home) > 0.001
+	_check("selected monster stays in the middle", not moved)
+
+	# Looks: same seed, same monster. Names match the browser game.
+	_check("random numbers match the browser game", is_equal_approx(MonsterLook.Dice.new(12345).roll(), DICE_12345))
+	_check("names match the browser game", MonsterLook.name_from_seed(12345) == NAME_12345)
+	var seen := {}
+	for i in 300:
+		var look := MonsterLook.from_seed(i * 7919)
+		seen["%s %s %s %s %s %s" % [look.eyes, look.ears, look.top, look.mouth, look.nose, look.pattern]] = true
+	_check("300 seeds give %d different part mixes" % seen.size(), seen.size() > 270)
+	for i in 60:
+		garden.new_monster()
+	_check("60 new monsters in a row build fine", monster.body.get_child_count() == 3)
+
+	# Other monsters may walk around. Three minutes.
+	monster.selected = false
 	var travelled := 0.0
 	var stayed_on_land := true
 	var last: Vector3 = monster.position

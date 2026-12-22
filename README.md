@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 1, garden test.** One island, a flying camera and one placeholder monster you can feed.
+Current state: **Phase 1, garden test.** One island, a flying camera and a placeholder monster you can feed. Every monster gets its own look and name from a seed.
 
 ## Open it
 
@@ -21,8 +21,9 @@ Current state: **Phase 1, garden test.** One island, a flying camera and one pla
 | Shift | Fly faster |
 | Space | Follow the monster, on and off |
 | Double-click | Reset the camera |
-| Click the monster | It hops |
+| Click the monster | It does a trick |
 | F or the apple button | Feed an apple |
+| N | New random monster (test) |
 | H | Hide or show the help |
 
 ## Where things are
@@ -36,7 +37,7 @@ Current state: **Phase 1, garden test.** One island, a flying camera and one pla
 | `tests/` | Quick automatic check |
 | `tools/` | Sound maker and the one-file browser build |
 
-The island and the monster are built by code (`island.gd`, `monster_body.gd`). Real `.glb` models replace the monster in Phase 5.
+The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. Real `.glb` models replace the monster in Phase 5.
 
 ## Test and build
 

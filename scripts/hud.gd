@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal feed_pressed
 signal refill_pressed
+signal new_monster_pressed
 
 var _toast_tween: Tween
 
@@ -13,6 +14,7 @@ var _toast_tween: Tween
 @onready var _dash_label: Label = %DashLabel
 @onready var _feed_button: Button = %FeedButton
 @onready var _count_label: Label = %CountLabel
+@onready var _new_button: Button = %NewButton
 @onready var _feed_label: Label = %FeedLabel
 @onready var _toast: PanelContainer = %Toast
 @onready var _toast_label: Label = %ToastLabel
@@ -25,6 +27,8 @@ var _apples := 0
 func _ready() -> void:
 	_help_label.text = Rules.text("help")
 	_toast.modulate.a = 0.0
+	_new_button.text = Rules.text("new_monster")
+	_new_button.pressed.connect(new_monster_pressed.emit)
 	_feed_button.pressed.connect(func() -> void:
 		if _apples > 0:
 			feed_pressed.emit()
@@ -49,6 +53,7 @@ func show_apples(count: int, busy: bool) -> void:
 	_count_label.text = "x%d" % count
 	_feed_label.text = Rules.text("feed") if count > 0 else Rules.text("get_apples")
 	_feed_button.disabled = busy
+	_new_button.disabled = busy
 
 
 ## Middle of the fruit button on screen. The apple starts flying from there.

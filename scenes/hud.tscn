@@ -99,6 +99,10 @@ corner_radius_bottom_left = 9
 [sub_resource type="Theme" id="theme"]
 default_font = SubResource("font")
 default_font_size = 18
+Button/colors/font_color = Color(0.24, 0.13, 0.33, 1)
+Button/colors/font_hover_color = Color(0.24, 0.13, 0.33, 1)
+Button/colors/font_pressed_color = Color(0.24, 0.13, 0.33, 1)
+Button/colors/font_disabled_color = Color(0.45, 0.38, 0.5, 1)
 Button/styles/disabled = SubResource("button_off")
 Button/styles/focus = SubResource("button_hover")
 Button/styles/hover = SubResource("button_hover")
@@ -200,6 +204,19 @@ offset_bottom = 102.0
 theme_override_font_sizes/font_size = 20
 text = "Feed"
 horizontal_alignment = 1
+
+[node name="NewButton" type="Button" parent="Root"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -238.0
+offset_top = -78.0
+offset_right = -18.0
+offset_bottom = -20.0
+focus_mode = 0
+text = "New monster (test)"
 
 [node name="Help" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true

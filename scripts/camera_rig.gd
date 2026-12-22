@@ -14,10 +14,10 @@ const MAX_HEIGHT := 9.0
 const FLY_SPEED := 6.0
 const SMOOTH := 9.0
 
-const START_POINT := Vector3(-0.3, 1.5, -0.6)
+const START_POINT := Vector3(0.0, 1.9, 0.4)
 const START_YAW := 0.32
-const START_PITCH := -0.40
-const START_DISTANCE := 15.0
+const START_PITCH := -0.34
+const START_DISTANCE := 11.0
 
 var island: Island
 var follow_target: Node3D

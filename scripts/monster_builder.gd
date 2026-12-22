@@ -1,0 +1,422 @@
+@tool
+class_name MonsterBuilder
+extends RefCounted
+## Builds the placeholder monster model from a MonsterLook.
+## There is no tail and there are no wings on purpose: animal DNA adds those later.
+
+const CLEAR := Color(0, 0, 0, 0)
+const DARK := Color(0.15, 0.08, 0.24)
+const PINK := Color(1.0, 0.60, 0.68)
+const PINK_LIGHT := Color(1.0, 0.78, 0.80)
+const LEAF := Color(0.27, 0.66, 0.34)
+const LEAF_LIGHT := Color(0.60, 0.88, 0.40)
+
+var look: MonsterLook
+
+var hips: Node3D
+var head: Node3D
+var mouth: Node3D
+var smile: Node3D
+var ears: Array[Node3D] = []
+var arms: Array[Node3D] = []
+var legs: Array[Node3D] = []
+var eyes: Array[Node3D] = []
+## Soft things on the head that wobble, for example a sprout.
+var wobble: Node3D
+## Front of the mouth, relative to the head.
+var mouth_point := Vector3.ZERO
+var head_top := 0.46
+
+var _skin: Color
+var _skin_light: Color
+var _skin_dark: Color
+var _accent: Color
+var _accent_light: Color
+var _cream: Color
+var _cream_light: Color
+var _head_size: Vector3
+var _muzzle_at := Vector3(0, -0.14, 0.30)
+var _muzzle_size := Vector3(0.36, 0.23, 0.27)
+
+
+func build(parent: Node3D, monster_look: MonsterLook) -> void:
+	look = monster_look
+	_skin = MonsterLook.from_hsl(look.hue, look.saturation, look.lightness)
+	_skin_light = MonsterLook.from_hsl(look.hue + 0.015, look.saturation, look.lightness + 0.13)
+	_skin_dark = MonsterLook.from_hsl(look.hue - 0.02, look.saturation, look.lightness - 0.17)
+	_accent = MonsterLook.from_hsl(look.accent_hue, 0.9, 0.62)
+	_accent_light = MonsterLook.from_hsl(look.accent_hue + 0.03, 0.95, 0.76)
+	_cream = MonsterLook.from_hsl(0.09, 0.8, 0.85).lerp(MonsterLook.from_hsl(look.hue, 0.8, 0.88), 0.4)
+	_cream_light = _cream.lightened(0.5)
+	_head_size = Vector3(0.60, 0.46, 0.50) * look.head
+	head_top = _head_size.y
+	_muzzle_size.x *= look.head.x
+	_muzzle_at.z = _head_size.z - 0.20
+
+	hips = _pivot(parent, Vector3(0, 0.2, 0))
+	_build_body()
+	_build_limbs(parent)
+	head = _pivot(hips, Vector3(0, 0.36 + 0.42 * look.body.y + 0.2 * look.head.y, 0.06))
+	_build_head()
+	_build_eyes()
+	_build_mouth()
+	_build_ears()
+	_build_top()
+
+
+# --- body ---
+
+func _build_body() -> void:
+	var size := Vector3(0.50 * look.body.x, 0.46 * look.body.y, 0.44 * look.body.x)
+	var middle := Vector3(0, 0.36 * look.body.y, 0)
+	var body := MeshPainter.new()
+	body.ball(middle, size, _skin, _skin_light, Basis.IDENTITY, 24)
+	if look.belly:
+		body.ball(middle + Vector3(0, -0.03, size.z * 0.3), size * Vector3(0.74, 0.78, 0.81), _cream, _cream_light, Basis.IDENTITY, 28)
+	if look.back != "none":
+		for i in 3:
+			var down := 0.75 - 0.55 * i
+			var way := Vector3(0, sin(down), -cos(down))
+			var at := middle + way * size * 0.97
+			if look.back == "spikes":
+				body.ball(at, Vector3(0.08, 0.17, 0.12), _accent, _accent_light, Basis(Quaternion(Vector3.UP, (way + Vector3(0, 0.5, 0)).normalized())), 12)
+			else:
+				body.ball(at, Vector3(0.12, 0.12, 0.09), _accent, _accent_light, Basis.IDENTITY, 12)
+	body.add_to(hips)
+	var marks := MeshPainter.new()
+	_paint_pattern(marks, middle, size, false)
+	_add_marks(marks, hips)
+
+
+func _build_limbs(parent: Node3D) -> void:
+	for side: float in [-1.0, 1.0]:
+		var leg := _pivot(parent, Vector3(side * 0.25 * look.body.x, 0.24, 0))
+		var foot := MeshPainter.new()
+		foot.ball(Vector3(0, -0.02, 0), Vector3(0.19, 0.2, 0.2), _skin, _skin_light, Basis.IDENTITY, 14)
+		foot.ball(Vector3(side * 0.02, -0.13, 0.09), Vector3(0.21, 0.12, 0.27), _skin, _skin_light, Basis.IDENTITY, 16)
+		if look.claws:
+			for toe: float in [-1.0, 0.0, 1.0]:
+				foot.ball(Vector3(side * 0.02 + toe * 0.115, -0.15, 0.32 - absf(toe) * 0.045), Vector3(0.055, 0.055, 0.075), _cream, _cream_light, Basis.IDENTITY, 8)
+		foot.add_to(leg)
+		legs.append(leg)
+
+		var arm := _pivot(hips, Vector3(side * 0.43 * look.body.x, 0.52 * look.body.y + 0.03, 0.04))
+		var hand := MeshPainter.new()
+		hand.tube(PackedVector3Array([Vector3(-side * 0.08, 0.02, 0), Vector3(side * 0.07, -0.1, 0.03), Vector3(side * 0.12, -0.24, 0.08)]),
+			PackedFloat32Array([0.13, 0.12, 0.11]), _skin_light, _skin, 12)
+		hand.ball(Vector3(side * 0.125, -0.29, 0.1), Vector3(0.145, 0.135, 0.145), _skin, _skin_light, Basis.IDENTITY, 14)
+		hand.add_to(arm)
+		arms.append(arm)
+
+
+## Spots and stripes lie flat on the skin.
+func _paint_pattern(painter: MeshPainter, middle: Vector3, size: Vector3, on_head: bool) -> void:
+	var dice := MonsterLook.Dice.new(look.number + (11 if on_head else 12))
+	if look.pattern == "spots":
+		for i in 7 if on_head else 8:
+			# Around the back and sides, never across the face.
+			var around := dice.between(PI * 0.95, PI * 2.05) if not on_head or i > 2 else dice.between(0.0, TAU)
+			var up := dice.between(-0.2, 0.75) if not on_head or i > 2 else dice.between(0.68, 0.9)
+			var way := Vector3(cos(around) * sqrt(1.0 - up * up), up, sin(around) * sqrt(1.0 - up * up))
+			var r := dice.between(0.05, 0.11)
+			var normal := (way / size).normalized()
+			painter.ball(middle + way * size, Vector3(r, 0.012, r), _skin_dark, CLEAR, Basis(Quaternion(Vector3.UP, normal)), 12)
+	elif look.pattern == "stripes":
+		for i in 3:
+			var tilt := (0.62 + 0.36 * i) if on_head else (-0.25 + 0.42 * i)
+			var points := PackedVector3Array()
+			var radii := PackedFloat32Array()
+			for k in 13:
+				var t := k / 6.0 - 1.0
+				var way: Vector3
+				if on_head:  # over the top of the head
+					var a := t * (0.55 - 0.08 * i)
+					way = Vector3(sin(a), cos(a) * sin(tilt), cos(a) * cos(tilt))
+				else:  # around the back
+					var a := t * 1.15
+					way = Vector3(sin(a) * cos(tilt), sin(tilt), -cos(a) * cos(tilt))
+				points.append(middle + way * size * 0.985)
+				radii.append(0.004 + 0.042 * (1.0 - t * t))
+			painter.tube(points, radii, _skin_dark, _skin_dark, 8)
+
+
+# --- head ---
+
+func _build_head() -> void:
+	var painter := MeshPainter.new()
+	painter.ball(Vector3.ZERO, _head_size, _skin, _skin_light, Basis.IDENTITY, 28)
+	if look.muzzle:
+		painter.ball(_muzzle_at, _muzzle_size, _cream, _cream_light, Basis.IDENTITY, 24)
+	if look.back == "spikes" and look.top not in ["mohawk", "mushroom"]:
+		painter.ball(Vector3(0, _head_size.y * 0.72, -_head_size.z * 0.62), Vector3(0.08, 0.16, 0.12), _accent, _accent_light, Basis(Vector3.RIGHT, -0.7), 12)
+	var marks := MeshPainter.new()
+	_paint_pattern(marks, Vector3.ZERO, _head_size, true)
+
+	for side: float in [-1.0, 1.0]:
+		if look.cheeks == "blush":
+			_on_face(marks, Vector2(side * 0.40 * look.head.x, -0.10), Vector3(0.095, 0.06, 0.02), Color(1.0, 0.52, 0.66))
+		elif look.cheeks == "freckles":
+			for spot: Vector2 in [Vector2(0.35, -0.06), Vector2(0.43, -0.03), Vector2(0.40, -0.12)]:
+				_on_face(marks, Vector2(side * spot.x * look.head.x, spot.y), Vector3(0.022, 0.022, 0.012), _skin_dark)
+
+	_add_marks(marks, head)
+
+	var nose_y := -0.02
+	match look.nose:
+		"dot":
+			_on_face(painter, Vector2(0, nose_y), Vector3(0.042, 0.036, 0.04), DARK.lightened(0.15))
+		"button":
+			_on_face(painter, Vector2(0, nose_y), Vector3(0.085, 0.055, 0.05), Color(0.42, 0.25, 0.50))
+		"triangle":
+			var at := _front(0, nose_y)
+			painter.ball(at, Vector3(0.075, 0.05, 0.045), PINK.darkened(0.2), PINK, Basis.IDENTITY, 12,
+				func(p: Vector3) -> Vector3: return Vector3(p.x * (0.62 + 0.45 * p.y), p.y, p.z))
+		"snout":
+			var at := _front(0, nose_y - 0.02)
+			painter.ball(at, Vector3(0.145, 0.095, 0.08), _accent, _accent_light, Basis.IDENTITY, 16)
+			for side: float in [-1.0, 1.0]:
+				painter.ball(at + Vector3(side * 0.052, 0.005, 0.07), Vector3(0.022, 0.034, 0.014), DARK, CLEAR, Basis.IDENTITY, 8)
+	painter.add_to(head)
+
+
+func _build_eyes() -> void:
+	var places: Array[float] = [-1.0, 1.0]
+	if look.one_eye:
+		places = [0.0]
+	for side in places:
+		var size := look.eye_size * (1.55 if look.one_eye else 1.0)
+		var at := Vector2(side * look.eye_gap * look.head.x, look.eye_height + (0.05 if look.one_eye else 0.0))
+		if look.pattern == "eye_patch" and side >= 0.0:
+			var patch := MeshPainter.new()
+			_on_face(patch, at, Vector3(0.18, 0.2, 0.02) * size, _skin_dark)
+			_add_marks(patch, head)
+		var eye := _pivot(head, _front(at.x, at.y) - Vector3(0, 0, 0.012))
+		eye.rotation = _face_turn(at.x, at.y)
+		_build_eye(eye, size, side)
+		eyes.append(eye)
+		if look.brows != "none":
+			_build_brow(at, size, side)
+
+
+func _build_eye(eye: Node3D, size: float, side: float) -> void:
+	var iris_hue := look.iris_hue + (0.45 if look.odd_eyes and side > 0.0 else 0.0)
+	var iris := MonsterLook.from_hsl(iris_hue, 0.85, 0.55)
+	var iris_light := MonsterLook.from_hsl(iris_hue + 0.04, 0.95, 0.74)
+	var r: Vector2 = {
+		"round": Vector2(0.115, 0.118), "oval": Vector2(0.098, 0.138), "wide": Vector2(0.138, 0.108),
+		"sleepy": Vector2(0.122, 0.12), "sparkle": Vector2(0.13, 0.152), "dot": Vector2(0.066, 0.074), "cat": Vector2(0.122, 0.128),
+	}[look.eyes] * size
+	var flat := MeshPainter.toon(false, 0.0, 0.0, 0.0)
+	var ball := MeshPainter.new()
+	if look.eyes == "cat":
+		ball.ball(Vector3.ZERO, Vector3(r.x + 0.012, r.y + 0.012, 0.05), DARK, CLEAR, Basis.IDENTITY, 18)
+		ball.ball(Vector3(0, 0, 0.012), Vector3(r.x, r.y, 0.05), iris_light, iris, Basis.IDENTITY, 18)
+		ball.ball(Vector3(0, 0, 0.03), Vector3(r.x * 0.24, r.y * 0.78, 0.045), DARK, CLEAR, Basis.IDENTITY, 14)
+	else:
+		ball.ball(Vector3.ZERO, Vector3(r.x, r.y, 0.055), DARK, CLEAR, Basis.IDENTITY, 18)
+		if look.eyes != "dot":
+			# Coloured glow in the lower half of the eye.
+			ball.ball(Vector3(0, -r.y * 0.22, 0.014), Vector3(r.x * 0.74, r.y * 0.66, 0.05), iris_light, iris.darkened(0.35), Basis.IDENTITY, 16)
+			ball.ball(Vector3(0, 0, 0.026), Vector3(r.x * 0.48, r.y * 0.5, 0.045), DARK, CLEAR, Basis.IDENTITY, 14)
+	ball.add_to(eye, Vector3.ZERO, flat)
+
+	var shine := MeshPainter.new()
+	shine.ball(Vector3(-r.x * 0.32, r.y * 0.38, 0.05), Vector3(r.x * 0.34, r.y * 0.3, 0.024), Color.WHITE, CLEAR, Basis.IDENTITY, 10)
+	if look.eyes != "dot":
+		shine.ball(Vector3(r.x * 0.36, -r.y * 0.4, 0.05), Vector3(r.x * 0.17, r.y * 0.14, 0.018), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+	if look.eyes == "sparkle":
+		shine.ball(Vector3(r.x * 0.42, r.y * 0.3, 0.05), Vector3(r.x * 0.16, r.y * 0.14, 0.018), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+		shine.ball(Vector3(-r.x * 0.36, -r.y * 0.42, 0.05), Vector3(r.x * 0.13, r.y * 0.11, 0.018), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+	shine.add_to(eye, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.7, 0.0))
+
+	if look.eyes == "sleepy":
+		var lid := MeshPainter.new()
+		lid.ball(Vector3(0, r.y * 0.62, 0.012), Vector3(r.x * 1.16, r.y * 0.62, 0.085), _skin_dark.lerp(_skin, 0.5), _skin_light, Basis.IDENTITY, 16)
+		lid.add_to(eye)
+
+
+func _build_brow(at: Vector2, size: float, side: float) -> void:
+	var up := at.y + 0.175 * size
+	var half := 0.085 * size
+	var thick: float = {"thin": 0.014, "thick": 0.034, "arc": 0.017}[look.brows]
+	var points := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 9:
+		var t := i / 4.0 - 1.0
+		var lift := (0.035 if look.brows == "arc" else 0.012) * (1.0 - t * t) - 0.012 * t * side
+		points.append(_front(at.x + t * half, up + lift) + Vector3(0, 0, 0.012))
+		radii.append(thick * (1.0 - 0.75 * t * t) + 0.002)
+	var brow := MeshPainter.new()
+	brow.tube(points, radii, _skin_dark.darkened(0.45), _skin_dark.darkened(0.45), 8)
+	brow.add_to(head, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+
+
+func _build_mouth() -> void:
+	var y := -0.17
+	var half := look.mouth_width * (0.5 if look.mouth == "small" else 1.0)
+	smile = _pivot(head, Vector3.ZERO)
+	var line := MeshPainter.new()
+	var points := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 17:
+		var t := i / 8.0 - 1.0
+		var curve := 0.05 * t * t - 0.025
+		if look.mouth == "cat":  # two small bows side by side
+			curve = -0.042 * absf(sin(t * PI))
+		elif look.mouth == "underbite":
+			curve = 0.022 - 0.03 * t * t
+		points.append(_front(t * half, y + curve) + Vector3(0, 0, 0.004))
+		radii.append(0.0135 if i % 16 else 0.004)
+	line.tube(points, radii, DARK, DARK, 6)
+	var teeth: Array[float] = []
+	if look.mouth == "tooth":
+		teeth = [0.5]
+	elif look.mouth in ["fangs", "underbite"]:
+		teeth = [-0.62, 0.62]
+	for t in teeth:
+		var up := 1.0 if look.mouth == "underbite" else -1.0
+		var base := 0.008 if look.mouth == "underbite" else 0.05 * t * t - 0.025
+		line.ball(_front(t * half, y + base + up * 0.028), Vector3(0.024, 0.042, 0.02), Color.WHITE, CLEAR, Basis.IDENTITY, 8,
+			func(p: Vector3) -> Vector3: return Vector3(p.x * (1.0 - 0.45 * p.y * up), p.y, p.z))
+	line.add_to(smile, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+
+	mouth_point = _front(0, y)
+	mouth = _pivot(head, mouth_point - Vector3(0, 0.0, 0.045))
+	var hole := MeshPainter.new()
+	hole.ball(Vector3.ZERO, Vector3(0.15, 0.12, 0.085), Color(0.35, 0.08, 0.20), Color(0.45, 0.12, 0.25), Basis.IDENTITY, 14)
+	hole.ball(Vector3(0, -0.05, 0.035), Vector3(0.09, 0.05, 0.055), Color(1.0, 0.48, 0.55), CLEAR, Basis.IDENTITY, 10)
+	hole.add_to(mouth, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+	mouth.visible = false
+
+
+func _build_ears() -> void:
+	if look.ears == "none":
+		return
+	for side: float in [-1.0, 1.0]:
+		var painter := MeshPainter.new()
+		var at := Vector3(side * _head_size.x * 0.86, _head_size.y * 0.3, -0.04)
+		match look.ears:
+			"round":
+				at = Vector3(side * _head_size.x * 0.74, _head_size.y * 0.66, -0.04)
+				painter.ball(Vector3(side * 0.07, 0.09, 0), Vector3(0.18, 0.18, 0.09), _skin, _skin_light, Basis.IDENTITY, 16)
+				painter.ball(Vector3(side * 0.075, 0.09, 0.05), Vector3(0.115, 0.115, 0.055), PINK, PINK_LIGHT, Basis.IDENTITY, 14)
+			"pointy":
+				at = Vector3(side * _head_size.x * 0.76, _head_size.y * 0.5, -0.04)
+				var tilt := Basis(Vector3.BACK, -side * 0.75)
+				var cone := func(p: Vector3) -> Vector3: return Vector3(p.x * (0.62 - 0.52 * p.y), p.y, p.z * (0.8 - 0.4 * p.y))
+				painter.ball(tilt * Vector3(0, 0.18, 0), Vector3(0.19, 0.29, 0.1), _skin, _skin_light, tilt, 16, cone)
+				painter.ball(tilt * Vector3(0, 0.15, 0.05), Vector3(0.12, 0.2, 0.07), PINK, PINK_LIGHT, tilt, 14, cone)
+			"droop":
+				var tilt := Basis(Vector3.BACK, side * -0.42)
+				painter.ball(tilt * Vector3(side * 0.27, 0, 0), Vector3(0.34, 0.19, 0.09), _skin, _skin_light, tilt, 16)
+				painter.ball(tilt * Vector3(side * 0.28, -0.01, 0.05), Vector3(0.24, 0.115, 0.06), PINK, PINK_LIGHT, tilt, 14)
+			"fin":
+				for i in 3:
+					var tilt := Basis(Vector3.BACK, side * (0.75 - 0.62 * i))
+					painter.ball(tilt * Vector3(side * 0.13, 0, -0.02 * i), Vector3(0.24 - 0.03 * absf(i - 1.0), 0.075, 0.045), _accent, _accent_light, tilt, 12)
+		var ear := _pivot(head, at)
+		painter.add_to(ear)
+		ears.append(ear)
+
+
+func _build_top() -> void:
+	wobble = _pivot(head, Vector3(0, _head_size.y, 0))
+	var painter := MeshPainter.new()
+	var sway := 0.0
+	match look.top:
+		"sprout":
+			painter.tube(PackedVector3Array([Vector3(0, -0.04, 0), Vector3(0.01, 0.1, 0), Vector3(0, 0.2, 0)]), PackedFloat32Array([0.04, 0.03, 0.025]), LEAF, LEAF, 8)
+			for side: float in [-1.0, 1.0]:
+				painter.ball(Vector3(side * 0.13, 0.25, 0), Vector3(0.15, 0.035, 0.085), LEAF, LEAF_LIGHT, Basis(Vector3.BACK, side * 0.45), 14)
+		"curl":
+			var points := PackedVector3Array()
+			var radii := PackedFloat32Array()
+			for i in 20:
+				var t := i / 19.0
+				var a := -0.4 + t * 5.4
+				var r := 0.15 * (1.0 - 0.72 * t)
+				points.append(Vector3(-r * cos(a) + 0.06, 0.13 + r * sin(a), 0.03 * t) if i > 0 else Vector3(-0.03, -0.05, 0))
+				radii.append(lerpf(0.06, 0.02, t) if i < 19 else 0.003)
+			painter.tube(points, radii, _skin, _accent_light, 10)
+		"tuft":
+			for i in 5:
+				var lean := (i - 2) * 0.42
+				var way := Vector3(sin(lean), cos(lean), 0.1 * (i % 2))
+				painter.tube(PackedVector3Array([way * -0.05, way * 0.12, way * (0.27 - 0.03 * absf(i - 2.0)) + Vector3(0, 0, -0.04)]), PackedFloat32Array([0.07, 0.055, 0.004]), _accent, _accent_light, 8)
+		"bump":
+			for i in 3:
+				painter.ball(Vector3((i - 1) * 0.17, 0.02 - 0.05 * absf(i - 1.0), 0.02), Vector3(0.1, 0.1, 0.1) * (1.25 if i == 1 else 0.95), _accent, _accent_light, Basis.IDENTITY, 12)
+		"horns":
+			for side: float in [-1.0, 1.0]:
+				painter.tube(PackedVector3Array([Vector3(side * 0.24, -0.14, 0.05), Vector3(side * 0.31, 0.04, 0.05), Vector3(side * 0.33, 0.16, 0.1), Vector3(side * 0.31, 0.25, 0.17)]),
+					PackedFloat32Array([0.12, 0.095, 0.06, 0.008]), Color(0.93, 0.66, 0.34), Color(1.0, 0.92, 0.62), 12)
+		"mohawk":
+			for i in 5:
+				var a := 0.75 - 0.42 * i
+				var way := Vector3(0, cos(a), sin(a))
+				painter.ball(way * _head_size - Vector3(0, _head_size.y, 0), Vector3(0.055, 0.2 - 0.025 * absf(i - 1.5), 0.1), _accent, _accent_light, Basis(Quaternion(Vector3.UP, (way + Vector3(0, 0.3, -0.25)).normalized())), 12)
+		"mushroom":
+			var profile := PackedVector2Array([Vector2(0.12, 0.02), Vector2(0.40, -0.13), Vector2(0.48, -0.1), Vector2(0.49, -0.02), Vector2(0.44, 0.1), Vector2(0.33, 0.21), Vector2(0.18, 0.28), Vector2(0, 0.3)])
+			painter.lathe(Vector3(0, -0.03, -0.02), profile, PackedColorArray([_cream, _accent, _accent, _accent, _accent, _accent_light, _accent_light, _accent_light]), Basis(Vector3.RIGHT, -0.12), 28)
+			for i in 5:
+				var a := TAU * i / 5 + 0.9
+				var out := Vector3(cos(a), 0.75, sin(a)).normalized()
+				painter.ball(Vector3(cos(a) * 0.42, 0.14 + 0.05 * sin(a), sin(a) * 0.42), Vector3(0.085, 0.025, 0.085), Color(1, 0.97, 0.9), CLEAR, Basis(Quaternion(Vector3.UP, out)), 10)
+		"feelers":
+			for side: float in [-1.0, 1.0]:
+				painter.tube(PackedVector3Array([Vector3(side * 0.12, -0.06, 0.05), Vector3(side * 0.16, 0.14, 0.05), Vector3(side * 0.26, 0.29, 0.1)]), PackedFloat32Array([0.035, 0.026, 0.024]), _skin, _skin, 8)
+				painter.ball(Vector3(side * 0.27, 0.31, 0.11), Vector3(0.075, 0.075, 0.075), _accent, _accent_light, Basis.IDENTITY, 12)
+		"flower":
+			var at := Vector3(0.2, -0.02, 0.14)
+			var turn := Basis(Quaternion(Vector3.UP, Vector3(0.35, 0.75, 0.55).normalized()))
+			for i in 5:
+				var a := TAU * i / 5
+				painter.ball(at + turn * Vector3(cos(a) * 0.115, 0.02, sin(a) * 0.115), Vector3(0.1, 0.03, 0.075), _accent_light, Color.WHITE, turn * Basis(Vector3.UP, -a), 12)
+			painter.ball(at + turn * Vector3(0, 0.04, 0), Vector3(0.065, 0.045, 0.065), Color(1, 0.72, 0.25), Color(1, 0.88, 0.45), turn, 12)
+			for side: float in [-1.0, 1.0]:
+				painter.ball(at + turn * Vector3(side * 0.2, -0.01, -0.1), Vector3(0.11, 0.02, 0.055), LEAF, LEAF_LIGHT, turn * Basis(Vector3.UP, side * 0.6), 10)
+		"crystals":
+			for i in 3:
+				var lean := (i - 1) * 0.5
+				var tall: float = [0.2, 0.31, 0.16][i]
+				painter.lathe(Vector3((i - 1) * 0.13, -0.06, 0), PackedVector2Array([Vector2(0.06, 0), Vector2(0.085, tall * 0.65), Vector2(0.0, tall * 1.1)]),
+					PackedColorArray([_accent, _accent_light, Color.WHITE]), Basis(Vector3.BACK, -lean), 6)
+		"none":
+			return
+	painter.add_to(wobble, Vector3.ZERO, MeshPainter.toon(true, sway))
+
+
+# --- helpers ---
+
+## Flat colour on the skin, without an outline.
+func _add_marks(marks: MeshPainter, parent: Node3D) -> void:
+	if not marks.is_empty():
+		marks.add_to(parent, Vector3.ZERO, MeshPainter.toon(false)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Point on the front of the face at a given height and distance from the middle.
+func _front(x: float, y: float) -> Vector3:
+	var z := _head_size.z * sqrt(maxf(0.0, 1.0 - pow(x / _head_size.x, 2) - pow(y / _head_size.y, 2)))
+	if look.muzzle:
+		var left := 1.0 - pow(x / _muzzle_size.x, 2) - pow((y - _muzzle_at.y) / _muzzle_size.y, 2)
+		if left > 0.0:
+			z = maxf(z, _muzzle_at.z + _muzzle_size.z * sqrt(left))
+	return Vector3(x, y, z)
+
+
+## Turns something flat so that it lies on the round face.
+func _face_turn(x: float, y: float) -> Vector3:
+	var z := _head_size.z * sqrt(maxf(0.05, 1.0 - pow(x / _head_size.x, 2) - pow(y / _head_size.y, 2)))
+	var normal := Vector3(x / pow(_head_size.x, 2), y / pow(_head_size.y, 2), z / pow(_head_size.z, 2)).normalized()
+	return Vector3(-asin(normal.y), atan2(normal.x, normal.z), 0)
+
+
+func _on_face(painter: MeshPainter, at: Vector2, size: Vector3, color: Color) -> void:
+	painter.ball(_front(at.x, at.y), size, color, CLEAR, Basis.from_euler(_face_turn(at.x, at.y)), 14)
+
+
+func _pivot(parent: Node3D, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	node.position = at
+	parent.add_child(node)
+	return node
