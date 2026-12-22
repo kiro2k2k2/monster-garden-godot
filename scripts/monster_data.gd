@@ -38,8 +38,14 @@ func look() -> MonsterLook:
 	if brush != "":
 		result.hue = Rules.brushes[brush].hue
 	result.align = align
-	result.beast_level = beast_level if absf(align) < 15.0 else 0
+	result.beast_level = beast_level
 	return result
+
+
+## No longer Beast or King.
+func lose_form() -> void:
+	beast_level = 0
+	calm_eggs = 0
 
 
 func to_save() -> Dictionary:
@@ -63,6 +69,8 @@ static func from_save(saved: Variant) -> MonsterData:
 		monster.stats[stat] = minf(value, Rules.data.stats.stamina_max) if stat == "stamina" else value
 	monster.calm_eggs = int(_number(saved.get("calm_eggs"), 0.0))
 	monster.beast_level = clampi(int(_number(saved.get("beast_level"), 0.0)), 0, 2)
+	if monster.beast_level > 0 and Rules.alignment_label(monster.align).id != "neutral":
+		monster.lose_form()  # from a save before this rule
 	monster.brush = saved.get("brush", "") if Rules.brushes.has(saved.get("brush", "")) else ""
 	return monster
 

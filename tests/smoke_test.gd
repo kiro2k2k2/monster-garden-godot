@@ -139,6 +139,16 @@ func _check_alignment() -> void:
 		_garden.feed("egg", "basic")
 		await _until_free()
 	_check("8 make it a King", data.beast_level == 2 and _rules.alignment_of(data).id == "king")
+	_game.give_egg(data, "light")
+	_check("a King that is still neutral stays King", data.beast_level == 2)
+	_game.give_egg(data, "light")
+	_check("leaving neutral ends King (%s)" % data.align, data.beast_level == 0 and _rules.alignment_of(data).id == "cheerful")
+	for i in 4:
+		_game.give_egg(data, "basic")
+	_check("back in neutral it is not King again", data.align == 0.0 and data.beast_level == 0 and _rules.alignment_of(data).id == "neutral")
+	for i in 4:
+		_game.give_egg(data, "basic")
+	_check("Beast can be earned again", data.beast_level == 1)
 	for i in 15:
 		_game.give_egg(data, "dark")
 	_garden.selected_monster().refresh_look()

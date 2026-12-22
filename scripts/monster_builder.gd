@@ -188,7 +188,7 @@ func _build_eyes() -> void:
 		eye.rotation = _face_turn(at.x, at.y)
 		_build_eye(eye, size, side)
 		eyes.append(eye)
-		if look.brows != "none" or absf(look.align) >= 30.0:
+		if look.brows != "none" or look.align >= 30.0 or look.align <= -15.0:
 			_build_brow(at, size, side)
 
 
@@ -258,7 +258,7 @@ func _build_brow(at: Vector2, size: float, side: float) -> void:
 	var half := 0.085 * size
 	var thick: float = {"thin": 0.014, "thick": 0.034, "arc": 0.017, "none": 0.016}[look.brows]
 	# Dark monsters frown.
-	var frown := clampf(-look.align / 100.0, 0.0, 1.0) * 0.07
+	var frown := remap(clampf(-look.align, 15.0, 80.0), 15.0, 80.0, 0.03, 0.07) if look.align <= -15.0 else 0.0
 	var points := PackedVector3Array()
 	var radii := PackedFloat32Array()
 	for i in 9:
@@ -276,10 +276,10 @@ func _build_mouth() -> void:
 	var half := look.mouth_width * (0.5 if look.mouth == "small" else 1.0)
 	smile = _pivot(head, Vector3.ZERO)
 	var painter := MeshPainter.new()
-	if look.align <= -80.0:
+	if look.align <= -60.0:
 		_paint_evil_grin(painter, y)
-	elif look.align <= -40.0:
-		_paint_smirk(painter, y, maxf(half, 0.13))
+	elif look.align <= -15.0:
+		_paint_sly_grin(painter, y)
 	elif look.align >= 50.0:
 		_paint_big_smile(painter, y, half)
 	else:
@@ -295,10 +295,9 @@ func _build_mouth() -> void:
 	mouth.visible = false
 
 
-## The mouth from the seed. It smiles more from 15 and pouts from -15.
+## The mouth from the seed. It smiles more from 15.
 func _paint_calm_mouth(painter: MeshPainter, y: float, half: float) -> void:
 	var happy := smoothstep(10.0, 50.0, look.align)
-	var sad := clampf(-look.align / 40.0, 0.0, 1.0) if look.align <= -15.0 else 0.0
 	half = lerpf(half, maxf(half, 0.15) * 1.25, happy)
 	var underbite := look.mouth == "underbite" and look.align < 15.0
 	var height := func(t: float) -> float:
@@ -307,7 +306,7 @@ func _paint_calm_mouth(painter: MeshPainter, y: float, half: float) -> void:
 			curve = -(0.042 + 0.035 * happy) * absf(sin(t * PI)) + 0.02 * happy * t * t
 		elif underbite:
 			curve = 0.022 - 0.03 * t * t
-		return y + lerpf(curve, 0.02 - 0.045 * t * t, sad)
+		return y + curve
 	_paint_line(painter, half, height)
 	for t in _teeth():
 		_paint_tooth(painter, Vector2(t * half, height.call(t)), 1.0 if underbite else -1.0)
@@ -326,22 +325,29 @@ func _paint_big_smile(painter: MeshPainter, y: float, half: float) -> void:
 		_paint_tooth(painter, Vector2(t * half, top.call(t)), -1.0)
 
 
-## One corner goes up and shows a fang.
-func _paint_smirk(painter: MeshPainter, y: float, half: float) -> void:
-	var height := func(t: float) -> float: return y - 0.02 + 0.025 * t + 0.045 * maxf(t, 0.0) * t - 0.012 * (1.0 - t * t)
-	_paint_line(painter, half, height)
-	_paint_tooth(painter, Vector2(half * 0.55, height.call(0.55)), -1.0)
+## A closed grin from -15. It gets wider, and from -40 both corners show a fang.
+func _paint_sly_grin(painter: MeshPainter, y: float) -> void:
+	var evil := smoothstep(10.0, 60.0, -look.align)
+	var half := maxf(look.mouth_width, 0.14) * lerpf(1.05, 1.45, evil)
+	# One corner is higher. This evens out as the grin grows.
+	var height := func(t: float) -> float:
+		var corner := lerpf(0.085, 0.10, evil) if t > 0.0 else lerpf(0.03, 0.085, evil)
+		return y - 0.025 + corner * pow(absf(t), 1.8)
+	_paint_line(painter, half, height, 0.0145)
+	for t: float in [0.6] if look.align > -40.0 else [-0.6, 0.6]:
+		_paint_tooth(painter, Vector2(t * half, height.call(t)), -1.0, lerpf(0.9, 1.15, evil))
 
 
-## A wide grin full of pointed teeth.
+## A wide open grin full of pointed teeth from -60, and even bigger from -80.
 func _paint_evil_grin(painter: MeshPainter, y: float) -> void:
-	var half := maxf(look.mouth_width, 0.15) * 1.45
-	var deep := 0.10
-	var top := func(t: float) -> float: return y + 0.015 + 0.075 * t * t
+	var devil := look.align <= -80.0
+	var half := maxf(look.mouth_width, 0.15) * (1.5 if devil else 1.3)
+	var deep := 0.115 if devil else 0.07
+	var top := func(t: float) -> float: return y + 0.015 + 0.08 * t * t
 	_paint_opening(painter, half, top, deep)
 	for i in 6:
 		var t := (i - 2.5) / 3.1
-		_paint_tooth(painter, Vector2(t * half, top.call(t) + 0.006), -1.0, 1.05)
+		_paint_tooth(painter, Vector2(t * half, top.call(t) + 0.006), -1.0, 1.1 if devil else 0.8)
 
 
 func _teeth() -> Array[float]:

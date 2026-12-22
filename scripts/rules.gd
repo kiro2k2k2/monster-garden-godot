@@ -71,7 +71,7 @@ func alignment_label(align: float) -> Dictionary:
 
 ## The label a monster shows. Calm monsters can be Beast or King.
 func alignment_of(monster: MonsterData) -> Dictionary:
-	if absf(monster.align) < 15.0 and monster.beast_level > 0:
+	if monster.beast_level > 0:
 		return data.alignment.king if monster.beast_level >= 2 else data.alignment.beast
 	return alignment_label(monster.align)
 

@@ -259,7 +259,8 @@
     "en": "{name} became BEAST! Fluffy monkey hair!",
     "de": "{name} wurde BEAST! Flauschiges Affenhaar!"
   },
-  "became_king": {
+  "lost_form": {"en": "{name} left neutral and is no longer {form}. Now it is {align}.", "de": "{name} ist nicht mehr neutral und kein {form} mehr. Jetzt ist es {align}."},
+	"became_king": {
     "en": "{name} became KING! Golden circlet!",
     "de": "{name} wurde KÖNIG! Goldener Reif!"
   },

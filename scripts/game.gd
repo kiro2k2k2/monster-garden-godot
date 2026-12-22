@@ -263,6 +263,11 @@ func give_egg(monster: MonsterData, egg: String) -> String:
 	if label.id != Rules.alignment_label(old).id and absf(monster.align) >= 60.0:
 		values.align = values.align.to_upper()
 		message = Rules.text("became", values)
+	# Leaving neutral ends Beast and King. They have to be earned again.
+	if monster.beast_level > 0 and label.id != "neutral":
+		values.form = Rules.text("align_king" if monster.beast_level >= 2 else "align_beast")
+		message = Rules.text("lost_form", values)
+		monster.lose_form()
 	# Calm monsters that eat many basic eggs become Beast, then King.
 	if egg == "basic" and absf(old) <= rule.calm_within and monster.beast_level < 2:
 		monster.calm_eggs += 1
