@@ -4,6 +4,7 @@ extends Node3D
 ## monsters, the camera and the menus. Plays hatching and feeding.
 
 const CLICK_RADIUS := 0.85  # size of a monster for mouse clicks
+const THROW_SIZE := 1.0  # height of a thrown picture in the garden
 const MONSTER := preload("res://scenes/monster.tscn")
 
 ## True while something is hatching, eating or changing places.
@@ -300,25 +301,30 @@ func _give(monster: Monster, kind: String, id: String, quality: String) -> Strin
 	return message
 
 
-## One thing flies from the item bar into the mouth.
+## The item's picture flies from the item bar into the mouth. It always faces the
+## player and doesn't spin.
 func _throw(monster: Monster, item: String, kind: String) -> void:
 	var camera := rig.camera
 	var distance := camera.global_position.distance_to(monster.body.mouth_position()) * 0.85
 	var from := camera.project_position(hud.throw_from() + Vector2(randf_range(-90, 90) if kind == "dna" else 0.0, 0), distance)
-	var size := 0.45 if kind == "egg" else 1.3
-	var model := ItemModels.create(item)
-	add_child(model)
+	var picture := Sprite3D.new()
+	picture.texture = load("res://assets/icons/%s.png" % item)
+	picture.pixel_size = THROW_SIZE / picture.texture.get_height()
+	picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.no_depth_test = true
+	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(picture)
 	var fly := func(t: float) -> void:
 		var to := monster.body.mouth_position()
 		var top := from.lerp(to, 0.5) + Vector3(0, 1.6, 0)
-		model.position = from.lerp(top, t).lerp(top.lerp(to, t), t)
-		model.rotation = Vector3(0, t * 6.0, t * 4.0)
-		model.scale = Vector3.ONE * size * lerpf(1.0, 0.55, t * t)
+		picture.position = from.lerp(top, t).lerp(top.lerp(to, t), t)
+		picture.scale = Vector3.ONE * lerpf(1.0, 0.5, t * t)
 	fly.call(0.0)
 	var tween := create_tween()
 	tween.tween_method(fly, 0.0, 1.0, Rules.data.feeding.fly_seconds)
 	await tween.finished
-	model.queue_free()
+	picture.queue_free()
 	Sound.play("munch" if kind != "dna" else "click")
 	var color := Color("#ff8fb1")
 	if kind == "fruit":

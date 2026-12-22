@@ -3,7 +3,24 @@ extends SceneTree
 ## Needs a window, so it doesn't work with --headless:
 ##   godot -s tools/bake_icons.gd
 
-const SIZE := 128
+const SIZE := 256
+## Dark border around every picture, as a part of the picture size.
+const BORDER := 0.07
+const BORDER_SHADER := "
+shader_type canvas_item;
+uniform float border;
+void fragment() {
+	float edge = 0.0;
+	for (int ring = 1; ring <= 4; ring++) {
+		for (int i = 0; i < 48; i++) {
+			float a = float(i) * TAU / 48.0;
+			edge = max(edge, texture(TEXTURE, UV + vec2(cos(a), sin(a)) * border * float(ring) / 4.0).a);
+		}
+	}
+	vec4 inside = texture(TEXTURE, UV);
+	vec3 color = mix(vec3(0.09, 0.04, 0.13), inside.rgb / max(inside.a, 0.001), inside.a);
+	COLOR = vec4(color, max(edge, inside.a));
+}"
 
 
 func _initialize() -> void:
@@ -36,6 +53,20 @@ func _run() -> void:
 	camera.fov = 20.0
 	view.add_child(camera)
 
+	var border_view := SubViewport.new()
+	border_view.size = view.size
+	border_view.transparent_bg = true
+	border_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(border_view)
+	var flat := TextureRect.new()
+	flat.texture = view.get_texture()
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = BORDER_SHADER
+	material.set_shader_parameter("border", BORDER)
+	flat.material = material
+	border_view.add_child(flat)
+
 	var ids: Array = rules.fruits.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin"]
 	for animal in rules.animals:
 		ids.append("dna_" + animal)
@@ -51,10 +82,10 @@ func _run() -> void:
 		var radius := maxf(box.size.x, box.size.y) * 0.5
 		camera.position = middle + Vector3(0, 0.25, 1).normalized() * radius * 7.4
 		camera.look_at(middle)
-		await process_frame
-		await process_frame
+		for i in 3:
+			await process_frame
 		await RenderingServer.frame_post_draw
-		var picture := view.get_texture().get_image()
+		var picture := border_view.get_texture().get_image()
 		picture.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 		picture.save_png("res://assets/icons/%s.png" % id)
 		model.free()
