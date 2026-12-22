@@ -634,6 +634,8 @@ func _open_window(title: String, content: Control, actions: Array, at_side := fa
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := PanelContainer.new()
 	center.add_child(box)
+	# The mouse wheel at the end of a list must not zoom the camera.
+	box.mouse_force_pass_scroll_events = false
 	if at_side:
 		# The garden stays usable, for example to turn the camera.
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
