@@ -296,9 +296,13 @@ func give_dna(monster: MonsterData, animal: String, quality: String) -> String:
 	if stat == "stamina":
 		monster.stats[stat] = minf(monster.stats[stat], Rules.data.stats.stamina_max)
 	_done()
+	# One stat can unlock parts of several animals at once.
+	var unlocked := PackedStringArray()
 	for id: String in old_souls:
 		if monster.souls(id) > old_souls[id]:
-			return Rules.text("soul_unlocked", {"name": monster.name, "animal": Rules.item_name(Rules.animals_to_wear[id]), "count": monster.souls(id)})
+			unlocked.append("%s %d/5" % [Rules.item_name(Rules.animals_to_wear[id]), monster.souls(id)])
+	if not unlocked.is_empty():
+		return Rules.text("soul_unlocked", {"name": monster.name, "parts": ", ".join(unlocked)})
 	return Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
 
 
@@ -378,9 +382,9 @@ func gift_dna() -> void:
 	_done()
 
 
-func test_max_stats() -> void:
+func test_max_stats(for_dragon := false) -> void:
 	for stat in Rules.stats:
-		selected.stats[stat] = float(Rules.data.stats.stamina_max) if stat == "stamina" else float(Rules.data.test_gifts.max_stat)
+		selected.stats[stat] = float(Rules.data.stats.stamina_max) if stat == "stamina" else float(Rules.data.test_gifts["dragon_stat" if for_dragon else "max_stat"])
 	_done()
 
 

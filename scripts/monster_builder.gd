@@ -50,7 +50,6 @@ var _muzzle_size := Vector3(0.36, 0.23, 0.27)
 
 func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	look = monster_look
-	animal = AnimalParts.new(look.equip)
 	var skin := look.skin_hsl()
 	_skin = MonsterLook.from_hsl(skin.x, skin.y, skin.z)
 	_skin_light = MonsterLook.from_hsl(skin.x + 0.015, skin.y, minf(skin.z + 0.13, 0.9))
@@ -61,6 +60,7 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	if look.align <= -40.0:
 		_cream = _cream.lerp(_skin_light, 0.45)
 	_cream_light = _cream.lightened(0.5)
+	animal = AnimalParts.new(look.equip, {"skin": _skin, "skin_light": _skin_light, "skin_dark": _skin_dark, "cream": _cream, "cream_light": _cream_light, "accent": _accent, "accent_light": _accent_light})
 	_head_size = Vector3(0.60, 0.46, 0.50) * look.head
 	head_top = _head_size.y
 	_has_muzzle = look.muzzle
@@ -306,7 +306,7 @@ func _build_brow(at: Vector2, size: float, side: float) -> void:
 
 func _build_mouth() -> void:
 	var y := -0.17
-	var half := look.mouth_width * (0.5 if look.mouth == "small" else 1.0)
+	var half := (0.2 if animal.animal("face") == "frog" else look.mouth_width) * (0.5 if look.mouth == "small" else 1.0)
 	smile = _pivot(head, Vector3.ZERO)
 	var painter := MeshPainter.new()
 	if look.align <= -60.0:

@@ -2,5 +2,16 @@
 	{ "id": "rabbit", "name": { "en": "Rabbit", "de": "Hase" }, "needs": ["run"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
 	{ "id": "gorilla", "name": { "en": "Gorilla", "de": "Gorilla" }, "needs": ["climb"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
 	{ "id": "dolphin", "name": { "en": "Dolphin", "de": "Delfin" }, "needs": ["swim"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
-	{ "id": "eagle", "name": { "en": "Eagle", "de": "Adler" }, "needs": ["fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] }
+	{ "id": "eagle", "name": { "en": "Eagle", "de": "Adler" }, "needs": ["fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "goat", "name": { "en": "Mountain Goat", "de": "Bergziege" }, "needs": ["run", "climb"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "tiger", "name": { "en": "Tiger", "de": "Tiger" }, "needs": ["run", "swim"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "pegasus", "name": { "en": "Pegasus", "de": "Pegasus" }, "needs": ["run", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "frog", "name": { "en": "Frog", "de": "Frosch" }, "needs": ["climb", "swim"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "bat", "name": { "en": "Bat", "de": "Fledermaus" }, "needs": ["climb", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "penguin", "name": { "en": "Penguin", "de": "Pinguin" }, "needs": ["swim", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "bear", "name": { "en": "Bear", "de": "Bär" }, "needs": ["run", "climb", "swim"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "griffin", "name": { "en": "Griffin", "de": "Greif" }, "needs": ["run", "climb", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "duck", "name": { "en": "Duck", "de": "Ente" }, "needs": ["run", "swim", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "squirrel", "name": { "en": "Flying Squirrel", "de": "Flughörnchen" }, "needs": ["climb", "swim", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "dragon", "name": { "en": "Dragon", "de": "Drache" }, "needs": ["run", "climb", "swim", "fly"], "step": 20, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] }
 ]

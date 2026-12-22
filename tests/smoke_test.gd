@@ -164,16 +164,24 @@ func _check_animals() -> void:
 	data.stats.run = 9.0
 	_check("10 points unlock the first part", "1/5" in _game.give_dna(data, "rabbit", "light") and data.souls("rabbit") == 1)
 	_check("one part can be worn, a second one not", _game.wear(data, "ears", "rabbit") and not _game.wear(data, "feet", "rabbit"))
+	data.stats.climb = 9.0
+	data.stats.swim = 12.0
+	_check("one stat can unlock several animals", "Gorilla 1/5, Mountain Goat 1/5, Frog 1/5, Bear 1/5" in _game.give_dna(data, "gorilla", "light"))
 	_check("wearing it again takes it off", _game.wear(data, "ears", "rabbit") and data.equip.is_empty())
 	_check("a rabbit has no wings", not _game.wear(data, "wings", "rabbit"))
 	_game.test_max_stats()
 	_check("the test button gives 50 points", data.stats.fly == 50.0 and data.stats.stamina == 7.0)
+	_check("50 points are enough for 2 dragon parts", data.souls("dragon") == 2 and data.souls("bear") == 5)
+	_game.test_max_stats(true)
 	var built := true
 	for animal: String in _rules.animals_to_wear:
 		_game.wear_all(data, animal)
 		built = built and data.worn(animal) == 5
 	_check("5 parts of every animal can be worn", built)
-	_check("All puts the eagle wings on", data.equip.get("wings") == "eagle")
+	_check("there are 15 animals, and All includes the wings", _rules.animals_to_wear.size() == 15 and data.equip.get("wings") == "dragon")
+	var colors: Dictionary = _garden.selected_monster().body._parts.animal._colors
+	_check("the parts have the colour of the monster", colors.skin == _garden.selected_monster().body._parts._skin)
+	_game.wear_all(data, "eagle")
 	_check("the model shows it", _garden.selected_monster().body._parts.animal.ears.size() == 2)
 	_check("eagle wings go on instead of another part", _game.wear(data, "wings", "eagle") and _game.wear(data, "arms", "gorilla") and _game.wear(data, "wings", "eagle") and _garden.selected_monster().body._parts.animal.wings.size() == 2)
 	_check("the parts are saved", load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save()))).equip == data.equip)

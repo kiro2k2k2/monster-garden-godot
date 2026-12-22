@@ -11,13 +11,17 @@ signal window_opened(open: bool)
 
 const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
+## Widths in the Soul Link menu.
+const SOUL_NAME := 116
+const SOUL_CELL := 42
+
 var _busy := false
 var _tab := "eggs"
 var _toast_tween: Tween
 var _window: Control
 var _shop_open := false
 var _souls_open := false
-var _souls: VBoxContainer
+var _souls: GridContainer
 var _warned := false
 var _listed: MonsterData
 
@@ -471,7 +475,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_reset", Game.test_reset_stats]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_dragon", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
@@ -536,9 +540,30 @@ func _shop_card(grid: Control, id: String, icon: String, title: String, note: St
 
 ## Stands at the side, so the monster stays visible while it changes.
 func _open_souls() -> void:
-	_souls = VBoxContainer.new()
-	_souls.add_theme_constant_override("separation", 6)
-	_open_window(Rules.text("soul_link"), _souls, [["soul_clear", func() -> void:
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 6)
+	var note := _paragraph(Rules.text("soul_note"))
+	note.theme_type_variation = "SmallLabel"
+	note.custom_minimum_size.x = 420
+	lines.add_child(note)
+	# The names of the slots stay on top while the animals scroll.
+	var heads := HBoxContainer.new()
+	heads.add_theme_constant_override("separation", 4)
+	lines.add_child(heads)
+	for slot: String in [""] + AnimalParts.SLOTS:
+		var head := _label(Rules.text("slot_" + slot) if slot != "" else "", "SmallLabel")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.custom_minimum_size.x = SOUL_CELL if slot != "" else SOUL_NAME
+		heads.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 376
+	lines.add_child(scroll)
+	_souls = GridContainer.new()
+	_souls.columns = AnimalParts.SLOTS.size() + 2
+	_souls.add_theme_constant_override("h_separation", 4)
+	scroll.add_child(_souls)
+	_open_window(Rules.text("soul_link"), lines, [["soul_clear", func() -> void:
 		Game.take_all_off(Game.selected)
 		_open_souls()], ["close", Callable()]], true)
 	_souls_open = true
@@ -549,44 +574,33 @@ func _open_souls() -> void:
 func _fill_souls() -> void:
 	_clear(_souls)
 	var monster := Game.selected
-	var note := _paragraph(Rules.text("soul_note"))
-	note.theme_type_variation = "SmallLabel"
-	_souls.add_child(note)
-	var grid := GridContainer.new()
-	grid.columns = AnimalParts.SLOTS.size() + 2
-	_souls.add_child(grid)
-	grid.add_child(Control.new())
-	for slot in AnimalParts.SLOTS:
-		var head := _label(Rules.text("slot_" + slot), "SmallLabel")
-		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		grid.add_child(head)
-	grid.add_child(Control.new())
 	for id: String in Rules.animals_to_wear:
 		var animal: Dictionary = Rules.animals_to_wear[id]
 		var souls := monster.souls(id)
 		var words := VBoxContainer.new()
 		words.add_theme_constant_override("separation", -4)
+		words.custom_minimum_size.x = SOUL_NAME
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		words.add_child(_label(Rules.item_name(animal), ""))
 		words.add_child(_label("%d/%d" % [monster.worn(id), souls] if souls > 0 else _soul_need(id), "SmallLabel"))
-		grid.add_child(words)
+		_souls.add_child(words)
 		for slot in AnimalParts.SLOTS:
 			if slot not in animal.parts:
-				grid.add_child(Control.new())
+				_souls.add_child(Control.new())
 				continue
 			var cell := _button("", _wear.bind(slot, id), "Plain")
 			cell.toggle_mode = true
 			cell.button_pressed = monster.equip.get(slot, "") == id
-			cell.custom_minimum_size = Vector2(50, 46)
-			var icon := _icon("dna_" + id, 34)
+			cell.custom_minimum_size = Vector2(SOUL_CELL, 42)
+			var icon := _icon("dna_" + id, 32)
 			icon.modulate.a = 1.0 if cell.button_pressed else (0.45 if souls > 0 else 0.15)
 			cell.add_child(icon)
 			icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
-			grid.add_child(cell)
+			_souls.add_child(cell)
 		var all := _button("soul_all", Game.wear_all.bind(monster, id))
 		all.disabled = souls == 0
 		all.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(all)
+		_souls.add_child(all)
 
 
 func _wear(slot: String, id: String) -> void:
@@ -599,10 +613,12 @@ func _wear(slot: String, id: String) -> void:
 
 func _soul_need(id: String) -> String:
 	var animal: Dictionary = Rules.animals_to_wear[id]
+	if animal.needs.size() == 4:
+		return "%s %d" % [Rules.text("soul_all_stats"), int(animal.step)]
 	var names := PackedStringArray()
 	for stat: String in animal.needs:
-		names.append("%s %d" % [Rules.text("stat_" + stat), int(animal.step)])
-	return " + ".join(names)
+		names.append(Rules.text("stat_" + stat))
+	return "%s %d" % [" + ".join(names), int(animal.step)]
 
 
 ## Each action is [text key, what to do]. The window closes by itself.

@@ -432,8 +432,8 @@
     "de": "Seelenverbindung"
   },
   "soul_note": {
-    "en": "Mix animal parts as you like. Every 10 points in the stat unlock one more part of that animal, up to 5.",
-    "de": "Mische Tierteile, wie du willst. Je 10 Punkte im Wert schalten ein weiteres Teil des Tiers frei, bis zu 5."
+    "en": "Mix animal parts as you like. Every 10 points unlock one more part, up to 5 per animal. Mixed animals need the points in all their stats, the dragon needs 20 for each part.",
+    "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei, bis zu 5 pro Tier. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil."
   },
   "soul_all": {
     "en": "All",
@@ -447,13 +447,17 @@
     "en": "{animal} is locked. It needs {need}.",
     "de": "{animal} ist gesperrt. Es braucht {need}."
   },
+  "soul_all_stats": {
+    "en": "All stats",
+    "de": "Alle Werte"
+  },
   "soul_in_use": {
     "en": "All {animal} parts are in use ({count}/{count}). Raise the stat or take one off.",
     "de": "Alle Teile von {animal} sind in Benutzung ({count}/{count}). Erhöhe den Wert oder lege eins ab."
   },
   "soul_unlocked": {
-    "en": "{name} unlocked {animal} part {count}/5! Open Soul Link to wear it.",
-    "de": "{name} hat {animal}-Teil {count}/5 freigeschaltet! Öffne die Seelenverbindung, um es zu tragen."
+    "en": "{name} unlocked new parts: {parts}! Open Soul Link to wear them.",
+    "de": "{name} hat neue Teile freigeschaltet: {parts}! Öffne die Seelenverbindung, um sie zu tragen."
   },
   "slot_ears": {
     "en": "Ears",
@@ -482,6 +486,10 @@
   "test_max": {
     "en": "All stats to 50",
     "de": "Alle Werte auf 50"
+  },
+  "test_dragon": {
+    "en": "All stats to 100 (dragon)",
+    "de": "Alle Werte auf 100 (Drache)"
   },
   "test_reset": {
     "en": "Reset stats to 1",

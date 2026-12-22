@@ -68,7 +68,7 @@ func _run() -> void:
 	border_view.add_child(flat)
 
 	var ids: Array = rules.fruits.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin"]
-	for animal in rules.animals:
+	for animal: String in ["injector"] + rules.animals_to_wear.keys():
 		ids.append("dna_" + animal)
 	for id: String in ids:
 		var model: Node3D = models.create(id)

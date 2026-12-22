@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (rabbit, gorilla, dolphin, eagle so far). The game saves by itself.
+Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster). The game saves by itself.
 
 ## Open it
 
@@ -43,7 +43,7 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 | `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
 | `tools/` | Sound maker, item pictures and the one-file browser build |
 
-The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts: a new animal needs an entry in `data/animals.json`, colours, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
+The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts with the shapes from `animal_painter.gd`: a new animal needs an entry in `data/animals.json`, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
 
 ## Test and build
 
