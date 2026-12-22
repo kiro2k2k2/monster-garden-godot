@@ -84,6 +84,22 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	animal.build_ears(head, _head_size, look.top == "horns" or look.align <= -60.0)
 
 
+## Top of everything on the head, relative to the head.
+func highest_point() -> float:
+	return _top_of(head, Transform3D.IDENTITY)
+
+
+func _top_of(node: Node3D, place: Transform3D) -> float:
+	var top := head_top
+	for child in node.get_children():
+		if child is Node3D:
+			var there: Transform3D = place * child.transform
+			if child is MeshInstance3D:
+				top = maxf(top, (there * child.get_aabb()).end.y)
+			top = maxf(top, _top_of(child, there))
+	return top
+
+
 # --- body ---
 
 func _build_body() -> void:

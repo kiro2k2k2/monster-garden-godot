@@ -26,6 +26,8 @@ var _mood_length := 2.0
 var _target := Vector3.ZERO
 var _heart_wait := 0.0
 var _spark_wait := 0.0
+var _hate := 0.0
+var _hate_wait := 0.0
 var _last_emote := ""
 ## The idle animations of the alignment run one after another.
 var _idle_label := ""
@@ -38,11 +40,16 @@ var _size_tween: Tween
 
 @onready var body: MonsterBody = $Body
 @onready var _aura := Aura.new()
+@onready var _hate_aura := Aura.new()
+@onready var _sign := LoveSign.new()
 @onready var _voice := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	add_child(_aura)
+	add_child(_hate_aura)
+	_hate_aura.show_hate(0.0)
+	add_child(_sign)
 	_voice.bus = "Sounds"
 	add_child(_voice)
 	body.emote_started.connect(_make_sound)
@@ -92,6 +99,9 @@ func _process(delta: float) -> void:
 	body.walk = move_toward(body.walk, walking, delta * 5.0)
 	body.joy = move_toward(body.joy, joy, delta * 5.0)
 	_float_hearts(delta)
+	_show_hate(delta)
+	_sign.position.y = body.top_height()
+	_sign.show_love(data.love, delta)
 	_alignment_sparks(delta)
 
 
@@ -146,6 +156,13 @@ func perform(emote: String) -> void:
 	_set_mood(Mood.IDLE)
 	_greeting = true
 	body.play(emote)
+
+
+## Falls on its bottom and sees stars.
+func fall_down() -> void:
+	_set_mood(Mood.IDLE)
+	_mood_length = MonsterBody.LENGTH.slapped
+	body.play("slapped")
 
 
 ## Looks at the player and opens the mouth.
@@ -283,6 +300,24 @@ func _float_hearts(delta: float) -> void:
 	if _heart_wait <= 0.0:
 		_heart_wait = lerpf(2.4, 0.3, (data.love - from) / 50.0) * randf_range(0.7, 1.3)
 		Effects.heart(get_parent(), body.head_position() + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.4), randf_range(-0.4, 0.4)), 0.6 * _size)
+
+
+## Purple light and dots around a monster that hates you.
+func _show_hate(delta: float) -> void:
+	var rule: Dictionary = Rules.data.love
+	var wanted := smoothstep(rule.hate_aura_from, rule.hate_aura_full, -data.love) if data.love <= -rule.hate_aura_from else 0.0
+	if data.love <= -rule.hate_aura_from:
+		wanted = maxf(wanted, 0.35)
+	if not is_equal_approx(wanted, _hate):
+		_hate = move_toward(_hate, wanted, delta)
+		_hate_aura.show_hate(_hate)
+	if wanted <= 0.0:
+		return
+	_hate_wait -= delta
+	if _hate_wait <= 0.0:
+		_hate_wait = lerpf(0.3, 0.12, (-data.love - rule.hate_aura_from) / 50.0) * (1.0 if selected else 2.0)
+		var a := randf() * TAU
+		Effects.spark(get_parent(), global_position + Vector3(cos(a) * 0.8, randf_range(0.2, 1.4), sin(a) * 0.8) * _size, Color("#4a1f7a") if randf() < 0.5 else Color("#9b59e6"), _size * 1.2)
 
 
 ## Golden light around good monsters, dark smoke or fire around bad ones.

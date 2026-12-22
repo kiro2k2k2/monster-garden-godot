@@ -2,16 +2,15 @@ class_name Effects
 extends RefCounted
 ## Short visual effects: hearts and bursts of small balls.
 
-static var _heart_mesh: ArrayMesh
+static var _heart_meshes: Dictionary = {}
 
 
-static func heart(parent: Node, at: Vector3, size := 1.0) -> void:
-	if not _heart_mesh:
-		_heart_mesh = MeshPainter.new().ball(Vector3.ZERO, Vector3(0.15, 0.14, 0.07), Color(0.95, 0.30, 0.50), Color(1.0, 0.55, 0.68),
-			Basis.IDENTITY, 18, func(p: Vector3) -> Vector3: return Vector3(p.x, p.y * 0.95 + absf(p.x) * 0.75 - 0.25, p.z)) \
-			.build(MeshPainter.toon(true, 0.0, 0.25, 0.0))
+static func heart(parent: Node, at: Vector3, size := 1.0, broken := false) -> void:
+	if not _heart_meshes.has(broken):
+		var painter := ItemModels.broken_heart(Color("#6a2fb0"), Color("#b27bff")) if broken else ItemModels.heart(Color(0.95, 0.30, 0.50), Color(1.0, 0.55, 0.68))
+		_heart_meshes[broken] = painter.build(MeshPainter.toon(true, 0.0, 0.25, 0.0))
 	var node := MeshInstance3D.new()
-	node.mesh = _heart_mesh
+	node.mesh = _heart_meshes[broken]
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = at
 	node.scale = Vector3.ONE * 0.01

@@ -24,12 +24,14 @@ func _run() -> void:
 	_open_garden()
 	await process_frame
 
+	await _check_first_start()
 	_check_same_as_browser_game()
 	_check_looks()
 	_check_shop()
 	await _check_feeding()
 	await _check_alignment()
 	_check_animals()
+	await _check_love_and_punishment()
 	await _check_hatching()
 	await _check_choosing()
 	await _check_menus()
@@ -39,10 +41,45 @@ func _run() -> void:
 	await _check_animations()
 	await _check_camera()
 	_check_sound()
+	await _check_start_over()
 
 	_delete_saves()
 	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
 	quit(1 if _failed else 0)
+
+
+# --- first start ---
+
+func _check_first_start() -> void:
+	var hud: Node = _garden.hud
+	var escape := InputEventKey.new()
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+	hud._unhandled_key_input(escape)
+	_check("a new game asks for the language, and Escape can't skip it", hud.is_window_open() and hud._tutorial == null)
+	hud._choose_language("de")
+	_check("German is used at once", _rules.language == "de" and hud._bar_buttons.shop.text == "Shop" and hud._bar_buttons.world_map.text == "Weltkarte")
+	_check("then the tutorial starts and gives 1 Rabbit DNA", hud._tutorial != null and _game.dna.rabbit.light == 1 and not _garden.rig.keys_enabled)
+	var visible := true
+	var screen := Rect2(Vector2.ZERO, hud._root.size).grow(1.0)
+	for i in load("res://scripts/tutorial.gd").STEPS.size():
+		for frame in 3:
+			await process_frame
+		var hole: Rect2 = hud._tutorial.hole()
+		visible = visible and hole.size.x > 40.0 and hole.size.y > 30.0 and screen.encloses(hole.grow(-8.0))
+		hud._tutorial.next()
+	_check("all 9 steps point at something on the screen", visible)
+	_check("the tutorial ends and is not shown again", hud._tutorial == null and _garden.rig.keys_enabled and _game.settings.tutorial_done)
+	hud.start_tutorial()
+	hud._tutorial.finish()
+	_check("showing it again gives nothing", _game.dna.rabbit.light == 1)
+	_rebuild_garden()
+	await process_frame
+	_check("after a restart it is still German, without questions", _rules.language == "de" and not _garden.hud.is_window_open()
+		and _garden.hud._bar_buttons.world_map.text == "Weltkarte" and _garden.hud._stat_rows.run[0].text == "Laufen")
+	_garden.hud._choose_language("en")
+	_check("and back to English", _rules.language == "en" and _garden.hud._bar_buttons.world_map.text == "World Map" and not _garden.hud.is_window_open())
+	_game.dna.rabbit.light = 0
 
 
 # --- rules ---
@@ -184,6 +221,10 @@ func _check_animals() -> void:
 	var colors: Dictionary = _garden.selected_monster().body._parts.animal._colors
 	_check("the parts have the colour of the monster", colors.skin == _garden.selected_monster().body._parts._skin)
 	_game.wear_all(data, "eagle")
+	_game.test_max_stats(true)
+	_game.auto_dress(data)
+	_check("auto-dress fills all 6 places with a mix", data.equip.size() == 6 and data.equip.values().any(func(animal: String) -> bool: return animal != data.equip.ears))
+	_game.wear_all(data, "eagle")
 	_check("the model shows it", _garden.selected_monster().body._parts.animal.ears.size() == 2)
 	data.stats.fly = 50.0
 	_check("50 points give 5 eagle parts, 60 give 6", data.souls("eagle") == 5)
@@ -193,6 +234,37 @@ func _check_animals() -> void:
 	_check("the parts are saved", load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save()))).equip == data.equip)
 	_game.test_reset_stats()
 	_check("resetting the stats takes the parts off", data.equip.is_empty())
+
+
+func _check_love_and_punishment() -> void:
+	var data: Object = _game.selected
+	var node: Node = _garden.selected_monster()
+	data.love = 2.0
+	var coins: int = _game.coins
+	_garden.punish()
+	_garden.punish()  # must be ignored
+	var fell := false
+	for i in 40:
+		await process_frame
+		fell = fell or node.body.playing() == "slapped"
+	await _until_free()
+	_check("the magic glove costs 5 love and gives 5 coins", data.love == -3.0 and _game.coins == coins + 5 and fell)
+	data.love = -98.0
+	_game.punish(data)
+	_check("love stops at -100", data.love == -100.0)
+	var shown := []
+	for love: float in [39.0, 40.0, 80.0, -39.0, -40.0, -80.0]:
+		data.love = love
+		for i in 50:
+			await process_frame
+		shown.append([node._sign.shows(false), node._sign.shows(true), snappedf(maxf(node._sign._loved, node._sign._hated), 0.1)])
+	_check("hearts show from 40 and 80, broken ones from -40 and -80", shown == [[false, false, 0.0], [true, false, 0.5], [true, false, 1.0], [false, false, 0.0], [false, true, 0.5], [false, true, 1.0]])
+	_check("the purple aura shows from -50", node._hate_aura.visible)
+	data.love = -49.0
+	for i in 50:
+		await process_frame
+	_check("and not before", not node._hate_aura.visible)
+	data.love = 0.0
 
 
 func _check_hatching() -> void:
@@ -246,7 +318,14 @@ func _check_menus() -> void:
 		hud._open_test()
 		hud._open_souls()
 		await process_frame
-		hud._open_sound()
+		hud._open_options()
+		hud._open_language()
+		hud._open_map()
+		hud._ask_punish()
+		hud._open_codex()
+		for page: String in load("res://scripts/codex.gd").PAGES:
+			hud._window.find_children("*", "Codex", true, false)[0].open(page)
+			await process_frame
 		_game.changed.emit()
 		hud._open_help()
 		hud._ask_rename()
@@ -284,6 +363,9 @@ func _check_damaged_saves() -> void:
 	_game.start()
 	_check("without a backup a new game starts, and the old file is kept", _game.monsters.size() == 1
 		and _game.load_message == "save_broken" and FileAccess.get_file_as_string(SAVE + ".broken") == "{ broken")
+	for option: String in ["tutorial_done", "tutorial_gift"]:
+		_game.set_option(option, true)
+	_game.choose_language("en")
 
 
 # --- garden ---
@@ -304,8 +386,23 @@ func _check_sound() -> void:
 	_check("the music can be turned off", AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
 	_game.choose_song("lull")
 	_game.start()
-	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull"})
+	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull",
+		"language": "en", "cheats": true, "tutorial_done": true, "tutorial_gift": true})
 	_game.set_volume("music", 0.5)
+
+
+func _check_start_over() -> void:
+	_game.set_option("cheats", false)
+	_garden.hud._show_cheats()
+	_check("the Test button can be hidden", not _garden.hud._bar_buttons.test.visible)
+	_garden.start_over()
+	for i in 3:
+		await process_frame
+	_check("deleting all data starts with one new monster", _game.monsters.size() == 1 and _garden._nodes.size() == 1 and _game.coins == 20
+		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
+	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")
+		and (not FileAccess.file_exists(SAVE + ".backup") or JSON.parse_string(FileAccess.get_file_as_string(SAVE + ".backup")).monsters.size() == 1)
+		and _game.settings.song == "lull" and not _game.settings.cheats and not _garden.hud.is_window_open())
 
 
 func _check_animations() -> void:

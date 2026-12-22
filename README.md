@@ -46,6 +46,8 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 
 The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts with the shapes from `animal_painter.gd`: a new animal needs an entry in `data/animals.json`, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
 
+`hud.gd` builds the menus, `codex.gd` the Codex pages and `tutorial.gd` the pointing hand. To add a tutorial step, add an entry to `STEPS`, two texts, and the place in `Hud.spot()`.
+
 ## Test and build
 
 ```
@@ -62,6 +64,7 @@ After changing `item_models.gd`, make the item pictures again. This one needs a 
 
 ```
 godot --resolution 300x300 -s tools/bake_icons.gd
+godot --resolution 300x300 -s tools/bake_icons.gd -- hand crown   # only these
 ```
 
 ## Rules

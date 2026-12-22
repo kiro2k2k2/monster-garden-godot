@@ -2,6 +2,7 @@ extends SceneTree
 ## Takes pictures of all item models for the menus and saves them in assets/icons.
 ## Needs a window, so it doesn't work with --headless:
 ##   godot -s tools/bake_icons.gd
+## Names after "--" make only those pictures.
 
 const SIZE := 256
 ## Dark border around every picture, as a part of the picture size.
@@ -67,13 +68,17 @@ func _run() -> void:
 	flat.material = material
 	border_view.add_child(flat)
 
-	var ids: Array = rules.fruits.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin"]
+	var ids: Array = rules.fruits.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove"]
 	for animal: String in ["injector"] + rules.animals_to_wear.keys():
 		ids.append("dna_" + animal)
+	if not OS.get_cmdline_user_args().is_empty():
+		ids = Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		var model: Node3D = models.create(id)
 		view.add_child(model)
 		model.rotation.y = -0.35 if id != "coin" else 0.3
+		if id in ["hand", "glove", "heart", "heart_broken", "horns"]:
+			model.rotation.y = 0.0
 		var box := AABB()
 		for part: Node in [model] + model.get_children():
 			if part is MeshInstance3D:

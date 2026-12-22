@@ -1,8 +1,8 @@
 @tool
 class_name MonsterProps
 extends Node3D
-## Things that monsters use in their animations: flame, laser, sunbeam, cloud and
-## staff. MonsterBody shows what it needs in every frame. All places are relative to
+## Things that monsters use in their animations: flame, laser, sunbeam, cloud,
+## staff, and the stars and crossed eyes after a slap. MonsterBody shows what it needs in every frame. All places are relative to
 ## the body.
 
 const RED := Color(0.86, 0.13, 0.15)
@@ -16,10 +16,12 @@ var _laser: MeshInstance3D
 var _sunbeam: MeshInstance3D
 var _cloud: MeshInstance3D
 var _staff: MeshInstance3D
+var _dizzy: Node3D
+var _stars: Node3D
 
 
 func hide_all() -> void:
-	for thing: Node3D in [_flame, _laser, _sunbeam, _cloud, _staff]:
+	for thing: Node3D in [_flame, _laser, _sunbeam, _cloud, _staff, _dizzy]:
 		if thing:
 			thing.visible = false
 
@@ -107,6 +109,45 @@ func show_staff(place: Transform3D, size: float) -> void:
 		_staff = _add(p, null)
 	_staff.visible = size > 0.02
 	_staff.transform = place.scaled_local(Vector3.ONE * maxf(size, 0.02))
+
+
+## Crosses instead of eyes, and stars that circle over the head.
+func show_dizzy(head: Transform3D, eyes: Array[Vector3], top: float, time: float, stars: float) -> void:
+	if not _dizzy:
+		_dizzy = Node3D.new()
+		add_child(_dizzy)
+		_stars = Node3D.new()
+		_dizzy.add_child(_stars)
+		var dark := Color(0.13, 0.07, 0.2)
+		var cross := MeshPainter.new()
+		for at in eyes:
+			for side: float in [-1.0, 1.0]:
+				cross.tube(PackedVector3Array([Vector3(-0.075 * side, -0.075, 0.02), Vector3(-0.07 * side, -0.07, 0.03), Vector3(0, 0, 0.045), Vector3(0.07 * side, 0.07, 0.03), Vector3(0.075 * side, 0.075, 0.02)]),
+					PackedFloat32Array([0.004, 0.02, 0.022, 0.02, 0.004]), dark, dark, 8)
+			var node := cross.add_to(_dizzy, at, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+			node.rotation.y = atan2(at.x, at.z) * 0.6
+			cross = MeshPainter.new()
+		for i in 4:
+			var star := MeshPainter.new()
+			for k in 5:
+				var a := TAU * k / 5.0
+				star.ball(Vector3(sin(a), cos(a), 0) * 0.04, Vector3(0.03, 0.06, 0.025), GOLD, GOLD_LIGHT, Basis(Vector3.BACK, -a), 8,
+					func(v: Vector3) -> Vector3: return Vector3(v.x * (0.7 - 0.55 * v.y), v.y, v.z * (0.7 - 0.5 * v.y)))
+			_add_star(star, i)
+	_dizzy.visible = true
+	_dizzy.transform = head
+	_stars.position.y = top + 0.08
+	_stars.rotation.y = time * 4.0
+	_stars.scale = Vector3.ONE * maxf(stars, 0.01)
+	for i in _stars.get_child_count():
+		var star: Node3D = _stars.get_child(i)
+		star.position.y = sin(time * 6.0 + i * 1.7) * 0.05
+		star.rotation.y = time * 3.0
+
+
+func _add_star(painter: MeshPainter, place: int) -> void:
+	var a := TAU * place / 4.0
+	painter.add_to(_stars, Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), MeshPainter.toon(true, 0.0, 0.4, 0.0))
 
 
 func _add(painter: MeshPainter, material: Material) -> MeshInstance3D:

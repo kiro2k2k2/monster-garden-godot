@@ -7,11 +7,15 @@ signal feed_wanted(kind: String, id: String, quality: String)
 signal select_wanted(monster: MonsterData)
 signal release_wanted(monster: MonsterData)
 signal animation_wanted(emote: String)
+signal punish_wanted
+signal start_over_wanted
 ## True when a window opens, false when it closes.
 signal window_opened(open: bool)
 
 const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
+const LIST_WIDTH := 206
+const PANEL_WIDTH := 272
 ## Widths in the Soul Link menu.
 const SOUL_NAME := 116
 const SOUL_CELL := 42
@@ -20,12 +24,18 @@ var _busy := false
 var _tab := "eggs"
 var _toast_tween: Tween
 var _window: Control
+## The first question about the language can't be skipped.
+var _must_answer := false
+var _tutorial: Tutorial
 var _shop_open := false
 var _souls_open := false
 var _souls: GridContainer
 var _warned := false
 var _listed: MonsterData
 
+var _bar_buttons: Dictionary = {}
+var _list_box: Control
+var _naughty: Button
 var _coins_label: Label
 var _list_title: Label
 var _list: VBoxContainer
@@ -49,7 +59,7 @@ var _shop_grid: Control
 @onready var _root: Control = $Root
 
 
-func _ready() -> void:
+func _build() -> void:
 	_build_top()
 	_build_list()
 	_build_monster_panel()
@@ -61,12 +71,92 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	if event.physical_keycode == KEY_ESCAPE and is_window_open():
-		close_window()
+		if not _must_answer:
+			close_window()
 	elif event.physical_keycode == KEY_H and not is_window_open():
 		_root.visible = not _root.visible
 
 
 # --- used by the garden ---
+
+## Asks for the language when the game runs for the first time, then explains the menus.
+func welcome() -> void:
+	if Game.settings.language == "":
+		_open_language(true)
+	elif not Game.settings.tutorial_done:
+		start_tutorial()
+
+
+func start_tutorial() -> void:
+	if _tutorial:
+		return
+	close_window()
+	Game.give_tutorial_gift()
+	_tutorial = Tutorial.new(self)
+	_tutorial.finished.connect(_end_tutorial)
+	_root.add_child(_tutorial)
+	window_opened.emit(true)
+
+
+func _end_tutorial() -> void:
+	_tutorial.queue_free()
+	_tutorial = null
+	Game.set_option("tutorial_done", true)
+	_open_tab("eggs")
+	window_opened.emit(false)
+
+
+## Builds all menus: at the start, and again for another language.
+func rebuild() -> void:
+	close_window()
+	if _toast_tween:
+		_toast_tween.kill()
+	_clear(_root)
+	_bar_buttons.clear()
+	_tab_buttons.clear()
+	_stat_rows.clear()
+	_listed = null
+	_build()
+	refresh(_busy)
+
+
+## Where something is on the screen, for the tutorial and for effects.
+func spot(place: String) -> Rect2:
+	match place:
+		"coins":
+			return (_coins_label.get_parent() as Control).get_global_rect()
+		"list":
+			return _list_box.get_global_rect()
+		"align":
+			return _align_bar.get_global_rect().merge(_align_label.get_global_rect())
+		"stats":
+			var all: Rect2 = _stat_rows[Rules.stats[0]][0].get_parent().get_global_rect()
+			return all.merge(_stat_rows[Rules.stats.back()][0].get_parent().get_global_rect())
+		"items":
+			return _items_box.get_global_rect()
+		"hatch", "feed":
+			var all := Rect2()
+			for button: Button in _items.find_children("*", "Button", true, false):
+				if button.text == Rules.text(place):
+					all = button.get_global_rect() if not all.has_area() else all.merge(button.get_global_rect())
+			return all
+	return _bar_buttons[place].get_global_rect()
+
+
+## Words that float up and fade away.
+func float_text(message: String, at: Vector2, color: Color) -> void:
+	var label := _label(message, "TitleLabel")
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", AlignBar.LINE)
+	label.add_theme_constant_override("outline_size", 10)
+	label.add_theme_font_size_override("font_size", 30)
+	_root.add_child(label)
+	label.reset_size()
+	label.position = at - label.size / 2.0
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 60.0, 1.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(1.2)
+	tween.tween_callback(label.queue_free)
 
 func refresh(busy: bool) -> void:
 	_busy = busy
@@ -104,17 +194,21 @@ func throw_from() -> Vector2:
 
 
 func is_window_open() -> bool:
-	return _window != null
+	return _window != null or _tutorial != null
 
 
 # --- top bar ---
 
 func _build_top() -> void:
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Between the panels at both sides. It breaks into two lines if it is too narrow.
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 7)
+	bar.add_theme_constant_override("v_separation", 6)
+	bar.alignment = FlowContainer.ALIGNMENT_CENTER
 	_root.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
+	bar.offset_left = LIST_WIDTH + 22
+	bar.offset_right = -(PANEL_WIDTH + 22)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var purse := PanelContainer.new()
 	purse.theme_type_variation = "ItemCard"
@@ -124,17 +218,29 @@ func _build_top() -> void:
 	row.add_child(_icon("coin", 26))
 	_coins_label = _label("", "")
 	row.add_child(_coins_label)
-	bar.add_child(_button("shop", _open_shop))
-	bar.add_child(_button("soul_link", _open_souls))
-	bar.add_child(_button("sound", _open_sound))
-	bar.add_child(_button("help", _open_help))
-	bar.add_child(_button("test", _open_test, "Plain"))
+	for entry: Array in [["world_map", _open_map], ["shop", _open_shop], ["soul_link", _open_souls], ["codex", _open_codex], ["options", _open_options], ["help", _open_help], ["test", _open_test]]:
+		var button := _button(entry[0], entry[1], "Plain" if entry[0] == "test" else "")
+		bar.add_child(button)
+		_bar_buttons[entry[0]] = button
+	var language := _button("", _open_language, "Plain")
+	language.tooltip_text = Rules.text("language")
+	language.custom_minimum_size.x = 50
+	bar.add_child(language)
+	var flag := Flag.new(Rules.language, 30)
+	language.add_child(flag)
+	flag.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_show_cheats()
+
+
+func _show_cheats() -> void:
+	_bar_buttons.test.visible = Game.settings.get("cheats", true)
 
 
 # --- list of monsters ---
 
 func _build_list() -> void:
-	var box := _panel(Control.PRESET_TOP_LEFT, Vector2(206, 0))
+	var box := _panel(Control.PRESET_TOP_LEFT, Vector2(LIST_WIDTH, 0))
+	_list_box = box
 	var lines := VBoxContainer.new()
 	box.add_child(lines)
 	_list_title = _label("", "")
@@ -217,7 +323,7 @@ func _show_chosen_row() -> void:
 # --- selected monster ---
 
 func _build_monster_panel() -> void:
-	var box := _panel(Control.PRESET_TOP_RIGHT, Vector2(272, 0))
+	var box := _panel(Control.PRESET_TOP_RIGHT, Vector2(PANEL_WIDTH, 0))
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 3)
 	box.add_child(lines)
@@ -247,6 +353,8 @@ func _build_monster_panel() -> void:
 	_love_label = love[2]
 	_dash_label = _label("", "SmallLabel")
 	lines.add_child(_dash_label)
+	_naughty = _button("naughty", _ask_punish)
+	lines.add_child(_naughty)
 
 
 ## Name, bar, value and bonus in one line.
@@ -255,7 +363,7 @@ func _stat_row(parent: Control, color: Color) -> Array:
 	parent.add_child(row)
 	var title := _label("", "")
 	title.add_theme_font_size_override("font_size", 16)
-	title.custom_minimum_size.x = 74
+	title.custom_minimum_size.x = 84
 	row.add_child(title)
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
@@ -281,6 +389,7 @@ func _stat_row(parent: Control, color: Color) -> Array:
 
 func _fill_monster_panel() -> void:
 	var monster := Game.selected
+	_naughty.disabled = _busy
 	_name_label.text = monster.name
 	_born_label.text = Rules.text("born_" + monster.born, {"align": _align_name(monster)})
 	_align_bar.value = monster.align
@@ -450,6 +559,12 @@ func _ask_release(monster: MonsterData) -> void:
 		[["release_yes", release_wanted.emit.bind(monster)], ["release_no", Callable()]])
 
 
+func _ask_punish() -> void:
+	var rule: Dictionary = Rules.data.punish
+	_open_window(Rules.text("naughty"), _paragraph(Rules.text("punish_ask", {"name": Game.selected.name, "love": -int(rule.love), "coins": int(rule.coins)})),
+		[["punish_yes", punish_wanted.emit], ["punish_no", Callable()]])
+
+
 func _ask_rename() -> void:
 	var monster := Game.selected
 	var lines := VBoxContainer.new()
@@ -470,8 +585,50 @@ func _ask_rename() -> void:
 	field.select_all()
 
 
-## Volumes and the songs of the jukebox.
-func _open_sound() -> void:
+## The map comes with the races.
+func _open_map() -> void:
+	_open_window(Rules.text("world_map"), _paragraph(Rules.text("world_map_soon")), [["close", Callable()]])
+
+
+func _open_codex() -> void:
+	_open_window(Rules.text("codex"), Codex.new(self), [["close", Callable()]])
+
+
+func _open_language(first_time := false) -> void:
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 14)
+	lines.add_child(_label("Choose your language · Wähle deine Sprache", ""))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	lines.add_child(row)
+	for entry: Array in [["en", "English"], ["de", "Deutsch"]]:
+		var button := _button("", _choose_language.bind(entry[0]), "Plain")
+		button.toggle_mode = true
+		button.button_pressed = entry[0] == Game.settings.language
+		button.custom_minimum_size = Vector2(180, 104)
+		row.add_child(button)
+		var inside := VBoxContainer.new()
+		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(inside)
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inside.add_child(Flag.new(entry[0], 64))
+		var title := _label(entry[1], "")
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		inside.add_child(title)
+	_open_window("Language · Sprache", lines, [] if first_time else [["close", Callable()]])
+	_must_answer = first_time
+
+
+func _choose_language(language: String) -> void:
+	Game.choose_language(language)
+	rebuild()
+	welcome()
+
+
+## Volumes, songs, tester tools, tutorial and starting over.
+func _open_options() -> void:
 	var lines := VBoxContainer.new()
 	lines.custom_minimum_size.x = 380
 	for kind: String in ["music", "sounds"]:
@@ -500,6 +657,9 @@ func _open_sound() -> void:
 			if kind == "sounds":
 				Sound.play("chime"))
 	lines.add_child(_label(Rules.text("songs"), "SmallLabel"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	lines.add_child(grid)
 	var songs := ButtonGroup.new()
 	for id: String in Rules.songs:
 		var button := _button("", Game.choose_song.bind(id), "Plain")
@@ -507,8 +667,28 @@ func _open_sound() -> void:
 		button.toggle_mode = true
 		button.button_group = songs
 		button.button_pressed = id == Game.settings.song
-		lines.add_child(button)
-	_open_window(Rules.text("sound"), lines, [["close", Callable()]])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(button)
+	lines.add_child(HSeparator.new())
+	var cheats := _button("", Callable(), "Plain")
+	cheats.toggle_mode = true
+	cheats.button_pressed = Game.settings.cheats
+	cheats.text = Rules.text("cheats_on" if Game.settings.cheats else "cheats_off")
+	cheats.toggled.connect(func(on: bool) -> void:
+		Game.set_option("cheats", on)
+		cheats.text = Rules.text("cheats_on" if on else "cheats_off")
+		_show_cheats())
+	lines.add_child(cheats)
+	lines.add_child(_button("tutorial_again", start_tutorial, "Plain"))
+	var away := _button("delete_all", _ask_start_over, "Plain")
+	away.add_theme_color_override("font_color", Color("#b3202e"))
+	away.disabled = _busy
+	lines.add_child(away)
+	_open_window(Rules.text("options"), lines, [["close", Callable()]])
+
+
+func _ask_start_over() -> void:
+	_open_window(Rules.text("delete_title"), _paragraph(Rules.text("delete_ask")), [["delete_yes", start_over_wanted.emit], ["cancel", _open_options]])
 
 
 func _open_help() -> void:
@@ -622,7 +802,9 @@ func _open_souls() -> void:
 	_souls.columns = AnimalParts.SLOTS.size() + 2
 	_souls.add_theme_constant_override("h_separation", 4)
 	scroll.add_child(_souls)
-	_open_window(Rules.text("soul_link"), lines, [["soul_clear", func() -> void:
+	_open_window(Rules.text("soul_link"), lines, [["soul_auto", func() -> void:
+		Game.auto_dress(Game.selected)
+		_open_souls()], ["soul_clear", func() -> void:
 		Game.take_all_off(Game.selected)
 		_open_souls()], ["close", Callable()]], true)
 	_souls_open = true
@@ -723,6 +905,7 @@ func close_window() -> void:
 	if _window:
 		_window.queue_free()
 		_window = null
+		_must_answer = false
 		_shop_open = false
 		_souls_open = false
 		window_opened.emit(false)
@@ -779,7 +962,8 @@ func _button(key: String, action: Callable, style := "") -> Button:
 	button.theme_type_variation = style
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(Sound.play.bind("click", -14.0))
-	button.pressed.connect(action)
+	if action.is_valid():
+		button.pressed.connect(action)
 	return button
 
 

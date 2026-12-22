@@ -8,7 +8,8 @@
     "stamina_max": 7,
     "colors": { "run": "#ff7a59", "climb": "#a8794a", "swim": "#3aa0d8", "fly": "#e7b72e", "stamina": "#2f8f5b" }
   },
-  "love": { "min": -100, "max": 100, "start": 0, "hearts_float_from": 50 },
+  "love": { "min": -100, "max": 100, "start": 0, "hearts_float_from": 50, "small_sign_from": 40, "big_sign_from": 80, "hate_aura_from": 50, "hate_aura_full": 60 },
+  "punish": { "love": -5, "coins": 5 },
   "dash_cooldown": { "base_seconds": 6.0, "change_per_10_love": 0.05 },
   "idle_seconds": 9,
   "alignment": {

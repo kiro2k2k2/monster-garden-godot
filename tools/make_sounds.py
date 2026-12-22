@@ -53,3 +53,24 @@ save("dark", mix([(i * 0.1, tone(f, f, 0.5, 0.32, 3)) for i, f in enumerate([262
 save("coin", mix([(0, tone(988, 988, 0.08, 0.3)), (0.07, tone(1319, 1319, 0.3, 0.3, 3))]))
 save("click", tone(620, 720, 0.05, 0.3))
 save("poof", tone(420, 180, 0.18, 0.4))
+
+
+def air(seconds, power):
+    """Air that rushes past, louder and louder."""
+    n, out, low = int(seconds * RATE), [], 0.0
+    for i in range(n):
+        x = i / n
+        low += (random.uniform(-1, 1) - low) * (0.15 + 0.4 * x)
+        out.append(low * x ** power * min(1, (1 - x) * 12))
+    return out
+
+
+def smack():
+    n, out = int(0.12 * RATE), []
+    for i in range(n):
+        out.append(random.uniform(-1, 1) * (1 - i / n) ** 6 * 0.6)
+    return out
+
+
+save("swish", [v * 0.8 for v in air(0.26, 1.5)])
+save("slap", mix([(0, smack()), (0, tone(240, 110, 0.16, 0.5)), (0.01, tone(900, 500, 0.04, 0.2))]))

@@ -21,7 +21,8 @@ var brushes: Dictionary = {}
 ## "rabbit" -> {"light": 2, "medium": 0, "heavy": 1}. The injector only uses "light".
 var dna: Dictionary = {}
 var stock: Dictionary = {}
-## Volumes from 0 to 1 and the chosen song.
+## Volumes from 0 to 1, the chosen song, the language ("" = not chosen yet), and if
+## the tester tools are shown, the tutorial was seen and its gift was given.
 var settings: Dictionary = {}
 ## Text key of a message about loading, or empty.
 var load_message := ""
@@ -59,6 +60,19 @@ func new_game() -> void:
 	monsters.append(MonsterData.hatch(first.monster))
 	selected = monsters[0]
 	save()
+
+
+## Deletes everything except the settings, also the backups.
+func start_over() -> void:
+	var keep := settings
+	for ending: String in ["", ".backup", ".broken"]:
+		if FileAccess.file_exists(save_path + ending):
+			DirAccess.remove_absolute(save_path + ending)
+	new_game()
+	settings = keep
+	Rules.language = keep.language if keep.language != "" else "en"
+	save()
+	load_message = ""
 
 
 func save() -> void:
@@ -149,6 +163,12 @@ func _use(saved: Variant) -> bool:
 				settings[volume] = clampf(saved_settings[volume], 0.0, 1.0)
 		if Rules.songs.has(saved_settings.get("song")):
 			settings.song = saved_settings.song
+		if saved_settings.get("language") in ["en", "de"]:
+			settings.language = saved_settings.language
+			Rules.language = settings.language
+		for option: String in ["cheats", "tutorial_done", "tutorial_gift"]:
+			if saved_settings.get(option) is bool:
+				settings[option] = saved_settings[option]
 	return true
 
 
@@ -160,7 +180,9 @@ func _empty() -> void:
 	fruits = {}
 	brushes = {}
 	stock = {}
-	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0]}
+	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
+		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false}
+	Rules.language = "en"
 	dna = {}
 	for animal in Rules.animals:
 		dna[animal] = {"light": 0, "medium": 0, "heavy": 0}
@@ -316,6 +338,14 @@ func give_dna(monster: MonsterData, animal: String, quality: String) -> String:
 	return Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
 
 
+## The magic glove: less love, but some coins. Returns the message to show.
+func punish(monster: MonsterData) -> String:
+	monster.love = Rules.add_love(monster.love, Rules.data.punish.love)
+	coins += int(Rules.data.punish.coins)
+	_done()
+	return Rules.text("shakes_off", {"name": monster.name, "love": roundi(monster.love)})
+
+
 # --- Soul Link ---
 
 ## Puts an animal part on, or takes it off if the monster wears it already.
@@ -339,6 +369,23 @@ func wear_all(monster: MonsterData, animal: String) -> void:
 	_done()
 
 
+## A mix of the unlocked parts. Animals with many souls come first, but every part
+## makes it less likely that the same animal gets another one.
+func auto_dress(monster: MonsterData) -> void:
+	monster.equip.clear()
+	for slot in AnimalParts.SLOTS:
+		var best := ""
+		var most := -1.0
+		for animal: String in Rules.animals_to_wear:
+			var score := monster.souls(animal) * 10.0 - monster.worn(animal) * 4.0 + randf()
+			if monster.can_wear(slot, animal) and score > most:
+				most = score
+				best = animal
+		if best != "":
+			monster.equip[slot] = best
+	_done()
+
+
 func take_all_off(monster: MonsterData) -> void:
 	monster.equip.clear()
 	_done()
@@ -349,6 +396,25 @@ func take_all_off(monster: MonsterData) -> void:
 func set_volume(kind: String, volume: float) -> void:
 	settings[kind] = clampf(volume, 0.0, 1.0)
 	Sound.set_volumes(settings.music, settings.sounds)
+
+
+func set_option(option: String, on: bool) -> void:
+	settings[option] = on
+	save()
+
+
+func choose_language(language: String) -> void:
+	settings.language = language
+	Rules.language = language
+	save()
+
+
+## One Rabbit DNA, only the first time.
+func give_tutorial_gift() -> void:
+	if not settings.tutorial_gift:
+		settings.tutorial_gift = true
+		dna.rabbit.light += 1
+		_done()
 
 
 func choose_song(id: String) -> void:

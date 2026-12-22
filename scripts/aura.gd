@@ -1,6 +1,6 @@
 class_name Aura
 extends Node3D
-## The light around monsters with a strong alignment, and around Kings.
+## The light around monsters: from a strong alignment, for Kings, and from hate.
 
 const SHADER := preload("res://shaders/aura.gdshader")
 
@@ -55,12 +55,21 @@ func show_for(align: float, is_king: bool) -> void:
 		strength = 0.65
 		color = Color("#e59a2c")
 		top = Color("#ffe08a")
+	_show(strength, color, top, strong or is_king, 1.7 if align < 0.0 else 1.0)
+
+
+## Purple and without light rays. "amount" goes from 0 to 1.
+func show_hate(amount: float) -> void:
+	_show(0.8 * amount, Color("#6a1fc0"), Color("#c06bff"), false, 1.4)
+
+
+func _show(strength: float, color: Color, top: Color, rays: bool, speed: float) -> void:
 	visible = strength > 0.0
 	for i in _parts.size():
 		var material: ShaderMaterial = _parts[i].material_override
 		material.set_shader_parameter("color", color)
 		material.set_shader_parameter("color_top", top)
 		material.set_shader_parameter("strength", strength)
-		material.set_shader_parameter("speed", 1.7 if align < 0.0 else 1.0)
-	_parts[1].visible = strong or is_king
-	_parts[2].visible = strong or is_king
+		material.set_shader_parameter("speed", speed)
+	_parts[1].visible = rays
+	_parts[2].visible = rays

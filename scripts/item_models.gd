@@ -1,6 +1,6 @@
 class_name ItemModels
 extends RefCounted
-## Small 3D models of things: fruits, eggs, DNA, brushes and coins.
+## Small 3D models of things: fruits, eggs, DNA, brushes, coins and signs for the menus.
 ## tools/bake_icons.gd takes pictures of them for the menus.
 
 const CLEAR := Color(0, 0, 0, 0)
@@ -24,9 +24,123 @@ static func create(id: String) -> Node3D:
 		return _single(_dna(id.trim_prefix("dna_")))
 	if id.begins_with("brush"):
 		return _single(_brush(Rules.brushes[id].hue))
-	if id == "coin":
-		return _single(_coin())
+	match id:
+		"coin":
+			return _single(_coin())
+		"heart":
+			return _single(heart(Color("#e8447a"), Color("#ff8fae")))
+		"heart_broken":
+			return _single(broken_heart(Color("#6a2fb0"), Color("#b27bff")))
+		"halo", "horns", "crown":
+			return _single(_sign(id))
+		"hand":
+			return _single(_pointing_hand())
+		"glove":
+			return _single(glove())
 	return _single(_fruit(id))
+
+
+## About 0.3 wide.
+static func heart(low: Color, high: Color) -> MeshPainter:
+	return MeshPainter.new().ball(Vector3.ZERO, Vector3(0.15, 0.14, 0.07), low, high, Basis.IDENTITY, 24, _heart_shape)
+
+
+## Two halves with a zigzag gap.
+static func broken_heart(low: Color, high: Color) -> MeshPainter:
+	var p := MeshPainter.new()
+	for side: float in [-1.0, 1.0]:
+		p.ball(Vector3(side * 0.012, 0, 0), Vector3(0.15, 0.14, 0.07), low, high, Basis(Vector3.BACK, -side * 0.12), 40, func(v: Vector3) -> Vector3:
+			var q := _heart_shape(v)
+			var cut := 0.10 * (absf(fposmod(q.y * 1.9, 2.0) - 1.0) * 2.0 - 1.0)
+			return Vector3(minf(q.x, cut) if side < 0.0 else maxf(q.x, cut), q.y, q.z))
+	return p
+
+
+static func _heart_shape(v: Vector3) -> Vector3:
+	return Vector3(v.x, v.y * 0.95 + absf(v.x) * 0.75 - 0.25, v.z)
+
+
+## Pictures for the sides in the Codex.
+static func _sign(id: String) -> MeshPainter:
+	var p := MeshPainter.new()
+	var gold := Color("#ffb81f")
+	var light := Color("#fff0a0")
+	match id:
+		"halo":
+			p.lathe(Vector3.ZERO, _ring(0.17, 0.04), PackedColorArray([gold, light]), Basis(Vector3.RIGHT, 0.45), 32)
+		"horns":
+			for side: float in [-1.0, 1.0]:
+				_curved(p, PackedVector3Array([Vector3(side * 0.07, -0.14, 0), Vector3(side * 0.15, -0.06, 0), Vector3(side * 0.18, 0.05, 0), Vector3(side * 0.13, 0.17, 0)]),
+					PackedFloat32Array([0.065, 0.055, 0.036, 0.004]), Color("#7a1020"), Color("#ff5a4a"))
+		"crown":
+			p.lathe(Vector3(0, -0.06, 0), _ring(0.17, 0.035), PackedColorArray([gold, light]), Basis.IDENTITY, 32)
+			for i in 6:
+				var a := TAU * (i + 0.5) / 6.0
+				var out := Vector3(sin(a), 0, cos(a))
+				_curved(p, PackedVector3Array([out * 0.17 + Vector3(0, -0.06, 0), out * 0.18 + Vector3(0, 0.03, 0), out * 0.19 + Vector3(0, 0.12, 0)]), PackedFloat32Array([0.07, 0.042, 0.008]), gold, light)
+				p.ball(out * 0.19 + Vector3(0, 0.13, 0), Vector3.ONE * 0.026, Color("#e0304a"), Color("#ff8f9c"), Basis.IDENTITY, 10)
+	return p
+
+
+static func _ring(radius: float, thick: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 13:
+		var a := TAU * i / 12.0
+		points.append(Vector2(radius + cos(a) * thick, sin(a) * thick))
+	return points
+
+
+const GLOVE := Color("#dfe6ff")
+const GLOVE_LIGHT := Color.WHITE
+
+
+## The magic glove, open, with the fingers up. It looks along the z axis.
+static func glove() -> MeshPainter:
+	var p := MeshPainter.new()
+	p.ball(Vector3.ZERO, Vector3(0.34, 0.36, 0.2), GLOVE, GLOVE_LIGHT, Basis.IDENTITY, 20)
+	for i in 4:
+		var x := (i - 1.5) * 0.17
+		var high := 0.58 if i in [1, 2] else 0.48
+		_curved(p, PackedVector3Array([Vector3(x * 0.8, 0.12, 0), Vector3(x, 0.3, 0.02), Vector3(x * 1.18, high + 0.03, 0.045)]), PackedFloat32Array([0.09, 0.095, 0.085]), GLOVE, GLOVE_LIGHT, true)
+	_curved(p, PackedVector3Array([Vector3(0.2, -0.1, 0), Vector3(0.38, 0.0, 0.03), Vector3(0.51, 0.15, 0.05)]), PackedFloat32Array([0.09, 0.095, 0.08]), GLOVE, GLOVE_LIGHT, true)
+	_cuff(p, Basis.IDENTITY)
+	return p
+
+
+## White glove that points to the right.
+static func _pointing_hand() -> MeshPainter:
+	var p := MeshPainter.new()
+	var turn := Basis(Vector3.BACK, -PI / 2)
+	p.ball(Vector3.ZERO, Vector3(0.30, 0.29, 0.2), GLOVE, GLOVE_LIGHT, Basis.IDENTITY, 20)
+	_curved(p, PackedVector3Array([Vector3(0.05, 0.14, 0.05), Vector3(0.35, 0.15, 0.05), Vector3(0.66, 0.15, 0.04)]), PackedFloat32Array([0.11, 0.108, 0.1]), GLOVE, GLOVE_LIGHT, true)
+	for i in 3:  # closed fingers
+		p.ball(Vector3(0.19 - 0.02 * i, 0.02 - 0.125 * i, 0.15), Vector3(0.13, 0.072, 0.1), GLOVE, GLOVE_LIGHT, Basis.IDENTITY, 14)
+	_curved(p, PackedVector3Array([Vector3(-0.1, 0.15, 0.08), Vector3(0.0, 0.31, 0.1), Vector3(0.12, 0.40, 0.1)]), PackedFloat32Array([0.1, 0.1, 0.09]), GLOVE, GLOVE_LIGHT, true)
+	_cuff(p, turn)
+	return p
+
+
+static func _cuff(p: MeshPainter, turn: Basis) -> void:
+	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.5), Vector2(0.3, -0.5), Vector2(0.33, -0.44), Vector2(0.27, -0.27), Vector2(0, -0.27)]), PackedColorArray([Color("#ffb81f"), Color("#ffb81f"), Color("#ffe27a")]), turn, 24)
+
+
+## A smooth tube through a few points. "round_end" closes it like a fingertip.
+static func _curved(p: MeshPainter, points: PackedVector3Array, radii: PackedFloat32Array, low: Color, high: Color, round_end := false) -> void:
+	var path := PackedVector3Array()
+	var sizes := PackedFloat32Array()
+	var last := points.size() - 1
+	for i in last * 6 + 1:
+		var part := mini(i / 6, last - 1)
+		var t := i / 6.0 - part
+		path.append(points[part].cubic_interpolate(points[part + 1], points[maxi(part - 1, 0)], points[mini(part + 2, last)], t))
+		sizes.append(lerpf(radii[part], radii[part + 1], t))
+	if round_end:
+		var way := (points[last] - points[last - 1]).normalized()
+		for i in range(1, 7):
+			var a := PI / 2.0 * i / 6.0
+			path.append(points[last] + way * sin(a) * radii[last])
+			sizes.append(maxf(cos(a) * radii[last], 0.002))
+	p.tube(path, sizes, low, high, 14)
 
 
 static func _single(painter: MeshPainter) -> Node3D:

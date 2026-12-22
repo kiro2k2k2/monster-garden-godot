@@ -185,7 +185,7 @@
   },
   "dna_rabbit": {
     "en": "Rabbit DNA",
-    "de": "Hase-DNA"
+    "de": "Hasen-DNA"
   },
   "dna_gorilla": {
     "en": "Gorilla DNA",
@@ -419,10 +419,6 @@
     "en": "Free camera",
     "de": "Freie Kamera"
   },
-  "sound": {
-    "en": "Sound",
-    "de": "Ton"
-  },
   "volume_music": {
     "en": "Music",
     "de": "Musik"
@@ -610,5 +606,285 @@
   "move_backflip": {
     "en": "Backflip",
     "de": "Rückwärtssalto"
+  },
+  "world_map": {
+    "en": "World Map",
+    "de": "Weltkarte"
+  },
+  "world_map_soon": {
+    "en": "The world map is not ready yet. It opens together with the first races.\n\nHere you will pick your path, choose a race and win DNA.",
+    "de": "Die Weltkarte ist noch nicht fertig. Sie öffnet zusammen mit den ersten Rennen.\n\nHier wirst du deinen Weg wählen, dir ein Rennen aussuchen und DNA gewinnen."
+  },
+  "options": {
+    "en": "Options",
+    "de": "Optionen"
+  },
+  "language": {
+    "en": "Language",
+    "de": "Sprache"
+  },
+  "cheats_on": {
+    "en": "Testing cheats: on",
+    "de": "Test-Cheats: an"
+  },
+  "cheats_off": {
+    "en": "Testing cheats: off",
+    "de": "Test-Cheats: aus"
+  },
+  "delete_all": {
+    "en": "Delete all data and start over",
+    "de": "Alle Daten löschen und neu anfangen"
+  },
+  "delete_title": {
+    "en": "Delete all data?",
+    "de": "Alle Daten löschen?"
+  },
+  "delete_ask": {
+    "en": "This deletes every monster, egg, DNA and coin. It cannot be undone.\n\nOnly your options stay.",
+    "de": "Das löscht alle Monster, Eier, DNA und dein Gold. Es kann nicht rückgängig gemacht werden.\n\nNur deine Optionen bleiben."
+  },
+  "delete_yes": {
+    "en": "Delete everything",
+    "de": "Alles löschen"
+  },
+  "fresh_start": {
+    "en": "Fresh start! Welcome back.",
+    "de": "Neuanfang! Willkommen zurück."
+  },
+  "naughty": {
+    "en": "Naughty!",
+    "de": "Unartig!"
+  },
+  "punish_ask": {
+    "en": "Do you really want to punish {name}? A magic glove will slap it and knock it on its butt.\n\nIt loses {love} love, but you get {coins} coins.",
+    "de": "Willst du {name} wirklich bestrafen? Ein magischer Handschuh gibt ihm einen Klaps und haut es auf den Po.\n\nEs verliert {love} Liebe, aber du bekommst {coins} Gold."
+  },
+  "punish_yes": {
+    "en": "Yes, punish",
+    "de": "Ja, bestrafen"
+  },
+  "punish_no": {
+    "en": "No, I am sorry",
+    "de": "Nein, tut mir leid"
+  },
+  "shakes_off": {
+    "en": "{name} shakes it off. Love {love}",
+    "de": "{name} schüttelt es ab. Liebe {love}"
+  },
+  "less_love": {
+    "en": "-{love} love",
+    "de": "-{love} Liebe"
+  },
+  "more_coins": {
+    "en": "+{count} coins",
+    "de": "+{count} Gold"
+  },
+  "soul_auto": {
+    "en": "Auto-dress",
+    "de": "Automatisch anziehen"
+  },
+  "tutorial_again": {
+    "en": "Show tutorial again",
+    "de": "Tutorial erneut zeigen"
+  },
+  "tutorial_skip": {
+    "en": "Skip",
+    "de": "Überspringen"
+  },
+  "tutorial_next": {
+    "en": "Continue",
+    "de": "Weiter"
+  },
+  "tutorial_go": {
+    "en": "Let's go!",
+    "de": "Los geht's!"
+  },
+  "tutorial_eggs_title": {
+    "en": "Your eggs",
+    "de": "Deine Eier"
+  },
+  "tutorial_eggs": {
+    "en": "These are your eggs. Press Hatch to hatch a brand new monster!",
+    "de": "Das sind deine Monster-Eier. Drück auf Schlüpfen, um ein brandneues Monster schlüpfen zu lassen!"
+  },
+  "tutorial_list_title": {
+    "en": "Your monsters",
+    "de": "Deine Monster"
+  },
+  "tutorial_list": {
+    "en": "Here are all your monsters. Click one to make it the active monster in your garden.",
+    "de": "Hier sind alle deine Monster. Klick eins an, damit es dein aktives Monster im Garten wird."
+  },
+  "tutorial_align_title": {
+    "en": "Alignment",
+    "de": "Ausrichtung"
+  },
+  "tutorial_align": {
+    "en": "This shows if your monster leans to the holy side or the dark side. Light eggs make it brighter, dark eggs make it darker, and basic eggs keep it calm and neutral.",
+    "de": "Hier siehst du, ob dein Monster eher zur heiligen oder zur dunklen Seite neigt. Helle Eier machen es heller, dunkle Eier dunkler, und simple Eier halten es ruhig und neutral."
+  },
+  "tutorial_stats_title": {
+    "en": "Stats",
+    "de": "Statuswerte"
+  },
+  "tutorial_stats": {
+    "en": "These are the stats that matter in races. Feed your monster animal DNA to raise them.",
+    "de": "Das sind die wichtigen Werte für die Rennen. Füttere dein Monster mit Tier-DNA, um sie zu steigern."
+  },
+  "tutorial_fruit_title": {
+    "en": "Fruit",
+    "de": "Früchte"
+  },
+  "tutorial_fruit": {
+    "en": "Fruit you buy in the Shop lands here. It raises your monster's love, and more love means it can dash more often in races. And if it is being naughty, you can punish it with the Naughty! button on the right.",
+    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! rechts bestrafen."
+  },
+  "tutorial_feed_title": {
+    "en": "Feed an egg",
+    "de": "Fütter ein Ei"
+  },
+  "tutorial_feed": {
+    "en": "Feed your monster eggs here to move it toward holy, dark or neutral. Every side has its own looks and bonuses, so explore them all!",
+    "de": "Hier fütterst du deinem Monster Eier, damit es heilig, dunkel oder neutral wird. Jede Seite hat eigene Looks und Boni, probier sie alle aus!"
+  },
+  "tutorial_dna_title": {
+    "en": "Evolve with DNA",
+    "de": "Entwickle mit DNA"
+  },
+  "tutorial_dna": {
+    "en": "This is your animal DNA. You got one Rabbit DNA to start. Press the button on its card to feed it and watch a stat go up!",
+    "de": "Das ist deine Tier-DNA. Zum Start hast du eine Hasen-DNA bekommen. Drück auf den Knopf auf der Karte, um sie zu füttern, und schau zu, wie ein Statuswert steigt!"
+  },
+  "tutorial_souls_title": {
+    "en": "Soul Link",
+    "de": "Seelenverbindung"
+  },
+  "tutorial_souls": {
+    "en": "Here you dress your monster with animal parts. Every 10 points in a stat unlock a new part. Try it out later!",
+    "de": "Hier ziehst du deinem Monster Tierteile an. Je 10 Punkte in einem Wert schalten ein neues Teil frei. Probier es später aus!"
+  },
+  "tutorial_map_title": {
+    "en": "World Map",
+    "de": "Weltkarte"
+  },
+  "tutorial_map": {
+    "en": "Here you will start your races. Pick your path, choose a race and win DNA. The map opens soon, together with the first races. Enjoy the game!",
+    "de": "Hier wirst du deine Rennen starten. Wähle deinen Weg, such dir ein Rennen aus und gewinne DNA. Die Karte öffnet bald, zusammen mit den ersten Rennen. Viel Spaß beim Spielen!"
+  },
+  "codex": {
+    "en": "Codex",
+    "de": "Kodex"
+  },
+  "codex_fruit": {
+    "en": "Fruit",
+    "de": "Früchte"
+  },
+  "codex_love": {
+    "en": "Love and hate",
+    "de": "Liebe und Hass"
+  },
+  "codex_eggs": {
+    "en": "Eggs",
+    "de": "Eier"
+  },
+  "codex_align": {
+    "en": "Alignment",
+    "de": "Ausrichtung"
+  },
+  "codex_dna": {
+    "en": "Animal DNA",
+    "de": "Tier-DNA"
+  },
+  "codex_souls": {
+    "en": "Soul Link",
+    "de": "Seelenverbindung"
+  },
+  "codex_fruit_note": {
+    "en": "Buy fruit in the Shop and feed it to your monster to raise its love.",
+    "de": "Kauf Früchte im Shop und füttere sie deinem Monster, damit seine Liebe steigt."
+  },
+  "codex_brush": {
+    "en": "Color brush",
+    "de": "Farbpinsel"
+  },
+  "codex_brush_text": {
+    "en": "Changes the color for good. {price} coins",
+    "de": "Ändert die Farbe dauerhaft. {price} Gold"
+  },
+  "codex_love_note": {
+    "en": "Love goes from -100 to 100. Below 0 it is hate.",
+    "de": "Liebe geht von -100 bis 100. Unter 0 ist es Hass."
+  },
+  "codex_love_text": {
+    "en": "A small see-through heart floats above the head from {small} love, and a bigger one from {big}. Little hearts float around your monster from {float}. Every 10 love make the dash cooldown {percent}% shorter: from {base} seconds down to {best} at 100.",
+    "de": "Ab {small} Liebe schwebt ein kleines durchsichtiges Herz über dem Kopf, ab {big} ein größeres. Ab {float} schweben kleine Herzen um dein Monster. Je 10 Liebe verkürzen die Dash-Abklingzeit um {percent} %: von {base} Sekunden bis auf {best} bei 100."
+  },
+  "codex_hate_text": {
+    "en": "A purple broken heart floats above the head from -{small}, and a bigger one from -{big}. A purple aura surrounds your monster from -{aura}. Every 10 hate make the dash cooldown {percent}% longer: up to {worst} seconds at -100.",
+    "de": "Ab -{small} schwebt ein lila zerbrochenes Herz über dem Kopf, ab -{big} ein größeres. Ab -{aura} umgibt eine lila Aura dein Monster. Je 10 Hass verlängern die Dash-Abklingzeit um {percent} %: bis auf {worst} Sekunden bei -100."
+  },
+  "codex_naughty_text": {
+    "en": "The magic glove slaps your monster. It loses {slap} love and you get {coins} coins.",
+    "de": "Der magische Handschuh gibt deinem Monster einen Klaps. Es verliert {slap} Liebe und du bekommst {coins} Gold."
+  },
+  "codex_eggs_note": {
+    "en": "Hatch an egg to get a new monster, or feed it to change the alignment of a monster you have. The Shop doesn't always have eggs.",
+    "de": "Lass ein Ei schlüpfen und du bekommst ein neues Monster. Oder füttere es, um die Ausrichtung eines Monsters zu ändern. Der Shop hat nicht immer Eier."
+  },
+  "codex_egg_basic": {
+    "en": "Hatches a neutral monster. Feeding it moves the alignment toward neutral.",
+    "de": "Ein neutrales Monster schlüpft. Als Futter bewegt es die Ausrichtung Richtung neutral."
+  },
+  "codex_egg_light": {
+    "en": "Hatches a positive monster. Feeding it moves the alignment toward light.",
+    "de": "Ein positives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur hellen Seite."
+  },
+  "codex_egg_dark": {
+    "en": "Hatches a negative monster. Feeding it moves the alignment toward dark.",
+    "de": "Ein negatives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur dunklen Seite."
+  },
+  "codex_align_note": {
+    "en": "Alignment goes from -100 to 100. Each egg moves it a little, and it gets harder near the ends. The bonus shows in green next to your stats and counts in races, but never changes the stat itself.",
+    "de": "Die Ausrichtung geht von -100 bis 100. Jedes Ei bewegt sie ein wenig, und nahe den Enden wird es schwerer. Der Bonus steht grün neben deinen Werten und zählt in Rennen, ändert aber nie den Wert selbst."
+  },
+  "codex_holy": {
+    "en": "Holy side",
+    "de": "Heilige Seite"
+  },
+  "codex_unholy": {
+    "en": "Unholy side",
+    "de": "Dunkle Seite"
+  },
+  "codex_holy_text": {
+    "en": "A halo appears from 60, and a strong golden aura from 80.",
+    "de": "Ab 60 erscheint ein Heiligenschein, ab 80 eine starke goldene Aura."
+  },
+  "codex_unholy_text": {
+    "en": "Horns appear from -60, and a strong red aura from -80.",
+    "de": "Ab -60 erscheinen Hörner, ab -80 eine starke rote Aura."
+  },
+  "codex_beast": {
+    "en": "Beast and King",
+    "de": "Beast und König"
+  },
+  "codex_beast_text": {
+    "en": "Keep a monster between -{calm} and {calm} and feed it basic eggs. After {beast} it becomes a Beast ({beast_boost}% bonus), after {king} a King with a golden headband ({king_boost}% bonus). If it leaves neutral, at -{edge} or {edge}, this is lost for good and has to be earned again.",
+    "de": "Halte ein Monster zwischen -{calm} und {calm} und füttere es mit simplen Eiern. Nach {beast} wird es ein Beast ({beast_boost} % Bonus), nach {king} ein König mit goldenem Stirnreif ({king_boost} % Bonus). Verlässt es neutral, bei -{edge} oder {edge}, ist das verloren und muss neu verdient werden."
+  },
+  "codex_dna_note": {
+    "en": "You will win DNA in races. Light gives +{light}, Medium +{medium} and Heavy +{heavy}.",
+    "de": "DNA gewinnst du später in Rennen. Leicht gibt +{light}, Mittel +{medium} und Schwer +{heavy}."
+  },
+  "codex_dna_text": {
+    "en": "Raises {stat}.",
+    "de": "Erhöht {stat}."
+  },
+  "codex_dna_injector": {
+    "en": "+1 {stat}, up to {max}. More stamina means longer nitro in races.",
+    "de": "+1 {stat}, höchstens {max}. Mehr Ausdauer heißt längeres Nitro in Rennen."
+  },
+  "codex_soul_text": {
+    "en": "{stats}: {step} points per part, up to {parts} parts",
+    "de": "{stats}: {step} Punkte pro Teil, bis zu {parts} Teile"
   }
 }

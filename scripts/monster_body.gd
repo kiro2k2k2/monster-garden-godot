@@ -40,6 +40,7 @@ func show_look(look: MonsterLook) -> void:
 	_ear_turns.clear()
 	for ear in _parts.animal.ears:
 		_ear_turns.append(ear.rotation.z)
+	_top_height = _parts.hips.position.y + _parts.head.position.y + _parts.highest_point() + 0.12
 	_halo_height = _parts.halo.position.y if _parts.halo else 0.0
 
 
@@ -70,10 +71,15 @@ func mouth_position() -> Vector3:
 
 func head_position() -> Vector3:
 	return _parts.head.to_global(Vector3(0, _parts.head_top + 0.1, 0))
+
+
+## Free height over everything on the head, for signs. Doesn't move with the animations.
+func top_height() -> float:
+	return _top_height + _fly
 # --- end of interface ---
 
 
-const LENGTH := {"hop": 0.7, "wave": 1.8, "spin": 0.9, "dance": 2.4, "cheer": 1.6, "laugh": 1.7,
+const LENGTH := {"slapped": 3.4, "hop": 0.7, "wave": 1.8, "spin": 0.9, "dance": 2.4, "cheer": 1.6, "laugh": 1.7,
 	"sleepy": 2.8, "shy": 2.2, "flex": 2.0, "backflip": 1.0, "look": 2.8, "wiggle": 1.0, "tap": 1.8,
 	"yawn": 3.0, "scratch": 2.4, "praise": 4.0, "float": 4.0, "stepdance": 3.2, "fire": 4.6,
 	"evillaugh": 3.0, "laser": 4.4, "cloud": 4.6, "staff": 4.6}
@@ -84,6 +90,7 @@ var _props: MonsterProps
 ## Height over the ground while it floats.
 var _fly := 0.0
 var _landed := false
+var _top_height := 2.0
 var _time := 0.0
 var _step := 0.0
 var _emote := ""
@@ -121,6 +128,8 @@ func _process(delta: float) -> void:
 	var fly := 0.0
 	var arm_size := 1.0
 	var blush := false
+	var sit := 0.0
+	var dizzy := false
 	head_turn.y = sin(_time * 0.6) * 0.1 * (1.0 - walk)
 
 	if _emote != "":
@@ -188,6 +197,18 @@ func _process(delta: float) -> void:
 				squash = -0.04 * sin(s * 9.0) * on
 				head_turn.x -= 0.12 * on
 				_sparkle(delta * 6.0, Vector3(0, 1.3, 0), Vector3(1.8, 0.8, 0.8), [Color("#ffe27a")], Vector3(0, 0.7, 0))
+			"slapped":  # by the magic glove
+				sit = smoothstep(0.0, 0.28, s) * (1.0 - smoothstep(2.6, 3.1, s))
+				turn.x = -0.34 * sit - 0.35 * _pulse(s, 0.0, 0.16, 0.2, 0.35)
+				turn.z = sin(s * 3.0) * 0.07 * sit
+				jump = 0.22 * sin(PI * clampf(s / 0.3, 0.0, 1.0)) + 0.18 * sin(PI * clampf((s - 2.65) / 0.45, 0.0, 1.0))
+				squash = 0.16 * _pulse(s, 0.26, 0.05, 0.32, 0.25)
+				head_turn += Vector3(0.12 + 0.08 * cos(s * 4.0), 0, 0.16 * sin(s * 4.0)) * sit
+				arm_up += Vector2.ONE * (0.75 + 0.12 * sin(s * 6.0)) * sit
+				arm_front += Vector2.ONE * 0.35 * sit
+				leg_lift = Vector2.ONE * 1.45 * sit
+				open = maxf(open, 0.35 * sit + 0.4 * _pulse(s, 0.0, 0.05, 0.5, 0.3))
+				dizzy = s < 2.7
 			"yawn":
 				var gape := _pulse(s, 0.0, 0.5, 2.1, 0.4)
 				var scratch := _pulse(s, 0.6, 0.35, 2.4, 0.35)
@@ -307,7 +328,7 @@ func _process(delta: float) -> void:
 	var whole := Basis.from_euler(turn).scaled_local(Vector3(1.0 + squash * 0.6, 1.0 - squash + breath * 0.012, 1.0 + squash * 0.6))
 	# Flips turn around the middle of the body, not around the feet.
 	var around := MIDDLE if turn.x != 0.0 else Vector3.ZERO
-	transform = Transform3D(whole, around - whole * around + Vector3(0, jump + _fly, 0))
+	transform = Transform3D(whole, around - whole * around + Vector3(0, jump + _fly - 0.17 * sit, 0))
 
 	_parts.hips.position.y = 0.2 + absf(swing) * 0.05
 	_parts.hips.rotation = Vector3(0.06 * walk, swing * 0.06, sway)
@@ -317,6 +338,7 @@ func _process(delta: float) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		_parts.legs[i].rotation.x = swing * side * 0.7 - leg_lift[i]
 		_parts.legs[i].position.y = 0.24 + maxf(0.0, cos(_step) * side) * 0.1 * walk
+		_parts.legs[i].position.z = 0.30 * sit  # in front of the belly
 		_parts.arms[i].rotation = Vector3(arm_front[i], 0, side * minf(arm_up[i], 1.75 + 0.08 * sin(_time * 14.0)))  # not through the head
 		_parts.arms[i].scale = Vector3.ONE * arm_size
 	_parts.blush.visible = blush
@@ -340,6 +362,7 @@ func _process(delta: float) -> void:
 		_blink = randf_range(1.6, 4.2)
 	for eye in _parts.eyes:
 		eye.scale.y = minf(eyes_open, 0.12 if _blink < 0.0 else 1.0)
+		eye.visible = not dizzy
 	_parts.mouth.visible = open > 0.03
 	_parts.mouth.scale = Vector3(0.6 + 0.4 * open, maxf(open, 0.05), 1.0)
 	_parts.smile.visible = not _parts.mouth.visible
@@ -351,6 +374,13 @@ func _show_props(delta: float) -> void:
 	_props.hide_all()
 	var s := _emote_time
 	match _emote:
+		"slapped":
+			if s < 2.7:
+				var head := _parts.hips.transform * _parts.head.transform
+				var places: Array[Vector3] = []
+				for eye in _parts.eyes:
+					places.append(eye.position)
+				_props.show_dizzy(head, places, _parts.head_top + 0.12, s, _pulse(s, 0.2, 0.2, 2.45, 0.25))
 		"praise":
 			_props.show_sunbeam(_pulse(s, 0.9, 0.5, 3.2, 0.5), s)
 		"cloud":

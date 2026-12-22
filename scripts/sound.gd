@@ -1,7 +1,7 @@
 extends Node
 ## Music, short sound effects by name (Sound.play("munch")) and monster sounds.
 
-const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof"]
+const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof", "swish", "slap"]
 const STEPS := 3
 ## The volume slider positions at which the files sound as they are.
 const FULL_MUSIC := 1.45
@@ -22,7 +22,7 @@ func _ready() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	for sound in NAMES:
 		_sounds[sound] = load("res://assets/sounds/%s.wav" % sound)
-	for emote: String in MonsterBody.IDLES + MonsterBody.EMOTES + ["tap"]:
+	for emote: String in MonsterBody.IDLES + MonsterBody.EMOTES + ["tap", "slapped"]:
 		_moves[emote] = load("res://assets/sounds/moves/%s.ogg" % emote)
 	for i in STEPS:
 		_steps.append(load("res://assets/sounds/moves/step%d.ogg" % i))

@@ -23,6 +23,7 @@ var _press_at := Vector2.ZERO
 
 func _ready() -> void:
 	Game.start()
+	hud.rebuild()  # now the language is known
 	rig.island = island
 	rig.follow_changed.connect(func(on: bool) -> void: hud.toast(Rules.text("follow_on" if on else "follow_off")))
 	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
@@ -31,15 +32,18 @@ func _ready() -> void:
 	hud.select_wanted.connect(select)
 	hud.release_wanted.connect(release)
 	hud.animation_wanted.connect(func(emote: String) -> void: selected_monster().perform(emote))
+	hud.punish_wanted.connect(punish)
+	hud.start_over_wanted.connect(start_over)
+	_build_jukebox()  # first, so that no monster appears inside it
 	for data in Game.monsters:
 		_add_node(data)
-	_build_jukebox()
 	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
 	Sound.play_song(Game.settings.song)
 	hud.refresh(busy)
 	Game.changed.connect(_on_changed)
 	if Game.load_message != "":
 		hud.toast(Rules.text(Game.load_message))
+	hud.welcome()
 
 
 func _on_changed() -> void:
@@ -72,6 +76,21 @@ func _unhandled_input(event: InputEvent) -> void:
 						break
 			KEY_SPACE:
 				rig.set_following(not rig.following)
+
+
+## Deletes everything and begins with a new monster.
+func start_over() -> void:
+	if busy:
+		return
+	for monster: Monster in _nodes.values():
+		monster.free()
+	_nodes.clear()
+	rig.follow_target = null
+	Game.start_over()
+	_add_node(Game.selected)
+	rig.reset()
+	hud.refresh(busy)
+	hud.toast(Rules.text("fresh_start"))
 
 
 # --- jukebox ---
@@ -368,6 +387,66 @@ func _throw(monster: Monster, item: String, kind: String) -> void:
 	elif kind == "egg":
 		color = ItemModels.EGG_COLORS[item.trim_prefix("egg_")][2]
 	Effects.burst(self, monster.body.mouth_position(), [color, Color.WHITE, Color("#ffe27a")], 14 if kind != "dna" else 6)
+
+
+# --- the magic glove ---
+
+## Slaps the selected monster, so it falls on its bottom.
+func punish() -> void:
+	if busy:
+		return
+	_set_busy(true)
+	rig.follow_target = null
+	rig.look_at_middle()
+	var monster := selected_monster()
+	monster.calm_down()
+	monster.body.stop()
+	var head := monster.position + Vector3(0, 1.15, 0)
+	# It comes from the right side of the picture.
+	var turn := Basis(Vector3.UP, rig.camera.global_rotation.y)
+	var glove := ItemModels.create("glove") as MeshInstance3D
+	glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glove)
+	var fly := func(t: float) -> void:
+		var at := Vector3(lerpf(3.2, 1.7, smoothstep(0.0, 0.6, t)), lerpf(0.9, 0.5, smoothstep(0.0, 0.6, t)), 0.35)
+		var size := lerpf(0.2, 1.1, smoothstep(0.0, 0.6, t))
+		var lean := lerpf(-0.9, -0.5, smoothstep(0.0, 0.6, t))
+		if t > 0.75:
+			var away := smoothstep(0.75, 1.3, t)
+			at = Vector3(0.55 + 2.4 * away, 0.05 + 0.7 * away, 0.35)
+			size = 1.1 * (1.0 - away)
+			lean = 0.45 - 0.5 * away
+		elif t > 0.6:
+			var hit := (t - 0.6) / 0.15
+			at = Vector3(1.7 - 1.15 * hit, 0.5 - 0.45 * hit, 0.35)
+			lean = -0.5 + 0.95 * hit
+		glove.transform = Transform3D(turn * Basis(Vector3.BACK, lean) * Basis(Vector3.UP, -0.75), head + turn * at).scaled_local(Vector3.ONE * maxf(size, 0.01))
+	fly.call(0.0)
+	var tween := create_tween()
+	tween.tween_method(fly, 0.0, 1.3, 1.3)
+	tween.tween_callback(glove.queue_free)
+	Sound.play("poof")
+	for i in 5:
+		Effects.spark(self, glove.position, Color("#ffe27a") if i % 2 else Color.WHITE)
+		await get_tree().create_timer(0.1).timeout
+	Sound.play("swish")
+	await get_tree().create_timer(0.24).timeout
+
+	var message := Game.punish(monster.data)
+	monster.fall_down()
+	Sound.play("slap")
+	hud.flash()
+	Effects.burst(self, head + turn * Vector3(0.5, 0, 0.4), [Color.WHITE, Color("#ffe27a"), Color("#ff8fb1")], 24, 1.6)
+	hud.float_text(Rules.text("less_love", {"love": -int(Rules.data.punish.love)}), rig.camera.unproject_position(head + Vector3(0, 1.0, 0)), Color("#d9b8ff"))
+	hud.float_text(Rules.text("more_coins", {"count": int(Rules.data.punish.coins)}), hud.spot("coins").get_center() + Vector2(0, 40), Color("#ffd93a"))
+	for i in 7:
+		Effects.heart(self, head + Vector3(randf_range(-0.7, 0.7), randf_range(0.2, 0.7), randf_range(0.0, 0.4)), 0.9, true)
+		await get_tree().create_timer(0.38).timeout
+	await get_tree().create_timer(0.7).timeout
+	Sound.play("chime")
+	hud.toast(message)
+	rig.follow_target = monster
+	_set_busy(false)
 
 
 # --- helpers ---
