@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. The game saves by itself.
+Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (rabbit, gorilla, dolphin, eagle so far). The game saves by itself.
 
 ## Open it
 
@@ -36,14 +36,14 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 
 | Folder | Content |
 |---|---|
-| `data/` | Rules, fruits, brushes and texts (English and German). Change balance numbers here. |
+| `data/` | Rules, fruits, brushes, animals and texts (English and German). Change balance numbers here. |
 | `scenes/` | `main.tscn` is the garden, `monster.tscn` one monster, `hud.tscn` the menus |
 | `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. |
 | `shaders/` | Cartoon shading, outlines, ground, water and sky |
 | `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
 | `tools/` | Sound maker, item pictures and the one-file browser build |
 
-The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. Real `.glb` models replace the monster in Phase 5.
+The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts: a new animal needs an entry in `data/animals.json`, colours, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
 
 ## Test and build
 

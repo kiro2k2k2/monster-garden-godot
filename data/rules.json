@@ -41,5 +41,5 @@
     "brush_price": 100
   },
   "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5 },
-  "test_gifts": { "coins": 50, "eggs": 1, "dna": 3 }
+  "test_gifts": { "coins": 50, "eggs": 1, "dna": 3, "max_stat": 50 }
 }

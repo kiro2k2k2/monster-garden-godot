@@ -1,0 +1,6 @@
+[
+	{ "id": "rabbit", "name": { "en": "Rabbit", "de": "Hase" }, "needs": ["run"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "gorilla", "name": { "en": "Gorilla", "de": "Gorilla" }, "needs": ["climb"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "dolphin", "name": { "en": "Dolphin", "de": "Delfin" }, "needs": ["swim"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "eagle", "name": { "en": "Eagle", "de": "Adler" }, "needs": ["fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] }
+]

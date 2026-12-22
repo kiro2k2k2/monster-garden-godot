@@ -44,9 +44,11 @@ var pattern := "none"
 var belly := true
 var cheeks := "blush"
 var claws := true
-## These two come from raising the monster, not from the seed.
+## These come from raising the monster, not from the seed.
 var align := 0.0
 var beast_level := 0
+## Worn animal parts: slot -> animal.
+var equip: Dictionary = {}
 
 
 static func from_seed(seed_number: int) -> MonsterLook:

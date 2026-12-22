@@ -28,6 +28,9 @@ func show_look(look: MonsterLook) -> void:
 	_parts = MonsterBuilder.new()
 	_parts.build(self, look)
 	_emote = ""
+	_ear_turns.clear()
+	for ear in _parts.animal.ears:
+		_ear_turns.append(ear.rotation.z)
 	_halo_height = _parts.halo.position.y if _parts.halo else 0.0
 
 
@@ -58,6 +61,7 @@ var _time := 0.0
 var _step := 0.0
 var _emote := ""
 var _halo_height := 0.0
+var _ear_turns: Array[float] = []
 var _emote_time := 0.0
 var _blink := 2.0
 
@@ -172,6 +176,16 @@ func _process(delta: float) -> void:
 	if _parts.halo:
 		_parts.halo.position.y = _halo_height + sin(_time * 2.4) * 0.03
 		_parts.halo.rotation = Vector3(sin(_time * 1.9) * 0.08, 0, sin(_time * 1.6) * 0.1)
+
+	# Animal ears twitch now and then, wings beat slowly and faster in the air.
+	var twitch := pow(maxf(0.0, sin(_time * 0.9)), 24) * sin(_time * 24.0) * 0.12
+	for i in _parts.animal.ears.size():
+		var side := -1.0 if i == 0 else 1.0
+		_parts.animal.ears[i].rotation.z = _ear_turns[i] - sway * 0.6 + side * (0.03 * breath + (twitch if i == 1 else 0.0)) + 0.35 * jump * -side
+	for i in _parts.animal.wings.size():
+		var side := -1.0 if i == 0 else 1.0
+		var beat := 0.12 * sin(_time * 2.6) + clampf(jump * 2.0 + joy, 0.0, 1.0) * 0.45 * sin(_time * 19.0)
+		_parts.animal.wings[i].rotation = Vector3(0, side * (0.35 + beat * 0.5), side * beat)
 
 	_blink -= delta
 	if _blink < -0.13:

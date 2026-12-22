@@ -288,12 +288,45 @@ func give_egg(monster: MonsterData, egg: String) -> String:
 
 func give_dna(monster: MonsterData, animal: String, quality: String) -> String:
 	var stat: String = Rules.data.dna.animals[animal]
+	var old_souls := {}
+	for id: String in Rules.animals_to_wear:
+		old_souls[id] = monster.souls(id)
 	var amount: float = 1.0 if animal == "injector" else Rules.data.dna.quality[quality]
 	monster.stats[stat] = Rules.one_digit(monster.stats[stat] + amount)
 	if stat == "stamina":
 		monster.stats[stat] = minf(monster.stats[stat], Rules.data.stats.stamina_max)
 	_done()
+	for id: String in old_souls:
+		if monster.souls(id) > old_souls[id]:
+			return Rules.text("soul_unlocked", {"name": monster.name, "animal": Rules.item_name(Rules.animals_to_wear[id]), "count": monster.souls(id)})
 	return Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
+
+
+# --- Soul Link ---
+
+## Puts an animal part on, or takes it off if the monster wears it already.
+func wear(monster: MonsterData, slot: String, animal: String) -> bool:
+	if monster.equip.get(slot, "") == animal:
+		monster.equip.erase(slot)
+	elif monster.can_wear(slot, animal):
+		monster.equip[slot] = animal
+	else:
+		return false
+	_done()
+	return true
+
+
+## As many parts of one animal as the monster has souls for.
+func wear_all(monster: MonsterData, animal: String) -> void:
+	for slot in AnimalParts.SLOTS:
+		if monster.can_wear(slot, animal):
+			monster.equip[slot] = animal
+	_done()
+
+
+func take_all_off(monster: MonsterData) -> void:
+	monster.equip.clear()
+	_done()
 
 
 # --- shop ---
@@ -341,6 +374,20 @@ func gift_dna() -> void:
 		for quality in Rules.QUALITIES:
 			if animal != "injector" or quality == "light":
 				dna[animal][quality] += int(Rules.data.test_gifts.dna)
+	_done()
+
+
+func test_max_stats() -> void:
+	for stat in Rules.stats:
+		selected.stats[stat] = float(Rules.data.stats.stamina_max) if stat == "stamina" else float(Rules.data.test_gifts.max_stat)
+	_done()
+
+
+## Parts that need higher stats come off.
+func test_reset_stats() -> void:
+	for stat in Rules.stats:
+		selected.stats[stat] = float(Rules.data.stats.start)
+	selected.check_parts()
 	_done()
 
 

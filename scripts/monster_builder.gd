@@ -32,6 +32,8 @@ var mouth_point := Vector3.ZERO
 var head_top := 0.46
 ## Floats over holy monsters.
 var halo: Node3D
+## Worn Soul Link parts.
+var animal: AnimalParts
 
 var _skin: Color
 var _skin_light: Color
@@ -41,12 +43,14 @@ var _accent_light: Color
 var _cream: Color
 var _cream_light: Color
 var _head_size: Vector3
+var _has_muzzle := true
 var _muzzle_at := Vector3(0, -0.14, 0.30)
 var _muzzle_size := Vector3(0.36, 0.23, 0.27)
 
 
 func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	look = monster_look
+	animal = AnimalParts.new(look.equip)
 	var skin := look.skin_hsl()
 	_skin = MonsterLook.from_hsl(skin.x, skin.y, skin.z)
 	_skin_light = MonsterLook.from_hsl(skin.x + 0.015, skin.y, minf(skin.z + 0.13, 0.9))
@@ -59,6 +63,10 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	_cream_light = _cream.lightened(0.5)
 	_head_size = Vector3(0.60, 0.46, 0.50) * look.head
 	head_top = _head_size.y
+	_has_muzzle = look.muzzle
+	if animal.animal("face") != "":
+		_has_muzzle = true
+		_muzzle_size = animal.muzzle_size()
 	_muzzle_size.x *= look.head.x
 	_muzzle_at.z = _head_size.z - 0.20
 
@@ -71,6 +79,7 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	_build_mouth()
 	_build_top()
 	_build_alignment()
+	animal.build_ears(head, _head_size, look.top == "horns" or look.align <= -60.0)
 
 
 # --- body ---
@@ -79,10 +88,13 @@ func _build_body() -> void:
 	var size := Vector3(0.50 * look.body.x, 0.46 * look.body.y, 0.44 * look.body.x)
 	var middle := Vector3(0, 0.36 * look.body.y, 0)
 	var body := MeshPainter.new()
-	body.ball(middle, size, _skin, _skin_light, Basis.IDENTITY, 24)
-	if look.belly:
-		body.ball(middle + Vector3(0, -0.03, size.z * 0.3), size * Vector3(0.74, 0.78, 0.81), _cream, _cream_light, Basis.IDENTITY, 28)
-	if look.back != "none":
+	var has_chest := animal.animal("chest") != ""
+	body.ball(middle, size, animal.color("chest", 0, _skin), animal.color("chest", 1, _skin_light), Basis.IDENTITY, 24)
+	if look.belly or has_chest:
+		body.ball(middle + Vector3(0, -0.03, size.z * 0.3), size * Vector3(0.74, 0.78, 0.81), animal.color("chest", 2, _cream), animal.color("chest", 3, _cream_light), Basis.IDENTITY, 28)
+	animal.build_chest(hips, middle, size)
+	animal.build_wings(hips, middle, size)
+	if look.back != "none" and not has_chest and animal.animal("wings") == "":
 		for i in 3:
 			var down := 0.75 - 0.55 * i
 			var way := Vector3(0, sin(down), -cos(down))
@@ -93,29 +105,40 @@ func _build_body() -> void:
 				body.ball(at, Vector3(0.12, 0.12, 0.09), _accent, _accent_light, Basis.IDENTITY, 12)
 	body.add_to(hips)
 	var marks := MeshPainter.new()
-	_paint_pattern(marks, middle, size, false)
+	if not has_chest:
+		_paint_pattern(marks, middle, size, false)
 	_add_marks(marks, hips)
 
 
 func _build_limbs(parent: Node3D) -> void:
 	for side: float in [-1.0, 1.0]:
 		var leg := _pivot(parent, Vector3(side * 0.25 * look.body.x, 0.24, 0))
-		var foot := MeshPainter.new()
-		foot.ball(Vector3(0, -0.02, 0), Vector3(0.19, 0.2, 0.2), _skin, _skin_light, Basis.IDENTITY, 14)
-		foot.ball(Vector3(side * 0.02, -0.13, 0.09), Vector3(0.21, 0.12, 0.27), _skin, _skin_light, Basis.IDENTITY, 16)
-		if look.claws:
-			for toe: float in [-1.0, 0.0, 1.0]:
-				foot.ball(Vector3(side * 0.02 + toe * 0.115, -0.15, 0.32 - absf(toe) * 0.045), Vector3(0.055, 0.055, 0.075), _cream, _cream_light, Basis.IDENTITY, 8)
-		foot.add_to(leg)
+		if not animal.build_foot(leg, side):
+			_build_foot(leg, side)
 		legs.append(leg)
 
 		var arm := _pivot(hips, Vector3(side * 0.43 * look.body.x, 0.52 * look.body.y + 0.03, 0.04))
-		var hand := MeshPainter.new()
-		hand.tube(PackedVector3Array([Vector3(-side * 0.08, 0.02, 0), Vector3(side * 0.07, -0.1, 0.03), Vector3(side * 0.12, -0.24, 0.08)]),
-			PackedFloat32Array([0.13, 0.12, 0.11]), _skin_light, _skin, 12)
-		hand.ball(Vector3(side * 0.125, -0.29, 0.1), Vector3(0.145, 0.135, 0.145), _skin, _skin_light, Basis.IDENTITY, 14)
-		hand.add_to(arm)
+		if not animal.build_arm(arm, side):
+			_build_arm(arm, side)
 		arms.append(arm)
+
+
+func _build_foot(leg: Node3D, side: float) -> void:
+	var foot := MeshPainter.new()
+	foot.ball(Vector3(0, -0.02, 0), Vector3(0.19, 0.2, 0.2), _skin, _skin_light, Basis.IDENTITY, 14)
+	foot.ball(Vector3(side * 0.02, -0.13, 0.09), Vector3(0.21, 0.12, 0.27), _skin, _skin_light, Basis.IDENTITY, 16)
+	if look.claws:
+		for toe: float in [-1.0, 0.0, 1.0]:
+			foot.ball(Vector3(side * 0.02 + toe * 0.115, -0.15, 0.32 - absf(toe) * 0.045), Vector3(0.055, 0.055, 0.075), _cream, _cream_light, Basis.IDENTITY, 8)
+	foot.add_to(leg)
+
+
+func _build_arm(arm: Node3D, side: float) -> void:
+	var hand := MeshPainter.new()
+	hand.tube(PackedVector3Array([Vector3(-side * 0.08, 0.02, 0), Vector3(side * 0.07, -0.1, 0.03), Vector3(side * 0.12, -0.24, 0.08)]),
+		PackedFloat32Array([0.13, 0.12, 0.11]), _skin_light, _skin, 12)
+	hand.ball(Vector3(side * 0.125, -0.29, 0.1), Vector3(0.145, 0.135, 0.145), _skin, _skin_light, Basis.IDENTITY, 14)
+	hand.add_to(arm)
 
 
 ## Spots lie flat on the skin.
@@ -137,8 +160,8 @@ func _paint_pattern(painter: MeshPainter, middle: Vector3, size: Vector3, on_hea
 func _build_head() -> void:
 	var painter := MeshPainter.new()
 	painter.ball(Vector3.ZERO, _head_size, _skin, _skin_light, Basis.IDENTITY, 28)
-	if look.muzzle:
-		painter.ball(_muzzle_at, _muzzle_size, _cream, _cream_light, Basis.IDENTITY, 24)
+	if _has_muzzle:
+		painter.ball(_muzzle_at, _muzzle_size, animal.color("face", 2, _cream), animal.color("face", 3, _cream_light), Basis.IDENTITY, 24)
 	if look.back == "spikes" and look.beast_level == 0 and look.top not in ["mohawk", "mushrooms"]:
 		painter.ball(Vector3(0, _head_size.y * 0.72, -_head_size.z * 0.62), Vector3(0.08, 0.16, 0.12), _accent, _accent_light, Basis(Vector3.RIGHT, -0.7), 12)
 	var marks := MeshPainter.new()
@@ -154,7 +177,7 @@ func _build_head() -> void:
 	_add_marks(marks, head)
 
 	var nose_y := -0.02
-	match look.nose:
+	match look.nose if animal.animal("face") == "" else "none":
 		"dot":
 			_on_face(painter, Vector2(0, nose_y), Vector3(0.042, 0.036, 0.04), DARK.lightened(0.15))
 		"button":
@@ -169,6 +192,10 @@ func _build_head() -> void:
 			for side: float in [-1.0, 1.0]:
 				painter.ball(at + Vector3(side * 0.052, 0.005, 0.07), Vector3(0.022, 0.034, 0.014), DARK, CLEAR, Basis.IDENTITY, 8)
 	painter.add_to(head)
+	var brow := look.eye_height + _eye_radius(look.eye_size).y + 0.05
+	if look.beast_level > 0:
+		brow = minf(brow, _hairline() - 0.05)
+	animal.build_face(head, _front, _head_size, brow, look.align > -60.0 and look.align < 50.0)
 
 
 func _build_eyes() -> void:
@@ -178,6 +205,10 @@ func _build_eyes() -> void:
 	for side in places:
 		var size := look.eye_size * (1.55 if look.one_eye else 1.0)
 		var at := Vector2(side * look.eye_gap * look.head.x, look.eye_height + (0.05 if look.one_eye else 0.0))
+		if look.one_eye and animal.animal("face") != "":
+			# Room for the animal's nose.
+			size *= 0.82
+			at.y += 0.07
 		if look.beast_level > 0:
 			# Stay below the monkey hair.
 			size *= minf(1.0, 0.2 / _eye_radius(size).y)
@@ -188,6 +219,8 @@ func _build_eyes() -> void:
 		eye.rotation = _face_turn(at.x, at.y)
 		_build_eye(eye, size, side)
 		eyes.append(eye)
+		if animal.animal("face") == "gorilla":
+			continue  # it has one heavy brow
 		if look.brows != "none" or look.align >= 30.0 or look.align <= -15.0:
 			_build_brow(at, size, side)
 
@@ -587,7 +620,7 @@ func _add_marks(marks: MeshPainter, parent: Node3D) -> void:
 ## Point on the front of the face at a given height and distance from the middle.
 func _front(x: float, y: float) -> Vector3:
 	var z := _head_size.z * sqrt(maxf(0.0, 1.0 - pow(x / _head_size.x, 2) - pow(y / _head_size.y, 2)))
-	if look.muzzle:
+	if _has_muzzle:
 		var left := 1.0 - pow(x / _muzzle_size.x, 2) - pow((y - _muzzle_at.y) / _muzzle_size.y, 2)
 		if left > 0.0:
 			z = maxf(z, _muzzle_at.z + _muzzle_size.z * sqrt(left))

@@ -29,6 +29,7 @@ func _run() -> void:
 	_check_shop()
 	await _check_feeding()
 	await _check_alignment()
+	_check_animals()
 	await _check_hatching()
 	await _check_choosing()
 	await _check_menus()
@@ -155,6 +156,30 @@ func _check_alignment() -> void:
 	_check("many dark eggs make it devilish (%s)" % data.align, data.align < -60.0 and data.align >= -100.0)
 
 
+func _check_animals() -> void:
+	var data: Object = _game.selected
+	_game.test_reset_stats()
+	_check("stats can be reset", data.stats.run == 1.0 and data.stats.stamina == 1.0)
+	_check("without points no animal part can be worn", not _game.wear(data, "ears", "rabbit") and data.equip.is_empty())
+	data.stats.run = 9.0
+	_check("10 points unlock the first part", "1/5" in _game.give_dna(data, "rabbit", "light") and data.souls("rabbit") == 1)
+	_check("one part can be worn, a second one not", _game.wear(data, "ears", "rabbit") and not _game.wear(data, "feet", "rabbit"))
+	_check("wearing it again takes it off", _game.wear(data, "ears", "rabbit") and data.equip.is_empty())
+	_check("a rabbit has no wings", not _game.wear(data, "wings", "rabbit"))
+	_game.test_max_stats()
+	_check("the test button gives 50 points", data.stats.fly == 50.0 and data.stats.stamina == 7.0)
+	var built := true
+	for animal: String in _rules.animals_to_wear:
+		_game.wear_all(data, animal)
+		built = built and data.worn(animal) == 5
+	_check("5 parts of every animal can be worn", built)
+	_check("the model shows it", _garden.selected_monster().body._parts.animal.ears.size() == 2)
+	_check("eagle wings go on instead of another part", _game.wear(data, "arms", "gorilla") and _game.wear(data, "wings", "eagle") and _garden.selected_monster().body._parts.animal.wings.size() == 2)
+	_check("the parts are saved", load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save()))).equip == data.equip)
+	_game.test_reset_stats()
+	_check("resetting the stats takes the parts off", data.equip.is_empty())
+
+
 func _check_hatching() -> void:
 	var before: Object = _game.selected
 	_game.eggs = {"basic": 0, "light": 1, "dark": 1}
@@ -204,6 +229,8 @@ func _check_menus() -> void:
 		hud._open_shop()
 		await process_frame
 		hud._open_test()
+		hud._open_souls()
+		_game.changed.emit()
 		hud._open_help()
 		hud._ask_rename()
 		_check("windows stop the camera keys (%s)" % language, hud.is_window_open() and not _garden.rig.keys_enabled)

@@ -16,6 +16,8 @@ var _tab := "eggs"
 var _toast_tween: Tween
 var _window: Control
 var _shop_open := false
+var _souls_open := false
+var _souls: VBoxContainer
 var _warned := false
 var _listed: MonsterData
 
@@ -69,6 +71,8 @@ func refresh(busy: bool) -> void:
 	_fill_items()
 	if _shop_open:
 		_fill_shop()
+	if _souls_open:
+		_fill_souls()
 	if not Game.save_works and not _warned:
 		_warned = true
 		toast(Rules.text("save_failed"))
@@ -116,6 +120,7 @@ func _build_top() -> void:
 	_coins_label = _label("", "")
 	row.add_child(_coins_label)
 	bar.add_child(_button("shop", _open_shop))
+	bar.add_child(_button("soul_link", _open_souls))
 	bar.add_child(_button("help", _open_help))
 	bar.add_child(_button("test", _open_test, "Plain"))
 
@@ -466,7 +471,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
@@ -529,11 +534,82 @@ func _shop_card(grid: Control, id: String, icon: String, title: String, note: St
 	button.disabled = not Game.can_buy(id)
 
 
+## Stands at the side, so the monster stays visible while it changes.
+func _open_souls() -> void:
+	_souls = VBoxContainer.new()
+	_souls.add_theme_constant_override("separation", 6)
+	_open_window(Rules.text("soul_link"), _souls, [["soul_clear", func() -> void:
+		Game.take_all_off(Game.selected)
+		_open_souls()], ["close", Callable()]], true)
+	_souls_open = true
+	_fill_souls()
+
+
+## One row per animal, one column per body part.
+func _fill_souls() -> void:
+	_clear(_souls)
+	var monster := Game.selected
+	var note := _paragraph(Rules.text("soul_note"))
+	note.theme_type_variation = "SmallLabel"
+	_souls.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = AnimalParts.SLOTS.size() + 2
+	_souls.add_child(grid)
+	grid.add_child(Control.new())
+	for slot in AnimalParts.SLOTS:
+		var head := _label(Rules.text("slot_" + slot), "SmallLabel")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(head)
+	grid.add_child(Control.new())
+	for id: String in Rules.animals_to_wear:
+		var animal: Dictionary = Rules.animals_to_wear[id]
+		var souls := monster.souls(id)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", -4)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_child(_label(Rules.item_name(animal), ""))
+		words.add_child(_label("%d/%d" % [monster.worn(id), souls] if souls > 0 else _soul_need(id), "SmallLabel"))
+		grid.add_child(words)
+		for slot in AnimalParts.SLOTS:
+			if slot not in animal.parts:
+				grid.add_child(Control.new())
+				continue
+			var cell := _button("", _wear.bind(slot, id), "Plain")
+			cell.toggle_mode = true
+			cell.button_pressed = monster.equip.get(slot, "") == id
+			cell.custom_minimum_size = Vector2(50, 46)
+			var icon := _icon("dna_" + id, 34)
+			icon.modulate.a = 1.0 if cell.button_pressed else (0.45 if souls > 0 else 0.15)
+			cell.add_child(icon)
+			icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+			grid.add_child(cell)
+		var all := _button("soul_all", Game.wear_all.bind(monster, id))
+		all.disabled = souls == 0
+		all.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(all)
+
+
+func _wear(slot: String, id: String) -> void:
+	var monster := Game.selected
+	if not Game.wear(monster, slot, id):
+		var values := {"animal": Rules.item_name(Rules.animals_to_wear[id]), "need": _soul_need(id), "count": monster.souls(id)}
+		toast(Rules.text("soul_in_use" if monster.souls(id) > 0 else "soul_locked", values))
+		_fill_souls()
+
+
+func _soul_need(id: String) -> String:
+	var animal: Dictionary = Rules.animals_to_wear[id]
+	var names := PackedStringArray()
+	for stat: String in animal.needs:
+		names.append("%s %d" % [Rules.text("stat_" + stat), int(animal.step)])
+	return " + ".join(names)
+
+
 ## Each action is [text key, what to do]. The window closes by itself.
-func _open_window(title: String, content: Control, actions: Array) -> void:
+func _open_window(title: String, content: Control, actions: Array, at_side := false) -> void:
 	close_window()
 	var shade := ColorRect.new()
-	shade.color = Color(0.15, 0.1, 0.25, 0.4)
+	shade.color = Color(0.15, 0.1, 0.25, 0.0 if at_side else 0.4)
 	_root.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_window = shade
@@ -542,6 +618,11 @@ func _open_window(title: String, content: Control, actions: Array) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := PanelContainer.new()
 	center.add_child(box)
+	if at_side:
+		# The garden stays usable, for example to turn the camera.
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 10)
 	box.add_child(lines)
@@ -566,6 +647,7 @@ func close_window() -> void:
 		_window.queue_free()
 		_window = null
 		_shop_open = false
+		_souls_open = false
 		window_opened.emit(false)
 
 

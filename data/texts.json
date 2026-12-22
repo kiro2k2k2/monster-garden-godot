@@ -259,8 +259,11 @@
     "en": "{name} became BEAST! Fluffy monkey hair!",
     "de": "{name} wurde BEAST! Flauschiges Affenhaar!"
   },
-  "lost_form": {"en": "{name} left neutral and is no longer {form}. Now it is {align}.", "de": "{name} ist nicht mehr neutral und kein {form} mehr. Jetzt ist es {align}."},
-	"became_king": {
+  "lost_form": {
+    "en": "{name} left neutral and is no longer {form}. Now it is {align}.",
+    "de": "{name} ist nicht mehr neutral und kein {form} mehr. Jetzt ist es {align}."
+  },
+  "became_king": {
     "en": "{name} became KING! Golden circlet!",
     "de": "{name} wurde KÖNIG! Goldener Reif!"
   },
@@ -423,5 +426,65 @@
   "help_text": {
     "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick your monster: it does a trick\nClick another monster: it comes to the middle\nH: hide or show all menus",
     "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf dein Monster: es macht einen Trick\nKlick auf ein anderes Monster: es kommt in die Mitte\nH: alle Menüs aus- oder einblenden"
+  },
+  "soul_link": {
+    "en": "Soul Link",
+    "de": "Seelenverbindung"
+  },
+  "soul_note": {
+    "en": "Mix animal parts as you like. Every 10 points in the stat unlock one more part of that animal, up to 5.",
+    "de": "Mische Tierteile, wie du willst. Je 10 Punkte im Wert schalten ein weiteres Teil des Tiers frei, bis zu 5."
+  },
+  "soul_all": {
+    "en": "All",
+    "de": "Alle"
+  },
+  "soul_clear": {
+    "en": "Take everything off",
+    "de": "Alles ablegen"
+  },
+  "soul_locked": {
+    "en": "{animal} is locked. It needs {need}.",
+    "de": "{animal} ist gesperrt. Es braucht {need}."
+  },
+  "soul_in_use": {
+    "en": "All {animal} parts are in use ({count}/{count}). Raise the stat or take one off.",
+    "de": "Alle Teile von {animal} sind in Benutzung ({count}/{count}). Erhöhe den Wert oder lege eins ab."
+  },
+  "soul_unlocked": {
+    "en": "{name} unlocked {animal} part {count}/5! Open Soul Link to wear it.",
+    "de": "{name} hat {animal}-Teil {count}/5 freigeschaltet! Öffne die Seelenverbindung, um es zu tragen."
+  },
+  "slot_ears": {
+    "en": "Ears",
+    "de": "Ohren"
+  },
+  "slot_face": {
+    "en": "Face",
+    "de": "Gesicht"
+  },
+  "slot_arms": {
+    "en": "Arms",
+    "de": "Arme"
+  },
+  "slot_chest": {
+    "en": "Chest",
+    "de": "Brust"
+  },
+  "slot_feet": {
+    "en": "Feet",
+    "de": "Füße"
+  },
+  "slot_wings": {
+    "en": "Wings",
+    "de": "Flügel"
+  },
+  "test_max": {
+    "en": "All stats to 50",
+    "de": "Alle Werte auf 50"
+  },
+  "test_reset": {
+    "en": "Reset stats to 1",
+    "de": "Werte auf 1 zurücksetzen"
   }
 }

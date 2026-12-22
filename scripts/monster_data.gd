@@ -14,6 +14,8 @@ var calm_eggs := 0
 var beast_level := 0
 ## Colour brush id, or empty for its own colour.
 var brush := ""
+## Worn animal parts: slot -> animal, for example "ears" -> "rabbit".
+var equip: Dictionary = {}
 
 
 static func hatch(egg: String) -> MonsterData:
@@ -39,7 +41,37 @@ func look() -> MonsterLook:
 		result.hue = Rules.brushes[brush].hue
 	result.align = align
 	result.beast_level = beast_level
+	result.equip = equip.duplicate()
 	return result
+
+
+# --- Soul Link ---
+
+## How many parts of this animal the monster may wear, 0 to 5. Every 10 points in
+## all stats the animal needs give one.
+func souls(animal: String) -> int:
+	var count := 5
+	for stat: String in Rules.animals_to_wear[animal].needs:
+		count = mini(count, int((stats[stat] + 0.0001) / Rules.animals_to_wear[animal].step))
+	return maxi(count, 0)
+
+
+func worn(animal: String) -> int:
+	return equip.values().count(animal)
+
+
+func can_wear(slot: String, animal: String) -> bool:
+	if not Rules.animals_to_wear.has(animal) or slot not in Rules.animals_to_wear[animal].parts:
+		return false
+	return equip.get(slot, "") == animal or worn(animal) < souls(animal)
+
+
+## Takes off parts the stats don't allow any more.
+func check_parts() -> void:
+	for i in range(AnimalParts.SLOTS.size() - 1, -1, -1):
+		var animal: String = equip.get(AnimalParts.SLOTS[i], "")
+		if animal != "" and worn(animal) > souls(animal):
+			equip.erase(AnimalParts.SLOTS[i])
 
 
 ## No longer Beast or King.
@@ -50,7 +82,7 @@ func lose_form() -> void:
 
 func to_save() -> Dictionary:
 	return {"seed": seed_number, "name": name, "born": born, "align": align, "love": love,
-		"stats": stats.duplicate(), "calm_eggs": calm_eggs, "beast_level": beast_level, "brush": brush}
+		"stats": stats.duplicate(), "calm_eggs": calm_eggs, "beast_level": beast_level, "brush": brush, "equip": equip.duplicate()}
 
 
 ## Returns null if the saved monster can't be used.
@@ -72,6 +104,11 @@ static func from_save(saved: Variant) -> MonsterData:
 	if monster.beast_level > 0 and Rules.alignment_label(monster.align).id != "neutral":
 		monster.lose_form()  # from a save before this rule
 	monster.brush = saved.get("brush", "") if Rules.brushes.has(saved.get("brush", "")) else ""
+	var saved_equip: Variant = saved.get("equip")
+	if saved_equip is Dictionary:
+		for slot in AnimalParts.SLOTS:
+			if monster.can_wear(slot, str(saved_equip.get(slot, ""))):
+				monster.equip[slot] = saved_equip[slot]
 	return monster
 
 

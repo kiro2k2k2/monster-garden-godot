@@ -30,9 +30,16 @@ func _ready() -> void:
 	for data in Game.monsters:
 		_add_node(data)
 	hud.refresh(busy)
-	Game.changed.connect(func() -> void: hud.refresh(busy))
+	Game.changed.connect(_on_changed)
 	if Game.load_message != "":
 		hud.toast(Rules.text(Game.load_message))
+
+
+func _on_changed() -> void:
+	hud.refresh(busy)
+	# While it eats, the look changes later, when it has swallowed.
+	if not busy and _nodes.has(Game.selected):
+		selected_monster().refresh_look()
 
 
 func selected_monster() -> Monster:

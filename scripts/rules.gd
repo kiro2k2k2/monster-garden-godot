@@ -11,6 +11,8 @@ var brushes: Dictionary = {}
 var texts: Dictionary = {}
 var stats: Array[String] = []
 var animals: Array[String] = []
+## Soul Link animals by id, see data/animals.json.
+var animals_to_wear: Dictionary = {}
 ## "en" or "de". A language switch in the game comes in a later phase.
 var language := "en"
 
@@ -22,6 +24,8 @@ func _ready() -> void:
 		fruits[fruit.id] = fruit
 	for brush: Dictionary in _read("res://data/brushes.json"):
 		brushes[brush.id] = brush
+	for animal: Dictionary in _read("res://data/animals.json"):
+		animals_to_wear[animal.id] = animal
 	stats.assign(data.stats.order)
 	animals.assign(data.dna.animals.keys())
 

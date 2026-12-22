@@ -45,7 +45,7 @@ func setup(monster_data: MonsterData, garden_island: Island) -> void:
 ## Builds the model again if the monster looks different now.
 func refresh_look() -> void:
 	# Small alignment steps don't show, so skip the work.
-	var key := "%s %s %d %s" % [data.seed_number, data.brush, roundi(data.align / 4.0), Rules.alignment_of(data).id]
+	var key := "%s %s %d %s %s" % [data.seed_number, data.brush, roundi(data.align / 4.0), Rules.alignment_of(data).id, data.equip]
 	if key != _shown_look:
 		_shown_look = key
 		body.show_look(data.look())
