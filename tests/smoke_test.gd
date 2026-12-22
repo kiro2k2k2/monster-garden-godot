@@ -540,7 +540,8 @@ func _check_land() -> void:
 						fits = fits and ground < -2.0
 					_:
 						fits = fits and absf(ground - way.LEVEL) < 0.15
-				fits = fits and part.end - part.begin > 2.7 and land.shore_distance(middle.x, middle.y) > 3.0
+				# The shortest possible halves of a mixed way are 2.6 long.
+				fits = fits and part.end - part.begin > 2.55 and land.shore_distance(middle.x, middle.y) > 3.0
 			if way.sections.size() == 2:
 				var bridge: Vector2 = way.spot((way.begin + way.end) / 2.0)
 				fits = fits and absf(land.height_at(bridge.x, bridge.y) - way.LEVEL) < 0.3

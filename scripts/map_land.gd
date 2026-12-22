@@ -441,7 +441,10 @@ func _build_stops() -> void:
 		add_child(stop)
 		stops[at] = stop
 	islet.world = world
-	islet.last_z = place_of(Vector2i(run.lanes / 2, run.rows - 1)).y
+	# The northernmost resting spot, because the stops of a row are shifted a bit.
+	islet.last_z = INF
+	for lane in run.lanes:
+		islet.last_z = minf(islet.last_z, place_of(Vector2i(lane, run.rows - 1)).y)
 	add_child(islet)
 	stops[SPECIAL] = islet.stop
 
