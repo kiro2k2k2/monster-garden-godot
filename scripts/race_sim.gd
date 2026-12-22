@@ -9,6 +9,8 @@ signal happened(what: String, racer: Racer)
 class Racer:
 	var data: MonsterData
 	var is_player := false
+	## The Special Boss, or the leader of the boss race.
+	var is_champion := false
 	## How far it has come. Negative before the start line.
 	var distance := 0.0
 	var speed := 0.0
@@ -42,7 +44,8 @@ var _next_gas := 0.0
 
 
 ## "main" is the stat of the race and "row" its row on the map: later rivals are stronger.
-func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int) -> void:
+## It can also be "boss", with a difficulty, or "special".
+func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int, difficulty := "normal") -> void:
 	track = RaceTrack.new(parts)
 	for id in relics:
 		var effect: Dictionary = Rules.relics[id].effect
@@ -56,7 +59,10 @@ func _init(parts: Array[String], monster: MonsterData, relics: Array[String], ma
 	nitro = nitro_max
 	dash_cooldown = maxf(_rule.dash.shortest_cooldown, Rules.dash_cooldown(monster.love) - effects.get("dashcd", 0.0))
 	_next_gas = _rule.relics.gas_every
-	_add_rivals(main, row)
+	if main == "special":
+		_add_champion()
+	else:
+		_add_rivals(main, row, difficulty)
 	# Everybody starts in a random order, a bit apart.
 	var order := range(racers.size())
 	order.shuffle()
@@ -64,7 +70,9 @@ func _init(parts: Array[String], monster: MonsterData, relics: Array[String], ma
 		racers[i].distance = -order[i] * _rule.start_gap
 
 
-func _add_rivals(main: String, row: int) -> void:
+func _add_rivals(main: String, row: int, difficulty: String) -> void:
+	var is_boss := main == "boss"
+	var costumes := _boss_costumes() if is_boss else []
 	var rule: Dictionary = _rule.rivals
 	var average := 0.0
 	for stat in MapRun.RACE_KINDS:
@@ -73,17 +81,70 @@ func _add_rivals(main: String, row: int) -> void:
 	names.shuffle()
 	for i in int(rule.count):
 		var racer := Racer.new()
-		var strength: float = average * (rule.strength + rule.stronger_per_row * row + randf_range(-0.5, 0.5) * rule.spread)
+		var strength: float = average * ((Rules.data.map.boss[difficulty].strength if is_boss else rule.strength + rule.stronger_per_row * row) + randf_range(-0.5, 0.5) * rule.spread)
 		for stat in MapRun.RACE_KINDS:
-			racer.base[stat] = speed_of(strength * (rule.main_stat if stat == main else rule.other_stats) * (1.0 + randf_range(-0.5, 0.5) * rule.luck))
-		racer.next_dash = randf_range(rule.first_dash[0], rule.first_dash[1])
-		racer.nitro_from = randf_range(rule.nitro_start[0], rule.nitro_start[1])
-		racer.wave = randf() * TAU
+			var focus: float = 1.0 if is_boss else (rule.main_stat if stat == main else rule.other_stats)
+			racer.base[stat] = speed_of(strength * focus * (1.0 + randf_range(-0.5, 0.5) * rule.luck))
+		_plan(racer)
 		racer.data = MonsterData.hatch("basic")
 		racer.data.name = names[i]
 		racer.data.align = randf_range(-15.0, 15.0)
-		_dress(racer.data)
+		if is_boss:
+			racer.data.equip = full_costume(costumes[i])
+			if i == 0:
+				racer.data.name = "Rex"
+				racer.is_champion = true
+		else:
+			_dress(racer.data)
 		racers.append(racer)
+
+
+## When a rival uses its dash and nitro.
+func _plan(racer: Racer) -> void:
+	var rule: Dictionary = _rule.rivals
+	racer.next_dash = randf_range(rule.first_dash[0], rule.first_dash[1])
+	racer.nitro_from = randf_range(rule.nitro_start[0], rule.nitro_start[1])
+	racer.wave = randf() * TAU
+
+
+## The Special Boss: a holy or dark animal that copies most of the player's stats and
+## is much better at the weakest one.
+func _add_champion() -> void:
+	var rule: Dictionary = Rules.data.map.special
+	var racer := Racer.new()
+	racer.is_champion = true
+	racer.data = MonsterData.hatch("basic")
+	var weakest: String = MapRun.RACE_KINDS[0]
+	for stat in MapRun.RACE_KINDS:
+		racer.data.stats[stat] = player.data.stats[stat] * rule.stats
+		if player.data.stats[stat] < player.data.stats[weakest]:
+			weakest = stat
+	racer.data.stats[weakest] += rule.weakest_bonus
+	for stat in MapRun.RACE_KINDS:
+		racer.base[stat] = speed_of(racer.data.stats[stat])
+	_plan(racer)
+	var is_holy := randf() < 0.5
+	var animal: String = Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return id != "dragon").pick_random()
+	racer.data.align = rule.align * (1.0 if is_holy else -1.0)
+	racer.data.equip = full_costume(animal)
+	racer.data.name = Rules.text("champion_holy" if is_holy else "champion_dark", {"animal": Rules.item_name(Rules.animals_to_wear[animal])})
+	racers.append(racer)
+
+
+static func full_costume(animal: String) -> Dictionary:
+	var parts := {}
+	for slot: String in Rules.animals_to_wear[animal].parts:
+		parts[slot] = animal
+	return parts
+
+
+## Every boss rival is another animal: four simple ones and one that needs two stats.
+func _boss_costumes() -> Array:
+	var simple := Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return Rules.animals_to_wear[id].needs.size() == 1)
+	var mixed := Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return Rules.animals_to_wear[id].needs.size() == 2)
+	var list := simple + [mixed.pick_random()]
+	list.shuffle()
+	return list
 
 
 ## Rivals wear random parts of two animals.

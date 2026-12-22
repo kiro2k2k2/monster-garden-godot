@@ -2,7 +2,7 @@ extends Node
 ## Music, short sound effects by name (Sound.play("munch")) and monster sounds.
 
 const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof", "swish", "slap",
-	"race_climb", "race_swim", "race_fly", "race_nitro", "race_dash", "race_peep", "race_go", "race_zap"]
+	"race_climb", "race_swim", "race_fly", "race_nitro", "race_dash", "race_peep", "race_go", "race_zap", "portal"]
 const STEPS := 3
 ## Seconds, see tools/make_intro_music.py.
 const INTRO_LOOP := 11.25

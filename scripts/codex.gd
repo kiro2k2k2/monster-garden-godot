@@ -65,6 +65,8 @@ func _fruit() -> void:
 	for id: String in Rules.fruits:
 		var fruit: Dictionary = Rules.fruits[id]
 		_entry(grid, id, Rules.item_name(fruit), "%s · %s" % [Rules.text("fruit_love", {"love": int(fruit.love)}), Rules.text("coins", {"count": int(fruit.price)})])
+	for id: String in Rules.treasures:
+		_entry(grid, id, Rules.item_name(Rules.treasures[id]), "%s · %s\n%s" % [Rules.text("legendary"), Rules.treasure_text(id), Rules.in_language(Rules.treasures[id].from)])
 	_entry(grid, "brush3", Rules.text("codex_brush"), Rules.text("codex_brush_text", {"price": Rules.price("brush3")}))
 
 

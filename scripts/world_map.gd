@@ -1,13 +1,15 @@
 class_name WorldMap
 extends Node3D
 ## The world map: shows the land, moves the selected monster from stop to stop and
-## asks Game what it finds there. The bosses are still test buttons.
+## asks Game what it finds there.
 
 signal closed
 
 const MONSTER := preload("res://scenes/monster.tscn")
 const HUD := preload("res://scenes/map_hud.tscn")
 const CLICK_RADIUS := 1.9
+const PITCH := -0.88
+const LOOK_AHEAD := 0.15
 const PLACE_IN_FRONT := 0.06  # height of the stone place
 
 ## True while the monster is on its way or finds something.
@@ -36,8 +38,6 @@ func _ready() -> void:
 	hud.restart_wanted.connect(new_map.bind(false))
 	hud.go_wanted.connect(go)
 	hud.stop_chosen.connect(func(_stop: Vector2i) -> void: _refresh())
-	hud.race_finished.connect(finish_race)
-	hud.special_finished.connect(finish_special)
 	monster = MONSTER.instantiate()
 	add_child(monster)
 	monster.setup(Game.selected, null)
@@ -46,9 +46,9 @@ func _ready() -> void:
 
 
 ## The random land takes a moment to build, so a cover hides it.
-func _build() -> void:
+func _build(through_portal := false) -> void:
 	busy = true
-	hud.cover(true)
+	hud.cover(true, through_portal)
 	for i in 2:
 		await get_tree().process_frame
 	if land:
@@ -59,10 +59,15 @@ func _build() -> void:
 	monster.home_turn = 0.0
 	monster.appear_at(Vector3(at.x, MapWay.LEVEL + PLACE_IN_FRONT, at.y), true)
 	rig.target = monster
+	rig.pitch = PITCH
+	rig.look_ahead = LOOK_AHEAD
 	rig.reset()
 	rig.jump_to_target()
 	rig.camera.make_current()
 	hud.cover(false)
+	if through_portal:
+		_refresh()
+		await _come_out_of_portal()
 	busy = false
 	_refresh()
 
@@ -139,16 +144,13 @@ func go(stop: Vector2i, difficulty: String) -> void:
 		return
 	if stop == MapLand.SPECIAL:
 		if not Game.run.special_used:
-			hud.ask_special()
+			_run_special()
 		return
 	if stop not in Game.run.open_stops():
 		return
 	var kind := Game.run.kind(stop)
-	if Game.run.is_race(stop):
-		_run_race(stop)
-		return
-	if kind == "boss":
-		hud.ask_race(stop, difficulty)
+	if Game.run.is_race(stop) or kind == "boss":
+		_run_race(stop, difficulty if kind == "boss" else "normal")
 		return
 	_set_busy(true)
 	await _travel(stop)
@@ -183,7 +185,7 @@ func _use_resting_spot(stop: Vector2i) -> void:
 		var parts: Array[String] = []
 		parts.resize(int(Rules.data.map.mini_race.parts))
 		parts.fill(stat)
-		result = await _show_race(Race.new(parts, stat, stop.y, true))
+		result = await _show_race(Race.new(Rules.text("mini_race_title", {"stat": Rules.text("stat_" + stat)}), parts, stat, stop.y))
 		if not result.is_empty():
 			var tired := Game.count_race()
 			var found := Game.finish_mini_race(stop, stat, result.rank)
@@ -206,15 +208,34 @@ func _sleep(stop: Vector2i) -> void:
 			Effects.heart(self, monster.body.head_position() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)))
 
 
-func _run_race(stop: Vector2i) -> void:
+func _run_race(stop: Vector2i, difficulty: String) -> void:
 	_set_busy(true)
-	var result := await _show_race(Race.new(Game.run.track(stop), Game.run.kind(stop), stop.y))
+	var kind := Game.run.kind(stop)
+	var title := hud.long_name(kind)
+	if kind == "boss":
+		title += " · " + Rules.text("boss_" + difficulty)
+	var result := await _show_race(Race.new(title, Game.run.track(stop), kind, stop.y, difficulty))
 	_set_busy(false)
 	if result.is_empty():
 		hud.show_stop(stop)
 		return
 	var tired := Game.count_race()
-	await finish_race(stop, result.rank <= 3, "normal", result)
+	await finish_race(stop, result.rank <= 3, difficulty, result)
+	if tired:
+		_say_tired()
+
+
+func _run_special() -> void:
+	_set_busy(true)
+	var special := Race.new(hud.long_name("special"), Game.run.special_track, "special", 0)
+	var egg := "light" if special.sim.racers[1].data.align > 0.0 else "dark"
+	var result := await _show_race(special)
+	_set_busy(false)
+	if result.is_empty():
+		hud.show_stop(MapLand.SPECIAL)
+		return
+	var tired := Game.count_race()
+	await finish_special(result.rank == 1, egg, result.order)
 	if tired:
 		_say_tired()
 
@@ -248,7 +269,7 @@ func _rest(on: bool) -> void:
 		node.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 
 
-## "result" comes from a Race. The test buttons of the boss have none.
+## "result" comes from a Race.
 func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) -> void:
 	if busy:
 		return
@@ -264,7 +285,9 @@ func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) ->
 			_celebrate(3.0, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")])
 			await get_tree().create_timer(1.2).timeout
 			await hud.tell("map_cleared", "map_cleared_text", "map_next")
-			new_map(true)
+			await _go_into_portal()
+			Game.new_map(true)
+			_build(true)
 			return
 	else:
 		Game.lose_race()
@@ -279,24 +302,92 @@ func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) ->
 	_set_busy(false)
 
 
-func finish_special(won: bool) -> void:
+func finish_special(won: bool, egg: String, order: Array) -> void:
 	if busy:
 		return
 	_set_busy(true)
-	var found := Game.finish_special(won)
+	var found := Game.finish_special(won, egg)
 	if won:
 		_celebrate(1.8, [Color("#d9b8ff"), Color("#ffd93a"), Color.WHITE])
 		await get_tree().create_timer(1.0).timeout
-		await hud.show_found(Rules.text("special_won"), found)
+		await hud.show_found(Rules.text("special_won"), found, order)
 	else:
 		monster.perform("shy")
-		hud.toast(Rules.text("special_lost"))
+		await hud.show_found(Rules.text("special_lost"), {}, order, "special_lost_text")
 	_set_busy(false)
 
 
 func new_map(keep: bool) -> void:
 	Game.new_map(keep)
 	_build()
+
+
+# --- the portal to the next world ---
+
+## A portal opens in the gate of the boss and takes the monster along. There is only one
+## world so far, so it leads to a new Noob Island.
+func _go_into_portal() -> void:
+	hud.hide()
+	rig.keys_enabled = false
+	var from := monster.position
+	var portal := Portal.new()
+	portal.position = from + Vector3(0, 1.75, -1.9)
+	add_child(portal)
+	portal.open()
+	var focus := Node3D.new()
+	focus.position = from + Vector3(0, 0.7, -1.0)
+	add_child(focus)
+	rig.target = focus
+	rig.yaw = rig.shown_yaw() + wrapf(0.55 - rig.shown_yaw(), -PI, PI)
+	rig.pitch = -0.22
+	rig.distance = 9.0
+	rig.look_ahead = 0.0
+	Sound.play("portal", -7.0)
+	monster.start_travel("fly")
+	var time := 0.0
+	while time < 3.45:
+		await get_tree().process_frame
+		time += get_process_delta_time()
+		var way := smoothstep(1.1, 3.4, time)
+		monster.position = from + Vector3(0, 1.0 * smoothstep(1.1, 1.9, time) + sin(time * 3.0) * 0.05 * (1.0 - way), -1.9 * way)
+		monster.rotation.y = lerp_angle(monster.rotation.y, PI, 0.1) if time < 1.3 else PI + pow(time - 1.3, 2.0) * 2.2
+		monster.scale = Vector3.ONE * maxf(0.02, 1.0 - 0.95 * smoothstep(2.7, 3.45, time))
+		monster.body.travel_amount = smoothstep(1.0, 1.6, time)
+	monster.hide()
+	Effects.burst(self, portal.position, [Color.WHITE, Portal.VIOLET, Portal.BLUE], 40, 3.0)
+	portal.close()
+	hud.show()
+	hud.flash()
+	await get_tree().create_timer(0.45).timeout
+	portal.queue_free()
+	focus.queue_free()
+
+
+## The other side: the monster hops out onto the new island.
+func _come_out_of_portal() -> void:
+	var at := monster.position
+	monster.hide()
+	var portal := Portal.new()
+	portal.position = at + Vector3(0, 1.75, -1.7)
+	add_child(portal)
+	portal.open()
+	await get_tree().create_timer(0.7).timeout
+	Sound.play("bright")
+	Effects.burst(self, portal.position, [Color.WHITE, Portal.VIOLET, Portal.BLUE], 24, 1.6)
+	monster.show()
+	var jump := func(t: float) -> void:
+		monster.position = at + Vector3(0, 0.9 * (1.0 - t) + 0.9 * sin(t * PI), -1.7 * (1.0 - t))
+		monster.scale = Vector3.ONE * lerpf(0.1, 1.0, minf(1.0, t * 1.6))
+	jump.call(0.0)
+	var tween := create_tween()
+	tween.tween_method(jump, 0.0, 1.0, 0.7)
+	await tween.finished
+	portal.close()
+	_celebrate(1.4, [Portal.VIOLET, Portal.BLUE, Color.WHITE])
+	hud.toast(Rules.text("world_arrived"))
+	await get_tree().create_timer(0.9).timeout
+	portal.queue_free()
+	rig.keys_enabled = true
 
 
 # --- the monster ---

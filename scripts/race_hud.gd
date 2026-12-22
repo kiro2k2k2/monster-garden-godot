@@ -281,7 +281,7 @@ func show_race() -> void:
 		part.show()
 
 
-func show_intro(is_mini: bool) -> void:
+func show_intro(title: String) -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
 	_track_row(lines, _sim.track.parts)
@@ -296,6 +296,9 @@ func show_intro(is_mini: bool) -> void:
 			counts.add_child(_icon("stop_" + kind, 30))
 			counts.add_child(_label("%d × %s" % [count, Rules.text("stat_" + kind)], ""))
 			counts.add_child(_label(Rules.text("race_your_stat", {"stat": Rules.text("stat_" + kind), "value": Rules.number(_sim.stat_value(kind))}), "SmallLabel"))
+	for racer in _sim.racers:
+		if racer.is_champion:
+			lines.add_child(_label(Rules.text("race_against", {"name": racer.data.name}), ""))
 	var help := _paragraph(Rules.text("race_help", {"nitro": "%.0f" % _sim.nitro_max, "dash": "%.1f" % _sim.dash_cooldown}))
 	help.theme_type_variation = "SmallLabel"
 	help.custom_minimum_size.x = 480
@@ -311,6 +314,5 @@ func show_intro(is_mini: bool) -> void:
 		keys.add_child(button)
 		_key_buttons[what] = button
 	_show_keys()
-	var main := _sim.track.parts[0]
-	_open_window(Rules.text("mini_race_title" if is_mini else "race_title", {"stat": Rules.text("stat_" + main)}), lines, [["back", back_wanted.emit], ["start", start_wanted.emit]], true)
+	_open_window(title, lines, [["back", back_wanted.emit], ["start", start_wanted.emit]], true)
 	_must_answer = true

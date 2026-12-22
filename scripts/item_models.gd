@@ -41,7 +41,20 @@ static func create(id: String) -> Node3D:
 			return _single(_pointing_hand())
 		"glove":
 			return _single(glove())
+		"monkeystaff":
+			return _single(_monkey_staff())
 	return _single(_fruit(id))
+
+
+## Short and thick, so that it can be seen well in a small picture.
+static func _monkey_staff() -> MeshPainter:
+	var p := MeshPainter.new()
+	var turn := Basis(Vector3.BACK, -0.75)
+	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.32), Vector2(0.045, -0.32), Vector2(0.045, 0.32), Vector2(0, 0.32)]), PackedColorArray([Color("#a81f1a"), Color("#d9402b"), Color("#ff6a4a"), Color("#ff6a4a")]), turn, 14)
+	for side: float in [-1.0, 1.0]:
+		p.lathe(turn * Vector3(0, side * 0.31, 0), PackedVector2Array([Vector2(0, -0.075), Vector2(0.068, -0.075), Vector2(0.075, 0.0), Vector2(0.068, 0.075), Vector2(0, 0.08)]), PackedColorArray([MapModels.GOLD, MapModels.GOLD, MapModels.GOLD_LIGHT, MapModels.GOLD_LIGHT, MapModels.GOLD]), turn, 14)
+		p.ball(turn * Vector3(0, side * 0.16, 0), Vector3(0.06, 0.02, 0.06), MapModels.GOLD, MapModels.GOLD_LIGHT, turn, 12)
+	return p
 
 
 ## About 0.3 wide.

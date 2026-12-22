@@ -84,3 +84,11 @@ for midi in (57, 60, 64):
 lose.tone(19 * UNIT, 64, 3 * UNIT, "triangle", .1, 1500, .01, .08)
 lose.tone(22 * UNIT, 62, 5 * UNIT, "triangle", .08, 1200, .01, .08)
 save(make_music.OUT / "lose.ogg", lose.sound * 1.3, make_music.RATE)
+
+# The portal between two worlds: it hums up, sparkles, and takes the monster at 3.4 s.
+portal = [(0, tone(180, 3.4, "sine", 0.16, 1400) * 1.0), (0, tone(90, 3.4, "triangle", 0.12, 700))]
+portal += [(i * 0.22, air(800 + i * 260, 900 + i * 280, 0.35, 0.12 + 0.012 * i, 2)) for i in range(14)]
+portal += [(0.8 + i * 0.32, tone(440 * 2 ** ((m - 69) / 12), 0.4, "triangle", 0.16)) for i, m in enumerate([72, 76, 79, 84, 88, 91, 96])]
+portal += [(3.4, air(500, 2600, 0.8, 0.6, 0.7))]
+portal += [(3.4 + i * 0.05, tone(440 * 2 ** ((m - 69) / 12), 1.2, "sine", 0.17)) for i, m in enumerate([84, 88, 91, 96])]
+store("portal", mix(*portal))

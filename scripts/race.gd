@@ -11,6 +11,7 @@ enum State { WAITING, COUNTDOWN, RUNNING, OVER }
 const MONSTER := preload("res://scenes/monster.tscn")
 const HUD := preload("res://scenes/race_hud.tscn")
 const SIZE := 0.95
+const CHAMPION_SIZE := 1.15
 const LANE := 1.45
 const FLY_HEIGHT := 2.3
 const PITCH := -0.50
@@ -29,8 +30,7 @@ var state := State.WAITING
 var hud: RaceHud
 var rig := MapCamera.new()
 var land: RaceLand
-## A short race of one stat at a resting spot.
-var is_mini := false
+var _title := ""
 ## True while the player holds the nitro key.
 var wants_nitro := false
 
@@ -60,9 +60,10 @@ class Runner:
 
 
 ## "main" is the stat of the race, "row" its row on the map.
-func _init(parts: Array[String], main: String, row: int, mini := false) -> void:
-	is_mini = mini
-	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row)
+## See RaceSim for bosses.
+func _init(title: String, parts: Array[String], main: String, row: int, difficulty := "normal") -> void:
+	_title = title
+	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty)
 	sim.happened.connect(_on_happened)
 
 
@@ -83,7 +84,9 @@ func _ready() -> void:
 		add_child(runner.monster)
 		runner.monster.setup(runner.racer.data, null)
 		runner.monster.home_turn = PI
-		runner.monster.appear_at(_target(runner), true, SIZE)
+		runner.monster.appear_at(_target(runner), true, SIZE * (CHAMPION_SIZE if runner.racer.is_champion else 1.0))
+		if runner.racer.is_champion:
+			_add_boss_mark(runner.monster)
 		_runners.append(runner)
 	var arrow := MeshPainter.new()
 	arrow.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, 0), Vector2(0.26, 0.34), Vector2(0.11, 0.35), Vector2(0.11, 0.58), Vector2(0, 0.6)]), PackedColorArray([Color("#ffb81f"), Color("#ffd93a"), Color("#ffd93a"), Color("#fff3a0")]), Basis.IDENTITY, 16)
@@ -110,7 +113,14 @@ func _ready() -> void:
 	hud.back_wanted.connect(func() -> void: finished.emit({}))
 	hud.dash_wanted.connect(dash)
 	hud.nitro_held.connect(func(on: bool) -> void: wants_nitro = on)
-	hud.show_intro(is_mini)
+	hud.show_intro(_title)
+
+
+func _add_boss_mark(monster: Monster) -> void:
+	var mark := MapStop.picture("boss", 0.75)
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.position.y = 2.35
+	monster.add_child(mark)
 
 
 func _exit_tree() -> void:

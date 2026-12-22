@@ -28,6 +28,10 @@ var settings: Dictionary = {}
 var run: MapRun
 ## The Noob Island boss was beaten on Normal once.
 var boss_beaten := false
+
+## Food on its way to the mouth, as [bag, id]. A save still counts it as not eaten, so
+## nothing is lost if the game closes now.
+var _thrown: Array[Array] = []
 ## The intro runs once when the program starts.
 var show_intro := true
 ## Text key of a message about loading, or empty.
@@ -86,7 +90,7 @@ func save() -> void:
 	for monster in monsters:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
-		"coins": coins, "eggs": eggs, "fruits": fruits, "brushes": brushes, "dna": dna, "stock": stock, "settings": settings,
+		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "settings": settings,
 		"run": run.to_save() if run else null, "boss_beaten": boss_beaten}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
@@ -99,6 +103,21 @@ func save() -> void:
 		save_works = DirAccess.rename_absolute(save_path + ".new", save_path) == OK
 	if _write_browser_save(text):
 		save_works = true
+
+
+func _with_thrown(bag: Dictionary) -> Dictionary:
+	var all := bag.duplicate()
+	for entry in _thrown:
+		if is_same(entry[0], bag):
+			all[entry[1]] += 1
+	return all
+
+
+func _dna_with_thrown() -> Dictionary:
+	var all := {}
+	for animal: String in dna:
+		all[animal] = _with_thrown(dna[animal])
+	return all
 
 
 func _read_save(path: String) -> Variant:
@@ -153,7 +172,7 @@ func _use(saved: Variant) -> bool:
 	selected = monsters[clampi(int(saved.get("selected", 0)), 0, monsters.size() - 1)]
 	coins = maxi(0, int(saved.get("coins", 0)))
 	_take_counts(saved.get("eggs"), eggs, Rules.EGGS)
-	_take_counts(saved.get("fruits"), fruits, Rules.fruits.keys())
+	_take_counts(saved.get("fruits"), fruits, Rules.fruits.keys() + Rules.treasures.keys())
 	_take_counts(saved.get("brushes"), brushes, Rules.brushes.keys())
 	var saved_dna: Variant = saved.get("dna")
 	for animal in Rules.animals:
@@ -185,6 +204,7 @@ func _use(saved: Variant) -> bool:
 
 
 func _empty() -> void:
+	_thrown.clear()
 	monsters = []
 	selected = null
 	coins = 0
@@ -267,21 +287,40 @@ func rename(monster: MonsterData, wanted: String) -> bool:
 # --- feeding: "take" when the food is thrown, "give" when it is eaten ---
 
 func take_fruit(id: String) -> bool:
-	return _take(brushes if Rules.brushes.has(id) else fruits, id)
+	return _throw(brushes if Rules.brushes.has(id) else fruits, id)
 
 
 func take_egg(egg: String) -> bool:
-	return _take(eggs, egg)
+	return _throw(eggs, egg)
 
 
 func take_dna(animal: String, quality: String) -> bool:
-	if animal == "injector" and selected.stats.stamina >= Rules.data.stats.stamina_max:
+	if animal == "injector":
+		var coming := _thrown.filter(func(entry: Array) -> bool: return is_same(entry[0], dna.injector)).size()
+		if selected.stats.stamina + coming >= Rules.data.stats.stamina_max:
+			return false
+	return _throw(dna[animal], quality)
+
+
+func _throw(bag: Dictionary, id: String) -> bool:
+	if int(bag.get(id, 0)) <= 0:
 		return false
-	return _take(dna[animal], quality)
+	_thrown.append([bag, id])
+	return _take(bag, id)
+
+
+func _eaten(bag: Dictionary, id: String) -> void:
+	for i in _thrown.size():
+		if is_same(_thrown[i][0], bag) and _thrown[i][1] == id:
+			_thrown.remove_at(i)
+			return
 
 
 ## Returns the message to show. The same goes for the next functions.
 func give_fruit(monster: MonsterData, id: String) -> String:
+	_eaten(fruits, id)
+	if Rules.treasures.has(id):
+		return _give_treasure(monster, id)
 	var old := monster.love
 	monster.love = Rules.add_love(old, Rules.fruits[id].love)
 	_done()
@@ -294,13 +333,25 @@ func give_fruit(monster: MonsterData, id: String) -> String:
 	return message
 
 
+func _give_treasure(monster: MonsterData, id: String) -> String:
+	var gifts: Dictionary = Rules.treasures[id].stats
+	var souls := _souls_of(monster)
+	for stat: String in gifts:
+		monster.stats[stat] = Rules.one_digit(monster.stats[stat] + gifts[stat])
+	_done()
+	var unlocked := _new_souls(monster, souls)
+	return unlocked if unlocked != "" else Rules.text("ate_treasure", {"name": monster.name, "item": Rules.item_name(Rules.treasures[id]), "gifts": Rules.treasure_text(id)})
+
+
 func give_brush(monster: MonsterData, id: String) -> String:
+	_eaten(brushes, id)
 	monster.brush = id
 	_done()
 	return Rules.text("new_color", {"name": monster.name, "color": Rules.brushes[id].color[Rules.language]})
 
 
 func give_egg(monster: MonsterData, egg: String) -> String:
+	_eaten(eggs, egg)
 	var rule: Dictionary = Rules.data.alignment
 	var old := monster.align
 	monster.align = Rules.one_digit(clampf(old + Rules.alignment_gain(old, egg), -100.0, 100.0))
@@ -335,22 +386,32 @@ func give_egg(monster: MonsterData, egg: String) -> String:
 
 func give_dna(monster: MonsterData, animal: String, quality: String) -> String:
 	var stat: String = Rules.data.dna.animals[animal]
-	var old_souls := {}
-	for id: String in Rules.animals_to_wear:
-		old_souls[id] = monster.souls(id)
+	var souls := _souls_of(monster)
+	_eaten(dna[animal], quality)
 	var amount: float = 1.0 if animal == "injector" else Rules.data.dna.quality[quality]
 	monster.stats[stat] = Rules.one_digit(monster.stats[stat] + amount)
 	if stat == "stamina":
 		monster.stats[stat] = minf(monster.stats[stat], Rules.data.stats.stamina_max)
 	_done()
-	# One stat can unlock parts of several animals at once.
+	var unlocked := _new_souls(monster, souls)
+	return unlocked if unlocked != "" else Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
+
+
+func _souls_of(monster: MonsterData) -> Dictionary:
+	var souls := {}
+	for id: String in Rules.animals_to_wear:
+		souls[id] = monster.souls(id)
+	return souls
+
+
+## The message about new animal parts, or "". One stat can unlock parts of several
+## animals at once.
+func _new_souls(monster: MonsterData, before: Dictionary) -> String:
 	var unlocked := PackedStringArray()
-	for id: String in old_souls:
-		if monster.souls(id) > old_souls[id]:
+	for id: String in before:
+		if monster.souls(id) > before[id]:
 			unlocked.append("%s %d/%d" % [Rules.item_name(Rules.animals_to_wear[id]), monster.souls(id), Rules.animals_to_wear[id].parts.size()])
-	if not unlocked.is_empty():
-		return Rules.text("soul_unlocked", {"name": monster.name, "parts": ", ".join(unlocked)})
-	return Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
+	return "" if unlocked.is_empty() else Rules.text("soul_unlocked", {"name": monster.name, "parts": ", ".join(unlocked)})
 
 
 ## The magic glove: less love, but some coins. Returns the message to show.
@@ -565,9 +626,11 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 		found.relic = Rules.random_relic(Rules.pick({"green": rule.green, "blue": rule.blue, "purple": rule.purple}), run.relics)
 	if is_boss:
 		found.dna.append(["injector", "light"])
+		found.treasure = Rules.data.map.boss_treasure
 		if difficulty == "normal" and not boss_beaten:
 			boss_beaten = true
 			found.egg = ["light", "dark"].pick_random()
+			found.first_win = true
 		elif randf() < Rules.data.map.boss[difficulty].egg:
 			found.egg = Rules.EGGS.pick_random()
 	run.complete(stop)
@@ -594,19 +657,22 @@ func lose_race() -> void:
 
 
 ## The Special Boss can be tried once per map. Losing costs nothing.
-func finish_special(won: bool) -> Dictionary:
+## A holy champion leaves a light egg, a dark one a dark egg.
+func finish_special(won: bool, egg: String) -> Dictionary:
 	run.special_used = true
 	var coins: Array = Rules.data.map.special.coins
-	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": ["light", "dark"].pick_random()} if won else {})
+	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": egg} if won else {})
 
 
-## Puts the things where they belong. "found" can have coins, dna, egg and relic.
+## Puts the things where they belong. "found" can have coins, dna, egg, treasure and relic.
 func _receive(found: Dictionary) -> Dictionary:
 	coins += int(found.get("coins", 0))
 	for item: Array in found.get("dna", []):
 		dna[item[0]][item[1]] += 1
 	if found.has("egg"):
 		eggs[found.egg] += 1
+	if found.has("treasure"):
+		fruits[found.treasure] = fruits.get(found.treasure, 0) + 1
 	if found.get("relic", "") == "":
 		found.erase("relic")
 	else:

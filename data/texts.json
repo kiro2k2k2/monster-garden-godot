@@ -1008,12 +1008,44 @@
     "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück oder lauf ein kurzes Mini-Rennen einer Fähigkeit für DNA."
   },
   "map_boss_text": {
-    "en": "A tough race over all 4 terrains against 5 rivals. The first win on Normal gives a light or dark egg. Harder versions give more coins and more often an egg.",
-    "de": "Ein hartes Rennen über alle 4 Geländearten gegen 5 Rivalen. Der erste Sieg auf Normal gibt ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
+    "en": "A tough race over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the Monkey King Staff, an injector, DNA and coins, and open the way to the next world. The first win on Normal also gives a light or dark egg. Harder versions give more coins and more often an egg.",
+    "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen den Affenkönig Stab, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
   },
   "map_special_text": {
-    "en": "One against one with a strong holy or dark champion. You win a light or dark egg and coins. Only one try per map, and losing costs no life.",
-    "de": "Eins gegen eins gegen einen starken heiligen oder dunklen Champion. Du gewinnst ein helles oder dunkles Ei und Gold. Nur ein Versuch pro Karte, und eine Niederlage kostet kein Leben."
+    "en": "One against one with a fully holy or fully dark animal champion. It has 90% of your stats and +10 in your weakest one. Win a light or dark egg and 20 to 25 coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat 90% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und 20 bis 25 Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+  },
+  "special_lost_text": {
+    "en": "No reward, but it cost no life and no love. The Special Boss has left this map.",
+    "de": "Keine Belohnung, aber es hat kein Leben und keine Liebe gekostet. Der Spezial Boss hat diese Karte verlassen."
+  },
+  "boss_first_win": {
+    "en": "Glory reward for your first boss win!",
+    "de": "Ruhm Belohnung für deinen ersten Boss Sieg!"
+  },
+  "champion_holy": {
+    "en": "Holy {animal}",
+    "de": "Heilig: {animal}"
+  },
+  "champion_dark": {
+    "en": "Dark {animal}",
+    "de": "Dunkel: {animal}"
+  },
+  "race_against": {
+    "en": "Your toughest rival: {name}",
+    "de": "Dein stärkster Rivale: {name}"
+  },
+  "world_arrived": {
+    "en": "Welcome to a new Noob Island!",
+    "de": "Willkommen auf einer neuen Anfänger Insel!"
+  },
+  "legendary": {
+    "en": "Legendary",
+    "de": "Legendär"
+  },
+  "ate_treasure": {
+    "en": "{name} got the {item}: {gifts}",
+    "de": "{name} hat {item} bekommen: {gifts}"
   },
   "boss_normal": {
     "en": "Normal",
@@ -1031,18 +1063,6 @@
     "en": "Extreme",
     "de": "Extrem"
   },
-  "race_test": {
-    "en": "The boss race comes next. Until then these test buttons decide how it ends.",
-    "de": "Das Bossrennen kommt als Nächstes. Bis dahin entscheiden diese Test Knöpfe, wie es ausgeht."
-  },
-  "test_win": {
-    "en": "Win",
-    "de": "Gewinnen"
-  },
-  "test_lose": {
-    "en": "Lose",
-    "de": "Verlieren"
-  },
   "race_won": {
     "en": "You won!",
     "de": "Gewonnen!"
@@ -1056,8 +1076,8 @@
     "de": "Spezial Boss besiegt!"
   },
   "special_lost": {
-    "en": "The Special Boss was faster. That costs no life.",
-    "de": "Der Spezial Boss war schneller. Das kostet kein Leben."
+    "en": "The Special Boss was faster",
+    "de": "Der Spezial Boss war schneller"
   },
   "special_used": {
     "en": "Already tried",
@@ -1108,12 +1128,12 @@
     "de": "Anfänger Insel geschafft!"
   },
   "map_cleared_text": {
-    "en": "You beat the boss. The next world comes later. Until then a new random Noob Island waits for you. You keep your lives and relics.",
-    "de": "Du hast den Boss besiegt. Die nächste Welt kommt später. Bis dahin wartet eine neue zufällige Anfänger Insel auf dich. Du behältst deine Leben und Relikte."
+    "en": "You beat the boss! A portal opens to the next world. That world isn't built yet, so the portal leads to a new Noob Island. You keep your lives and relics.",
+    "de": "Du hast den Boss besiegt! Ein Portal öffnet sich in die nächste Welt. Diese Welt ist noch nicht gebaut, also führt das Portal zu einer neuen Anfänger Insel. Du behältst deine Leben und Relikte."
   },
   "map_next": {
-    "en": "New map",
-    "de": "Neue Karte"
+    "en": "Into the portal",
+    "de": "Ins Portal"
   },
   "codex_relics": {
     "en": "Relics",

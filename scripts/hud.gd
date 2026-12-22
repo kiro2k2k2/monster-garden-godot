@@ -20,6 +20,8 @@ const SOUL_NAME := 116
 const SOUL_CELL := 42
 
 var _busy := false
+## Food can be given even while the monster still eats.
+var _can_feed := true
 var _tab := "eggs"
 var _tutorial: Tutorial
 var _shop_open := false
@@ -101,7 +103,7 @@ func rebuild() -> void:
 	_stat_rows.clear()
 	_listed = null
 	_build()
-	refresh(_busy)
+	refresh(_busy, _can_feed)
 
 
 ## Where something is on the screen, for the tutorial and for effects.
@@ -127,8 +129,9 @@ func spot(place: String) -> Rect2:
 	return _bar_buttons[place].get_global_rect()
 
 
-func refresh(busy: bool) -> void:
+func refresh(busy: bool, can_feed: bool) -> void:
 	_busy = busy
+	_can_feed = can_feed
 	_coins_label.text = Rules.text("coins", {"count": Game.coins})
 	_fill_list()
 	_fill_monster_panel()
@@ -404,17 +407,21 @@ func _fill_items() -> void:
 				var count := int(Game.eggs[egg])
 				var actions := _card(_items, "egg_" + egg, Rules.text("egg_" + egg), count)
 				_card_button(actions, Rules.text("hatch"), _ask_hatch.bind(egg), count > 0)
-				_card_button(actions, Rules.text("feed"), feed_wanted.emit.bind("egg", egg, ""), count > 0, "Plain")
+				_feed_button(actions, Rules.text("feed"), "egg", egg, "", count > 0, "Plain")
 		"fruit":
 			for id: String in Rules.fruits:
 				if Game.fruits.get(id, 0) > 0:
 					var fruit: Dictionary = Rules.fruits[id]
 					var actions := _card(_items, id, Rules.item_name(fruit), Game.fruits[id], Rules.text("fruit_love", {"love": int(fruit.love)}))
-					_card_button(actions, Rules.text("feed"), feed_wanted.emit.bind("fruit", id, ""), true)
+					_feed_button(actions, Rules.text("feed"), "fruit", id)
+			for id: String in Rules.treasures:
+				if Game.fruits.get(id, 0) > 0:
+					var actions := _card(_items, id, Rules.item_name(Rules.treasures[id]), Game.fruits[id], "%s · %s" % [Rules.text("legendary"), Rules.treasure_text(id)])
+					_feed_button(actions, Rules.text("feed"), "fruit", id)
 			for id: String in Rules.brushes:
 				if Game.brushes.get(id, 0) > 0:
 					var actions := _card(_items, id, Rules.item_name(Rules.brushes[id]), Game.brushes[id], " ")
-					_card_button(actions, Rules.text("use"), feed_wanted.emit.bind("brush", id, ""), true)
+					_feed_button(actions, Rules.text("use"), "brush", id)
 			if _items.get_child_count() == 0:
 				_items.add_child(_label(Rules.text("no_fruit"), ""))
 		"dna":
@@ -427,7 +434,7 @@ func _fill_items() -> void:
 				for quality in Rules.QUALITIES:
 					if bag[quality] > 0:
 						var title := Rules.text("use" if animal == "injector" else "quality_" + quality)
-						_card_button(actions, "%s ×%d" % [title, bag[quality]], feed_wanted.emit.bind("dna", animal, quality), true)
+						_feed_button(actions, "%s ×%d" % [title, bag[quality]], "dna", animal, quality)
 			if _items.get_child_count() == 0:
 				_items.add_child(_label(Rules.text("no_dna"), ""))
 	_fit_items.call_deferred()
@@ -468,6 +475,14 @@ func _card(parent: Control, icon: String, title: String, count: int, note := "")
 	actions.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
 	lines.add_child(actions)
 	return actions
+
+
+## It reacts when it is pressed, not when it is let go: with fast feeding the cards may
+## be made new in between.
+func _feed_button(parent: Control, title: String, kind: String, id: String, quality := "", possible := true, style := "") -> void:
+	var button := _card_button(parent, title, feed_wanted.emit.bind(kind, id, quality), possible, style)
+	button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	button.disabled = not possible or not _can_feed
 
 
 func _card_button(parent: Control, title: String, action: Callable, possible: bool, style := "") -> Button:

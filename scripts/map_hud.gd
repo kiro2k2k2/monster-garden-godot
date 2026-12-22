@@ -6,11 +6,9 @@ signal back_wanted
 signal restart_wanted
 signal stop_chosen(stop: Vector2i)
 signal go_wanted(stop: Vector2i, difficulty: String)
-## The test buttons for bosses.
-signal race_finished(stop: Vector2i, won: bool, difficulty: String)
-signal special_finished(won: bool)
 signal _answered(answer: String)
 
+const SKY := Color("#4db4e8")
 const NOWHERE := Vector2i(-99, -99)
 const LEFT_WIDTH := 206
 const RIGHT_WIDTH := 246
@@ -30,7 +28,8 @@ var _love_label: Label
 var _box: PanelContainer
 var _special: Button
 var _buttons: Array[Button] = []
-var _cover: Control
+var _cover: ColorRect
+var _cover_sign: Control
 var _cover_tween: Tween
 
 
@@ -224,7 +223,7 @@ func _fill_stop(lines: Control) -> void:
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 3)
 	top.add_child(words)
-	words.add_child(_label(_long_name(kind), "TitleLabel"))
+	words.add_child(_label(long_name(kind), "TitleLabel"))
 	if is_special:
 		_fill_track(words, run.special_track, "")
 	elif kind == "boss" or run.is_race(_chosen):
@@ -275,27 +274,11 @@ func _short_name(kind: String) -> String:
 	return Rules.text("stat_" + kind) if kind in MapRun.RACE_KINDS else Rules.text("map_" + kind)
 
 
-func _long_name(kind: String) -> String:
+func long_name(kind: String) -> String:
 	return Rules.text("race_title", {"stat": Rules.text("stat_" + kind)}) if kind in MapRun.RACE_KINDS else Rules.text("map_" + kind)
 
 
 # --- windows ---
-
-## Until there are real boss races, two buttons decide how it ends.
-func ask_race(stop: Vector2i, difficulty: String) -> void:
-	var title := _long_name(Game.run.kind(stop))
-	if difficulty != "":
-		title += " · " + Rules.text("boss_" + difficulty)
-	else:
-		difficulty = "normal"
-	_open_window(title, _paragraph(Rules.text("race_test")), [["cancel", Callable()],
-		["test_lose", race_finished.emit.bind(stop, false, difficulty)], ["test_win", race_finished.emit.bind(stop, true, difficulty)]])
-
-
-func ask_special() -> void:
-	_open_window(Rules.text("special_boss"), _paragraph(Rules.text("race_test")), [["cancel", Callable()],
-		["test_lose", special_finished.emit.bind(false)], ["test_win", special_finished.emit.bind(true)]])
-
 
 func _ask_restart() -> void:
 	_open_window(Rules.text("map_restart"), _paragraph(Rules.text("map_restart_text")), [["cancel", Callable()], ["map_restart", restart_wanted.emit]])
@@ -334,8 +317,13 @@ func show_found(title: String, found: Dictionary, order: Array = [], nothing := 
 	for item: Array in counts:
 		var note := "" if item[0] == "injector" else " (%s)" % Rules.text("quality_" + item[1])
 		_found_row(list, "dna_" + item[0], "%s%s  ×%d" % [Rules.text("dna_" + item[0]), note, counts[item]])
+	if found.has("treasure"):
+		var id: String = found.treasure
+		_found_row(list, id, "%s (%s)" % [Rules.item_name(Rules.treasures[id]), Rules.treasure_text(id)])
 	if found.has("egg"):
 		_found_row(list, "egg_" + found.egg, Rules.text("egg_" + found.egg))
+	if found.has("first_win"):
+		list.add_child(_label(Rules.text("boss_first_win"), "SmallLabel"))
 	if found.has("relic"):
 		_relic_card(list, found.relic)
 	if not found.is_empty():
@@ -473,7 +461,7 @@ func _relic_card(parent: Control, id: String) -> VBoxContainer:
 
 func _build_cover() -> void:
 	var sky := ColorRect.new()
-	sky.color = Color("#4db4e8")
+	sky.color = SKY
 	_root.add_child(sky)
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -483,14 +471,18 @@ func _build_cover() -> void:
 	center.add_child(sign)
 	sign.add_child(_label(Rules.text("noob_island"), "TitleLabel"))
 	_cover = sky
+	_cover_sign = sign
 
 
-func cover(on: bool) -> void:
+## White and without a sign after a portal.
+func cover(on: bool, is_white := false) -> void:
 	if _cover_tween:
 		_cover_tween.kill()
 	_root.move_child(_cover, -1)
 	_chosen = NOWHERE
 	if on:
+		_cover.color = Color.WHITE if is_white else SKY
+		_cover_sign.visible = not is_white
 		_cover.modulate.a = 1.0
 		_cover.show()
 	else:

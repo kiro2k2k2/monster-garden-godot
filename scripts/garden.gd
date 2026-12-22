@@ -19,6 +19,13 @@ var intro: Intro
 
 var _nodes: Dictionary = {}  # MonsterData -> Monster
 var _press_at := Vector2.ZERO
+## How many meals are not finished yet, and the number of the newest one.
+var _meals := 0
+var _last_meal := 0
+## Pieces of food in the air.
+var _flying := 0
+## True for a second after every feeding.
+var _feed_wait := false
 
 @onready var island: Island = $Island
 @onready var rig: CameraRig = $CameraRig
@@ -43,7 +50,7 @@ func _ready() -> void:
 	for data in Game.monsters:
 		_add_node(data)
 	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
-	hud.refresh(busy)
+	hud.refresh(busy, _can_feed())
 	Game.changed.connect(_on_changed)
 	if Game.show_intro:
 		Game.show_intro = false
@@ -67,7 +74,7 @@ func _play_intro() -> void:
 
 
 func _on_changed() -> void:
-	hud.refresh(busy)
+	hud.refresh(busy, _can_feed())
 	# While it eats, the look changes later, when it has swallowed.
 	if not busy and _nodes.has(Game.selected):
 		selected_monster().refresh_look()
@@ -111,7 +118,7 @@ func start_over() -> void:
 	Game.start_over()
 	_add_node(Game.selected)
 	rig.reset()
-	hud.refresh(busy)
+	hud.refresh(busy, _can_feed())
 	hud.toast(Rules.text("fresh_start"))
 
 
@@ -133,7 +140,7 @@ func close_map() -> void:
 	_rest(false)
 	rig.camera.make_current()
 	selected_monster().refresh_look()
-	hud.refresh(busy)
+	hud.refresh(busy, _can_feed())
 
 
 func _rest(on: bool) -> void:
@@ -314,8 +321,9 @@ func hatch(egg: String) -> void:
 # --- feeding ---
 
 ## Kinds: "fruit", "brush", "egg" (basic, light, dark) and "dna" (with a quality).
+## The next food can come after a second, even while the monster still eats.
 func feed(kind: String, id: String, quality := "") -> void:
-	if busy:
+	if not _can_feed() or _feed_wait:
 		return
 	var monster := selected_monster()
 	var taken := false
@@ -330,7 +338,12 @@ func feed(kind: String, id: String, quality := "") -> void:
 				hud.toast(Rules.text("stamina_full"))
 	if not taken:
 		return
+	_meals += 1
+	_last_meal += 1
+	var meal := _last_meal
 	_set_busy(true)
+	_feed_wait = true
+	get_tree().create_timer(Rules.data.feeding.cooldown_seconds).timeout.connect(func() -> void: _feed_wait = false)
 	monster.wait_for_food()
 	Sound.play("throw")
 	var item := id
@@ -340,6 +353,7 @@ func feed(kind: String, id: String, quality := "") -> void:
 	elif kind == "dna":
 		item = "dna_" + id
 		pieces = 1 if id == "injector" else int(Rules.data.dna.pieces[quality])
+	_flying += pieces
 	for i in pieces - 1:
 		_throw(monster, item, kind)
 		await get_tree().create_timer(0.2).timeout
@@ -350,7 +364,11 @@ func feed(kind: String, id: String, quality := "") -> void:
 	hud.toast(_give(monster, kind, id, quality))
 	monster.refresh_look()
 	await get_tree().create_timer(0.35).timeout
-	if kind == "egg":
+	# Only the last food in a row ends with joy.
+	if meal != _last_meal:
+		if _flying > 0:
+			monster.wait_for_food()
+	elif kind == "egg":
 		if id == "light":
 			monster.body.play("hop")
 		monster.calm_down()
@@ -359,7 +377,13 @@ func feed(kind: String, id: String, quality := "") -> void:
 		var seconds: float = Rules.data.feeding.done_after_seconds - 0.65
 		monster.celebrate(seconds)
 		await get_tree().create_timer(seconds).timeout
-	_set_busy(false)
+	_meals -= 1
+	if _meals == 0:
+		_set_busy(false)
+
+
+func _can_feed() -> bool:
+	return not busy or _meals > 0
 
 
 func _give(monster: Monster, kind: String, id: String, quality: String) -> String:
@@ -369,8 +393,12 @@ func _give(monster: Monster, kind: String, id: String, quality: String) -> Strin
 	match kind:
 		"fruit":
 			message = Game.give_fruit(monster.data, id)
-			hearts = 7
-			Sound.play("chime")
+			if Rules.treasures.has(id):
+				Sound.play("hatch")
+				Effects.burst(self, head, [Color("#ffc83a"), Color("#ff6a4a"), Color.WHITE], 36)
+			else:
+				hearts = 7
+				Sound.play("chime")
 		"brush":
 			message = Game.give_brush(monster.data, id)
 			hearts = 6
@@ -415,11 +443,12 @@ func _throw(monster: Monster, item: String, kind: String) -> void:
 	var tween := create_tween()
 	tween.tween_method(fly, 0.0, 1.0, Rules.data.feeding.fly_seconds)
 	await tween.finished
+	_flying -= 1
 	picture.queue_free()
 	Sound.play("munch" if kind != "dna" else "click")
 	var color := Color("#ff8fb1")
 	if kind == "fruit":
-		color = Color(Rules.fruits[item].color)
+		color = Color(Rules.treasures[item].color if Rules.treasures.has(item) else Rules.fruits[item].color)
 	elif kind == "egg":
 		color = ItemModels.EGG_COLORS[item.trim_prefix("egg_")][2]
 	Effects.burst(self, monster.body.mouth_position(), [color, Color.WHITE, Color("#ffe27a")], 14 if kind != "dna" else 6)
@@ -489,7 +518,7 @@ func punish() -> void:
 
 func _set_busy(on: bool) -> void:
 	busy = on
-	hud.refresh(busy)
+	hud.refresh(busy, _can_feed())
 
 
 func _poof(monster: Monster, loud := true) -> void:

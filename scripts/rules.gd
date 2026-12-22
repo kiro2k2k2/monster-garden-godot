@@ -8,6 +8,8 @@ const QUALITIES: Array[String] = ["light", "medium", "heavy"]
 var data: Dictionary = {}
 var fruits: Dictionary = {}
 var brushes: Dictionary = {}
+## Rare things from the bosses. They are fed like fruit, but give stats instead of love.
+var treasures: Dictionary = {}
 var texts: Dictionary = {}
 var stats: Array[String] = []
 var animals: Array[String] = []
@@ -28,6 +30,8 @@ func _ready() -> void:
 		fruits[fruit.id] = fruit
 	for brush: Dictionary in _read("res://data/brushes.json"):
 		brushes[brush.id] = brush
+	for treasure: Dictionary in _read("res://data/treasures.json"):
+		treasures[treasure.id] = treasure
 	for animal: Dictionary in _read("res://data/animals.json"):
 		animals_to_wear[animal.id] = animal
 	for song: Dictionary in _read("res://data/songs.json"):
@@ -74,6 +78,12 @@ func dash_cooldown(love: float) -> float:
 
 func add_love(love: float, amount: float) -> float:
 	return clampf(love + amount, data.love.min, data.love.max)
+
+
+## "+5 Run"
+func treasure_text(id: String) -> String:
+	var gifts: Dictionary = treasures[id].stats
+	return ", ".join(gifts.keys().map(func(stat: String) -> String: return "+%d %s" % [int(gifts[stat]), text("stat_" + stat)]))
 
 
 # --- alignment: -100 is devilish, 0 neutral, 100 angelic ---

@@ -48,6 +48,7 @@ func _run() -> void:
 	await _check_intro()
 	_check_tracks()
 	_check_race_rules()
+	_check_boss_rules()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -145,10 +146,11 @@ func _check_shop() -> void:
 func _check_feeding() -> void:
 	var data: Object = _game.selected
 	_garden.feed("fruit", "apple")
-	_garden.feed("fruit", "apple")  # must be ignored, it is still eating
+	_garden.feed("fruit", "apple")  # must be ignored, it comes too early
 	await _until_free()
 	_check("one apple gives 2 love", is_equal_approx(data.love, 2.0))
 	_check("only one apple is used at a time", _game.fruits.apple == 3)
+	await _check_fast_feeding(data)
 	data.love = 99.0
 	_garden.feed("fruit", "apple")
 	await _until_free()
@@ -169,6 +171,57 @@ func _check_feeding() -> void:
 	_garden.feed("dna", "injector", "light")
 	await _until_free()
 	_check("a full stamina bar wastes no injector", _game.dna.injector.light == 2)
+
+
+## One food every second, while the monster is still eating the last one.
+func _check_fast_feeding(data: Object) -> void:
+	_game.fruits.apple = 5
+	data.love = 0.0
+	data.align = 0.0
+	_game.gift_dna()
+	var rabbit: int = _game.dna.rabbit.heavy
+	var light: int = _game.eggs.light
+	var run: float = data.stats.run
+	var thrown := 0
+	var overlap := false
+	var saved := true
+	for food: Array in [["fruit", "apple", ""], ["dna", "rabbit", "heavy"], ["fruit", "apple", ""], ["egg", "light", ""], ["fruit", "apple", ""], ["dna", "rabbit", "heavy"]]:
+		overlap = overlap or _garden._meals > 0
+		_garden.feed(food[0], food[1], food[2])
+		thrown += 1
+		# A save in this moment has every food either still in the bag or already eaten.
+		_game.save()
+		var now: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_game.save_path))
+		var me: Dictionary = now.monsters[now.selected]
+		saved = saved and (5 - now.fruits.apple) * 2 == me.love and (rabbit - now.dna.rabbit.heavy) * 3 == me.stats.run - run
+		for i in 21:
+			await process_frame
+	_check("a new food can be given every second while it still eats", overlap and _garden._last_meal >= thrown)
+	await _until_free()
+	_check("fast feeding loses nothing and doubles nothing", _game.fruits.apple == 2 and is_equal_approx(data.love, 6.0) and _game.dna.rabbit.heavy == rabbit - 2
+		and is_equal_approx(data.stats.run, run + 6.0) and _game.eggs.light == light - 1 and is_equal_approx(data.align, 8.0) and _game._thrown.is_empty())
+	_check("food in the air is not lost if the game closes", saved)
+	data.stats.stamina = _rules.data.stats.stamina_max - 1
+	_game.dna.injector.light = 3
+	for i in 2:
+		_garden.feed("dna", "injector", "light")
+		for k in 21:
+			await process_frame
+	await _until_free()
+	_check("fast feeding wastes no injector", _game.dna.injector.light == 2)
+	_game.fruits.monkeystaff = 1
+	_garden.feed("fruit", "monkeystaff")
+	await _until_free()
+	_check("the Monkey King Staff gives 5 run and no love", is_equal_approx(data.stats.run, run + 11.0) and is_equal_approx(data.love, 6.0) and _game.fruits.monkeystaff == 0)
+	data.stats.stamina = 1.0
+	data.stats.run = run
+	data.align = 0.0
+	_game.dna.rabbit.heavy = 0
+	_game.dna.injector.light = 0
+	for animal: String in _rules.animals:
+		for quality: String in _game.dna[animal]:
+			_game.dna[animal][quality] = 0
+	_game.fruits.apple = 3
 
 
 func _check_alignment() -> void:
@@ -548,6 +601,40 @@ func _finish_race(sim: RefCounted, plays: bool) -> int:
 	return sim.rank(sim.player)
 
 
+func _check_boss_rules() -> void:
+	var none: Array[String] = []
+	var parts: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = 40.0
+	monster.stats.climb = 20.0
+	var last := 0.0
+	var harder := true
+	for difficulty: String in ["normal", "hard", "vhard", "extreme"]:
+		var speed := 0.0
+		for i in 30:
+			var sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "boss", 9, difficulty)
+			var animals := {}
+			for racer: RefCounted in sim.racers.slice(1):
+				animals[racer.data.equip.values()[0]] = true
+				harder = harder and racer.data.equip.values().all(func(animal: String) -> bool: return animal == racer.data.equip.values()[0])
+				for stat: String in racer.base:
+					speed += racer.base[stat]
+			harder = harder and animals.size() == 5 and sim.racers.size() == 6 and sim.racers[1].data.name == "Rex"
+		harder = harder and speed > last
+		last = speed
+	_check("boss rivals wear 5 different full costumes and get faster with every difficulty", harder)
+	var fair := true
+	var sides := {}
+	for i in 40:
+		var sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "special", 0)
+		var champion: RefCounted = sim.racers[1]
+		sides[signf(champion.data.align)] = true
+		fair = fair and sim.racers.size() == 2 and is_equal_approx(champion.data.stats.run, 36.0) and is_equal_approx(champion.data.stats.climb, 28.0) and champion.data.equip.size() >= 5 and absf(champion.data.align) == 96.0
+		fair = fair and is_equal_approx(champion.base.climb, 2.0 + 1.1 * sqrt(28.0))
+	_check("the Special Boss is alone, has 90% of the stats and 10 more in the weakest", fair and sides.size() == 2)
+
+
 func _check_race_rules() -> void:
 	var none: Array[String] = []
 	var sim := _new_race(none, 9.0)
@@ -678,6 +765,39 @@ func _check_race(world: Node) -> void:
 	await _until_map_free()
 
 
+func _open_race(world: Node, stop: Vector2i, difficulty: String) -> void:
+	world.go(stop, difficulty)
+	while world.race == null or world.race.hud == null:
+		await process_frame
+
+
+func _check_special_race(world: Node) -> void:
+	await _open_race(world, world.land.SPECIAL, "")
+	_check("the Special Boss race has 2 racers and 8 parts", world.race.sim.racers.size() == 2 and world.race.sim.track.parts == _game.run.special_track)
+	world.race.hud.back_wanted.emit()
+	await _until_map_free()
+	_check("Back keeps the only try", not _game.run.special_used)
+	var lives: int = _game.run.lives
+	var before := [_game.coins, _game.eggs.duplicate(), _game.selected.love]
+	await _open_race(world, world.land.SPECIAL, "")
+	world.race.hud.close_window()
+	world.race.finished.emit({"rank": 2, "order": world.race.sim.order()})
+	await _until_map_free()
+	_check("losing against the Special Boss costs nothing, but the try is used", _game.run.special_used and _game.run.lives == lives and before == [_game.coins, _game.eggs, _game.selected.love])
+
+
+func _check_boss_race(world: Node) -> void:
+	var stop: Vector2i = _game.run.boss()
+	var lives: int = _game.run.lives
+	await _open_race(world, stop, "extreme")
+	_check("the boss is a real race", world.race.sim.racers.size() == 6 and world.race.sim.track.parts.size() == 8)
+	world.race.hud.close_window()
+	world.race.finished.emit({"rank": 5, "order": world.race.sim.order()})
+	await _until_map_free()
+	_check("losing against the boss costs 1 life, it can be tried again", _game.run.lives == lives - 1 and stop in _game.run.open_stops() and _at_stop(world, _game.run.place))
+	_game.run.lives = lives
+
+
 func _check_mini_race(world: Node) -> void:
 	var before := JSON.stringify(_game.run.to_save())
 	var stop: Vector2i = _game.run.open_stops()[0]
@@ -759,8 +879,12 @@ func _check_world_map() -> void:
 	world.finish_race(next, false, "normal")
 	await _until_map_free()
 	_check("losing costs 1 life and 1 love, the monster stays", _game.run.lives == 2 and is_equal_approx(_game.selected.love, maxf(love - 1.0, -100.0)) and _game.run.place == Vector2i(0, 2) and _at_stop(world, Vector2i(0, 2)))
-	world.finish_special(true)
+	await _check_special_race(world)
+	var coins_now: int = _game.coins
+	var dark: int = _game.eggs.dark
+	world.finish_special(true, "dark", [])
 	await _until_map_free()
+	_check("a beaten dark champion leaves a dark egg and 20 to 25 coins", _game.eggs.dark == dark + 1 and _game.coins >= coins_now + 20 and _game.coins <= coins_now + 25)
 	world.go(world.land.SPECIAL, "")
 	_check("the Special Boss can be tried once", _game.run.special_used and not world.hud.is_window_open())
 
@@ -782,8 +906,12 @@ func _check_world_map() -> void:
 	_check("the rest gives 1 life back", _game.run.lives == 3 and _game.run.open_stops() == [_game.run.boss()])
 	relics = _game.run.relics.size()
 	var eggs: int = _game.eggs.light + _game.eggs.dark
+	await _check_boss_race(world)
+	var staffs: int = _game.fruits.get("monkeystaff", 0)
 	world.finish_race(_game.run.boss(), true, "normal")
 	await _until_map_free()
+	_check("the boss gives the Monkey King Staff and an injector", _game.fruits.monkeystaff == staffs + 1 and _game.dna.injector.light >= 1)
+	_check("after the portal the monster can be seen in full size", world.monster.visible and world.monster.scale.is_equal_approx(Vector3.ONE) and world.hud.visible and world.rig.target == world.monster and world.rig.keys_enabled)
 	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and _game.boss_beaten)
 	_check("then a new map begins with the same relics", _game.run.cleared.is_empty() and _game.run.relics.size() >= relics and relics > 0 and _at_stop(world, Vector2i(1, -1)))
 	for i in 3:
