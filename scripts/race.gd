@@ -108,6 +108,7 @@ func start() -> void:
 	rig.distance = DISTANCE
 	rig.look_ahead = 0.24
 	hud.show_race()
+	land.lift_start_sign()
 	Sound.play_race()
 
 
@@ -150,7 +151,6 @@ func _go() -> void:
 	state = State.RUNNING
 	hud.big_text(Rules.text("race_go"), 0.9)
 	Sound.play("race_go", -6.0)
-	land.lift_start_sign()
 	for runner in _runners:
 		runner.monster.start_travel("run")
 

@@ -603,6 +603,16 @@ func _check_race(world: Node) -> void:
 	race.hud.close_window()
 	_game.selected.stats.stamina = 3.0
 	_game.selected.races = 9
+	while race.state != 2:
+		await process_frame
+	for code: Key in [KEY_SHIFT, KEY_SPACE]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = true
+		root.push_input(event)
+	for i in 3:
+		await process_frame
+	_check("Shift and Space start nitro and dash", race.sim.player.is_using_nitro and race.sim.player.is_dashing)
 	var styles := {}
 	var close := true
 	for i in 9000:

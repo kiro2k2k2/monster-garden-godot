@@ -27,7 +27,7 @@ Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, 
 | H | Hide or show all menus |
 | Esc | Close a window |
 
-The **World Map** button opens Noob Island: pick a path, win DNA and find relics. The races themselves are still test buttons (Win and Lose).
+The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Only the two bosses still have test buttons.
 
 The **Test** button gives coins, eggs and DNA.
 

@@ -171,7 +171,8 @@ func refresh(delta: float, is_running: bool) -> void:
 	if place != _shown_place:
 		_shown_place = place
 		_place.text = place_name(place)
-	var kind := _sim.track.kind_at(player.distance)
+	# In front of the start line the first part counts already.
+	var kind := _sim.track.parts[_sim.track.part_at(player.distance)]
 	if kind != _ground:
 		_ground = kind
 		_terrain.icon.texture = load("res://assets/icons/stop_%s.png" % kind)
@@ -275,6 +276,7 @@ func _show_keys() -> void:
 # --- before the start ---
 
 func show_race() -> void:
+	_asks_key = ""
 	for part in _only_racing:
 		part.show()
 
