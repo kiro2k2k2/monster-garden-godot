@@ -48,9 +48,9 @@ func _ready() -> void:
 	_picture = picture(kind, 1.9 if kind != "boss" else 2.4)
 	_picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_picture)
-	var glow := MeshPainter.toon(false, 0.0, 1.0, 0.0)
+	var glow := MeshPainter.toon(true, 0.0, 0.5, 0.0)
 	var ring := MeshPainter.new()
-	ring.lathe(Vector3.ZERO, PackedVector2Array([Vector2(RADIUS + 0.12, 0), Vector2(RADIUS + 0.2, 0.09), Vector2(RADIUS + 0.34, 0.09), Vector2(RADIUS + 0.42, 0)]), PackedColorArray([Color("#fff3a0")]), Basis.IDENTITY, 40)
+	ring.lathe(Vector3.ZERO, PackedVector2Array([Vector2(RADIUS + 0.06, 0.05), Vector2(RADIUS + 0.14, 0.2), Vector2(RADIUS + 0.42, 0.2), Vector2(RADIUS + 0.56, 0.0)]), PackedColorArray([Color("#fff7b0"), Color("#ffee58"), Color("#ffd21f"), Color("#ffb300")]), Basis.IDENTITY, 40)
 	_ring = ring.add_to(self, Vector3(0, 0.02, 0), glow)
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var arrow := MeshPainter.new()
@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 	_picture.position.y = 1.35 + (0.12 * sin(_time * 2.4) if is_open else 0.0)
 	_picture.scale = Vector3.ONE * (1.0 + 0.07 * sin(_time * 4.8) if is_open else 0.8)
 	_arrow.position.y = (2.75 if kind != "boss" else 3.0) + 0.22 * absf(sin(_time * 3.2))
-	_ring.scale = Vector3.ONE * (1.0 + 0.05 * sin(_time * 4.8))
+	_ring.scale = Vector3.ONE * (1.03 + 0.05 * sin(_time * 4.8))
 
 
 ## Things at the left and right, where no way begins or ends.

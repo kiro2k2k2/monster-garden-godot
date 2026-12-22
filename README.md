@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster). The game saves by itself.
+Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster). The game saves by itself.
 
 ## Open it
 
@@ -27,7 +27,9 @@ Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monster
 | H | Hide or show all menus |
 | Esc | Close a window |
 
-The **Test** button gives coins, eggs and DNA until races give rewards in Phase 3.
+The **World Map** button opens Noob Island: pick a path, win DNA and find relics. The races themselves are still test buttons (Win and Lose).
+
+The **Test** button gives coins, eggs and DNA.
 
 ## Saves
 
@@ -39,7 +41,7 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 |---|---|
 | `data/` | Rules, fruits, brushes, animals, songs and texts (English and German). Change balance numbers here. |
 | `scenes/` | `main.tscn` is the garden, `monster.tscn` one monster, `hud.tscn` the menus |
-| `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. |
+| `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. `world_map.gd` does the same for the map: `map_run.gd` holds the random paths, `map_land.gd` builds the island from them. |
 | `shaders/` | Cartoon shading, outlines, ground, water and sky |
 | `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
 | `tools/` | Music and sound makers, item pictures and the one-file browser build |

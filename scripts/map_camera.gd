@@ -6,7 +6,7 @@ extends Node3D
 const PITCH := -0.88
 const MIN_DISTANCE := 6.0
 const MAX_DISTANCE := 70.0
-const START_DISTANCE := 15.0
+const START_DISTANCE := 17.0
 const SMOOTH := 7.0
 const KEY_SPEED := 1.8
 
@@ -54,7 +54,7 @@ func _place(ease: float) -> void:
 	_now_distance = lerpf(_now_distance, distance, ease)
 	var back := Basis.from_euler(Vector3(PITCH, _now_yaw, 0)) * Vector3.BACK
 	# Far away it looks further ahead, so the whole island fits.
-	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * 0.1
+	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * 0.15
 	camera.look_at_from_position(_now_point + ahead + back * _now_distance, _now_point + ahead)
 
 
