@@ -433,7 +433,7 @@ func _check_random_maps() -> void:
 		if i % 6 == 5:
 			longer = longer and run.rows == 5 and run.open_stops() == [run.boss()]
 			continue
-		longer = longer and run.rows == 9 and run.stops.slice(0, 4) == short.stops.slice(0, 4) and run.stops[8] == ["rest", "rest", "rest"] and run.stops.slice(4, 8).all(func(row: Array) -> bool: return "rest" not in row)
+		longer = longer and run.has_grown and run.rows == 9 and run.stops.slice(0, 4) == short.stops.slice(0, 4) and run.stops[8] == ["rest", "rest", "rest"] and run.stops.slice(4, 8).all(func(row: Array) -> bool: return "rest" not in row)
 		for row in range(1, 9):
 			for lane in 3:
 				longer = longer and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row))

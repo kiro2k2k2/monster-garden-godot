@@ -491,6 +491,9 @@ func open_map() -> void:
 	if run == null or run.is_over():
 		run = MapRun.create(run if run and run.lives > 0 else null)
 		_done()
+	elif run.has_grown:
+		run.has_grown = false
+		_done()
 
 
 func open_chest(stop: Vector2i) -> Dictionary:

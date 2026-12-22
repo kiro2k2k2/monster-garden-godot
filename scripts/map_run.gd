@@ -27,6 +27,8 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
+## True until the new rows of a short map from before are saved.
+var has_grown := false
 
 
 ## A new random map. "before" keeps its lives and relics, after a won boss.
@@ -257,6 +259,7 @@ func _grow(rule: Dictionary) -> void:
 	ways = ways.filter(func(way: Array) -> bool: return way[0].y < first)
 	rows = int(rule.rows)
 	_roll_rows(rule, first)
+	has_grown = true
 
 
 ## Maps from before the tracks were saved get new ones.
