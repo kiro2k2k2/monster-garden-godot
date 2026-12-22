@@ -1,7 +1,45 @@
 {
-  "source": "Numbers taken from the browser game's index.html (startFruit, stepFruit, dashCdFor, freshState).",
+  "source": "Numbers taken from the browser game's index.html.",
+  "garden": { "max_monsters": 12, "name_length": 14 },
+  "start": { "coins": 20, "fruits": { "apple": 3 }, "eggs": { "basic": 2, "light": 1, "dark": 1 }, "monster": "basic" },
+  "stats": {
+    "order": ["run", "climb", "swim", "fly", "stamina"],
+    "start": 1,
+    "stamina_max": 7,
+    "colors": { "run": "#ff7a59", "climb": "#a8794a", "swim": "#3aa0d8", "fly": "#e7b72e", "stamina": "#2f8f5b" }
+  },
   "love": { "min": -100, "max": 100, "start": 0, "hearts_float_from": 50 },
   "dash_cooldown": { "base_seconds": 6.0, "change_per_10_love": 0.05 },
-  "start_fruits": { "apple": 3 },
-  "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5 }
+  "alignment": {
+    "labels": [
+      { "from": 80, "id": "angelic", "boost": 10, "stats": ["fly", "swim"] },
+      { "from": 60, "id": "holy", "boost": 9, "stats": ["fly", "swim"] },
+      { "from": 40, "id": "light", "boost": 8, "stats": ["fly", "swim"] },
+      { "from": 25, "id": "happy", "boost": 7, "stats": ["fly", "swim"] },
+      { "from": 15, "id": "cheerful", "boost": 5, "stats": ["fly", "swim"] },
+      { "above": -15, "id": "neutral", "boost": 0, "stats": [] },
+      { "above": -25, "id": "grumpy", "boost": 5, "stats": ["run", "climb"] },
+      { "above": -40, "id": "annoyed", "boost": 7, "stats": ["run", "climb"] },
+      { "above": -60, "id": "dark", "boost": 8, "stats": ["run", "climb"] },
+      { "above": -80, "id": "unholy", "boost": 9, "stats": ["run", "climb"] },
+      { "above": -1000, "id": "devilish", "boost": 10, "stats": ["run", "climb"] }
+    ],
+    "beast": { "id": "beast", "boost": 3, "stats": ["run", "climb", "swim", "fly"], "basic_eggs": 4 },
+    "king": { "id": "king", "boost": 6, "stats": ["run", "climb", "swim", "fly"], "basic_eggs": 8 },
+    "calm_within": 6,
+    "egg_step": 8,
+    "basic_egg_step": 6
+  },
+  "dna": {
+    "quality": { "light": 1, "medium": 2, "heavy": 3 },
+    "pieces": { "light": 3, "medium": 5, "heavy": 8 },
+    "animals": { "rabbit": "run", "gorilla": "climb", "dolphin": "swim", "eagle": "fly", "injector": "stamina" }
+  },
+  "shop": {
+    "egg_price": 250,
+    "egg_chance": { "basic": 0.6, "light": 0.55, "dark": 0.55 },
+    "brush_price": 100
+  },
+  "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5 },
+  "test_gifts": { "coins": 50, "eggs": 1, "dna": 3 }
 }

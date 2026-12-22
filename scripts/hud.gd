@@ -1,64 +1,77 @@
 class_name Hud
 extends CanvasLayer
-## Everything drawn over the garden: monster card, fruit button, messages, help.
+## All menus over the garden. Shows what Game knows, and asks the garden to act.
 
-signal feed_pressed
-signal refill_pressed
-signal new_monster_pressed
+signal hatch_wanted(egg: String)
+signal feed_wanted(kind: String, id: String, quality: String)
+signal select_wanted(monster: MonsterData)
+signal release_wanted(monster: MonsterData)
+## True when a window opens, false when it closes.
+signal window_opened(open: bool)
 
+const TABS: Array[String] = ["eggs", "fruit", "dna"]
+
+var _busy := false
+var _tab := "eggs"
 var _toast_tween: Tween
+var _window: Control
+var _shop_open := false
+var _warned := false
+var _listed: MonsterData
 
-@onready var _name_label: Label = %NameLabel
-@onready var _love_bar: ProgressBar = %LoveBar
-@onready var _love_label: Label = %LoveLabel
-@onready var _dash_label: Label = %DashLabel
-@onready var _feed_button: Button = %FeedButton
-@onready var _count_label: Label = %CountLabel
-@onready var _new_button: Button = %NewButton
-@onready var _feed_label: Label = %FeedLabel
-@onready var _toast: PanelContainer = %Toast
-@onready var _toast_label: Label = %ToastLabel
-@onready var _help: Control = %Help
-@onready var _help_label: Label = %HelpLabel
+var _coins_label: Label
+var _list_title: Label
+var _list: VBoxContainer
+var _name_label: Label
+var _born_label: Label
+var _align_label: Label
+var _align_bar: AlignBar
+var _stat_rows: Dictionary = {}  # stat -> [bar, value label, boost label]
+var _love_name: Label
+var _love_bar: ProgressBar
+var _love_label: Label
+var _dash_label: Label
+var _items: HBoxContainer
+var _items_box: PanelContainer
+var _tab_buttons: Dictionary = {}
+var _toast: PanelContainer
+var _toast_label: Label
+var _flash: ColorRect
+var _shop_grid: Control
 
-var _apples := 0
+@onready var _root: Control = $Root
 
 
 func _ready() -> void:
-	_help_label.text = Rules.text("help")
-	_toast.modulate.a = 0.0
-	_new_button.text = Rules.text("new_monster")
-	_new_button.pressed.connect(new_monster_pressed.emit)
-	_feed_button.pressed.connect(func() -> void:
-		if _apples > 0:
-			feed_pressed.emit()
-		else:
-			refill_pressed.emit())
+	_build_top()
+	_build_list()
+	_build_monster_panel()
+	_build_items()
+	_build_toast()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.physical_keycode == KEY_H:
-		_help.visible = not _help.visible
+	if not event.is_pressed() or event.is_echo():
+		return
+	if event.physical_keycode == KEY_ESCAPE and is_window_open():
+		close_window()
+	elif event.physical_keycode == KEY_H and not is_window_open():
+		_root.visible = not _root.visible
 
 
-func show_monster(monster: Monster) -> void:
-	_name_label.text = monster.monster_name
-	_love_bar.value = monster.love
-	_love_label.text = "%s %d" % [Rules.text("love"), roundi(monster.love)]
-	_dash_label.text = Rules.text("dash_cooldown", {"seconds": "%.1f" % Rules.dash_cooldown(monster.love)})
+# --- used by the garden ---
 
-
-func show_apples(count: int, busy: bool) -> void:
-	_apples = count
-	_count_label.text = "x%d" % count
-	_feed_label.text = Rules.text("feed") if count > 0 else Rules.text("get_apples")
-	_feed_button.disabled = busy
-	_new_button.disabled = busy
-
-
-## Middle of the fruit button on screen. The apple starts flying from there.
-func feed_button_center() -> Vector2:
-	return _feed_button.get_global_rect().get_center()
+func refresh(busy: bool) -> void:
+	_busy = busy
+	_coins_label.text = Rules.text("coins", {"count": Game.coins})
+	_fill_list()
+	_fill_monster_panel()
+	_fill_items()
+	if _shop_open:
+		_fill_shop()
+	if not Game.save_works and not _warned:
+		_warned = true
+		toast(Rules.text("save_failed"))
 
 
 func toast(message: String) -> void:
@@ -67,5 +80,560 @@ func toast(message: String) -> void:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.15)
-	_toast_tween.tween_interval(2.6)
+	_toast_tween.tween_interval(2.8)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+func flash() -> void:
+	_flash.color.a = 0.6
+	create_tween().tween_property(_flash, "color:a", 0.0, 0.6)
+
+
+## Thrown food starts here.
+func throw_from() -> Vector2:
+	return _items_box.get_global_rect().get_center()
+
+
+func is_window_open() -> bool:
+	return _window != null
+
+
+# --- top bar ---
+
+func _build_top() -> void:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_root.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var purse := PanelContainer.new()
+	purse.theme_type_variation = "ItemCard"
+	bar.add_child(purse)
+	var row := HBoxContainer.new()
+	purse.add_child(row)
+	row.add_child(_icon("coin", 26))
+	_coins_label = _label("", "")
+	row.add_child(_coins_label)
+	bar.add_child(_button("shop", _open_shop))
+	bar.add_child(_button("help", _open_help))
+	bar.add_child(_button("test", _open_test, "Plain"))
+
+
+# --- list of monsters ---
+
+func _build_list() -> void:
+	var box := _panel(Control.PRESET_TOP_LEFT, Vector2(206, 0))
+	var lines := VBoxContainer.new()
+	box.add_child(lines)
+	_list_title = _label("", "")
+	lines.add_child(_list_title)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lines.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 4)
+	scroll.add_child(_list)
+
+
+func _fill_list() -> void:
+	_list_title.text = "%s  %d/%d" % [Rules.text("your_monsters"), Game.monsters.size(), int(Rules.data.garden.max_monsters)]
+	_clear(_list)
+	for monster in Game.monsters:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		_list.add_child(row)
+		var choose := Button.new()
+		choose.theme_type_variation = "Plain"
+		choose.toggle_mode = true
+		choose.button_pressed = monster == Game.selected
+		choose.focus_mode = Control.FOCUS_NONE
+		choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choose.custom_minimum_size.y = 44
+		choose.pressed.connect(func() -> void:
+			choose.button_pressed = monster == Game.selected
+			select_wanted.emit(monster))
+		row.add_child(choose)
+		var inside := HBoxContainer.new()
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		choose.add_child(inside)
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		var dot := Panel.new()
+		var style := StyleBoxFlat.new()
+		var skin := monster.look().skin_hsl()
+		style.bg_color = MonsterLook.from_hsl(skin.x, skin.y, skin.z)
+		style.border_color = AlignBar.LINE
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(12)
+		dot.add_theme_stylebox_override("panel", style)
+		dot.custom_minimum_size = Vector2(22, 22)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inside.add_child(dot)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", -6)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inside.add_child(words)
+		var title := _label(monster.name, "")
+		title.clip_text = true
+		title.add_theme_font_size_override("font_size", 16)
+		words.add_child(title)
+		words.add_child(_label(_align_name(monster), "SmallLabel"))
+		if Game.monsters.size() > 1:
+			var away := _button("", _ask_release.bind(monster), "Plain")
+			away.text = "×"
+			away.tooltip_text = Rules.text("release_title", {"name": monster.name})
+			away.disabled = _busy
+			row.add_child(away)
+	var scroll := _list.get_parent() as ScrollContainer
+	scroll.custom_minimum_size.y = minf(Game.monsters.size() * 48.0, 340.0)
+	if Game.selected != _listed:
+		_listed = Game.selected
+		get_tree().process_frame.connect(_show_chosen_row, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+## Scrolls a long list to the selected monster.
+func _show_chosen_row() -> void:
+	var place := Game.monsters.find(Game.selected)
+	if place >= 0 and place < _list.get_child_count():
+		(_list.get_parent() as ScrollContainer).ensure_control_visible(_list.get_child(place))
+
+
+# --- selected monster ---
+
+func _build_monster_panel() -> void:
+	var box := _panel(Control.PRESET_TOP_RIGHT, Vector2(272, 0))
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 3)
+	box.add_child(lines)
+	var top := HBoxContainer.new()
+	lines.add_child(top)
+	_name_label = _label("", "TitleLabel")
+	_name_label.clip_text = true
+	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_name_label)
+	top.add_child(_button("rename", _ask_rename, "Plain"))
+	_born_label = _label("", "SmallLabel")
+	_born_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(_born_label)
+	_align_bar = AlignBar.new()
+	lines.add_child(_align_bar)
+	_align_label = _label("", "SmallLabel")
+	_align_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_align_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(_align_label)
+	for stat in Rules.stats:
+		var row := _stat_row(lines, Color(Rules.data.stats.colors[stat]))
+		row[0].text = Rules.text("stat_" + stat)
+		_stat_rows[stat] = row
+	var love := _stat_row(lines, Color("#ff6f9c"))
+	_love_name = love[0]
+	_love_bar = love[1]
+	_love_label = love[2]
+	_dash_label = _label("", "SmallLabel")
+	lines.add_child(_dash_label)
+
+
+## Name, bar, value and bonus in one line.
+func _stat_row(parent: Control, color: Color) -> Array:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var title := _label("", "")
+	title.add_theme_font_size_override("font_size", 16)
+	title.custom_minimum_size.x = 74
+	row.add_child(title)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.custom_minimum_size.y = 15
+	bar.step = 0.01
+	var fill: StyleBoxFlat = _root.theme.get_stylebox("fill", "ProgressBar").duplicate()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+	var value := _label("", "")
+	value.add_theme_font_size_override("font_size", 16)
+	value.custom_minimum_size.x = 34
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	var boost := _label("", "SmallLabel")
+	boost.add_theme_color_override("font_color", Color("#2f8f5b"))
+	boost.custom_minimum_size.x = 30
+	row.add_child(boost)
+	return [title, bar, value, boost]
+
+
+func _fill_monster_panel() -> void:
+	var monster := Game.selected
+	_name_label.text = monster.name
+	_born_label.text = Rules.text("born_" + monster.born, {"align": _align_name(monster)})
+	_align_bar.value = monster.align
+	var label := Rules.alignment_of(monster)
+	_align_label.text = "%s%s · %s" % ["+" if monster.align > 0.0 else "", Rules.number(monster.align), _align_name(monster)]
+	if label.boost > 0:
+		var names := PackedStringArray()
+		for stat: String in label.stats:
+			names.append(Rules.text("stat_" + stat))
+		_align_label.text += "\n" + Rules.text("boost", {"percent": int(label.boost), "stats": " + ".join(names)})
+	var most := 0.0
+	for stat in Rules.stats:
+		most = maxf(most, monster.stats[stat])
+	for stat in Rules.stats:
+		var row: Array = _stat_rows[stat]
+		var value: float = monster.stats[stat]
+		row[1].max_value = Rules.data.stats.stamina_max if stat == "stamina" else maxf(10.0, ceilf(most * 1.2 / 5.0) * 5.0)
+		row[1].value = value
+		row[2].text = Rules.number(value)
+		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat))
+		row[3].text = "+" + Rules.number(boost) if boost > 0.0 else ""
+	_love_name.text = Rules.text("love" if monster.love >= 0.0 else "hate")
+	_love_bar.value = absf(monster.love)
+	_love_label.text = str(roundi(monster.love))
+	_dash_label.text = Rules.text("dash_cooldown", {"seconds": "%.1f" % Rules.dash_cooldown(monster.love)})
+
+
+func _align_name(monster: MonsterData) -> String:
+	return Rules.text("align_" + Rules.alignment_of(monster).id)
+
+
+# --- things to hatch and feed ---
+
+func _build_items() -> void:
+	var place := VBoxContainer.new()
+	place.add_theme_constant_override("separation", 6)
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(place)
+	place.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	place.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	place.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	place.alignment = BoxContainer.ALIGNMENT_END
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.add_child(tabs)
+	for tab in TABS:
+		var button := _button(tab, _open_tab.bind(tab), "Plain")
+		button.toggle_mode = true
+		button.custom_minimum_size.x = 90
+		tabs.add_child(button)
+		_tab_buttons[tab] = button
+	_items_box = PanelContainer.new()
+	_items_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	place.add_child(_items_box)
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_items_box.add_child(scroll)
+	_items = HBoxContainer.new()
+	_items.add_theme_constant_override("separation", 6)
+	scroll.add_child(_items)
+
+
+func _open_tab(tab: String) -> void:
+	_tab = tab
+	(_items.get_parent() as ScrollContainer).scroll_horizontal = 0
+	_fill_items()
+
+
+func _fill_items() -> void:
+	for tab: String in _tab_buttons:
+		_tab_buttons[tab].button_pressed = tab == _tab
+	_clear(_items)
+	match _tab:
+		"eggs":
+			for egg in Rules.EGGS:
+				var count := int(Game.eggs[egg])
+				var actions := _card(_items, "egg_" + egg, Rules.text("egg_" + egg), count)
+				_card_button(actions, Rules.text("hatch"), _ask_hatch.bind(egg), count > 0)
+				_card_button(actions, Rules.text("feed"), feed_wanted.emit.bind("egg", egg, ""), count > 0, "Plain")
+		"fruit":
+			for id: String in Rules.fruits:
+				if Game.fruits.get(id, 0) > 0:
+					var fruit: Dictionary = Rules.fruits[id]
+					var actions := _card(_items, id, Rules.item_name(fruit), Game.fruits[id], Rules.text("fruit_love", {"love": int(fruit.love)}))
+					_card_button(actions, Rules.text("feed"), feed_wanted.emit.bind("fruit", id, ""), true)
+			for id: String in Rules.brushes:
+				if Game.brushes.get(id, 0) > 0:
+					var actions := _card(_items, id, Rules.item_name(Rules.brushes[id]), Game.brushes[id], " ")
+					_card_button(actions, Rules.text("use"), feed_wanted.emit.bind("brush", id, ""), true)
+			if _items.get_child_count() == 0:
+				_items.add_child(_label(Rules.text("no_fruit"), ""))
+		"dna":
+			for animal in Rules.animals:
+				var bag: Dictionary = Game.dna[animal]
+				if bag.light + bag.medium + bag.heavy <= 0:
+					continue
+				var stat: String = Rules.data.dna.animals[animal]
+				var actions := _card(_items, "dna_" + animal, Rules.text("dna_" + animal), 0, Rules.text("stat_" + stat))
+				for quality in Rules.QUALITIES:
+					if bag[quality] > 0:
+						var title := Rules.text("use" if animal == "injector" else "quality_" + quality)
+						_card_button(actions, "%s ×%d" % [title, bag[quality]], feed_wanted.emit.bind("dna", animal, quality), true)
+			if _items.get_child_count() == 0:
+				_items.add_child(_label(Rules.text("no_dna"), ""))
+	_fit_items.call_deferred()
+
+
+## As wide as the cards need, but never under the side panels.
+func _fit_items() -> void:
+	var scroll := _items.get_parent() as ScrollContainer
+	var needed := _items.get_combined_minimum_size()
+	scroll.custom_minimum_size = Vector2(minf(needed.x, _root.size.x - 50.0), needed.y + (10.0 if needed.x > _root.size.x - 50.0 else 0.0))
+	_items_box.reset_size()
+
+
+## Picture, name and count. Returns the row for the buttons.
+func _card(parent: Control, icon: String, title: String, count: int, note := "") -> HBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "ItemCard"
+	parent.add_child(card)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 1)
+	card.add_child(lines)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(top)
+	top.add_child(_icon(icon, 46))
+	if count > 0 or note == "":
+		top.add_child(_label("×%d" % count, ""))
+	var name_label := _label(title, "")
+	name_label.add_theme_font_size_override("font_size", 15)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lines.add_child(name_label)
+	if note != "":
+		var small := _label(note, "SmallLabel")
+		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(small)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	lines.add_child(actions)
+	return actions
+
+
+func _card_button(parent: Control, title: String, action: Callable, possible: bool, style := "") -> Button:
+	var button := _button("", action, style)
+	button.text = title
+	button.add_theme_font_size_override("font_size", 13)
+	button.disabled = _busy or not possible
+	parent.add_child(button)
+	return button
+
+
+# --- windows ---
+
+func _ask_hatch(egg: String) -> void:
+	if Game.is_full():
+		toast(Rules.text("garden_full"))
+		return
+	_open_window(Rules.text("hatch_title", {"egg": Rules.text("egg_" + egg)}), _paragraph(Rules.text("hatch_ask_" + egg)),
+		[["keep_egg", Callable()], ["hatch_it", hatch_wanted.emit.bind(egg)]])
+
+
+func _ask_release(monster: MonsterData) -> void:
+	_open_window(Rules.text("release_title", {"name": monster.name}), _paragraph(Rules.text("release_ask", {"name": monster.name})),
+		[["release_yes", release_wanted.emit.bind(monster)], ["release_no", Callable()]])
+
+
+func _ask_rename() -> void:
+	var monster := Game.selected
+	var lines := VBoxContainer.new()
+	lines.add_child(_paragraph(Rules.text("rename_ask")))
+	var field := LineEdit.new()
+	field.text = monster.name
+	field.max_length = int(Rules.data.garden.name_length)
+	lines.add_child(field)
+	var rename := func() -> void:
+		var old := monster.name
+		if Game.rename(monster, field.text):
+			toast(Rules.text("renamed", {"old": old, "name": monster.name}))
+	field.text_submitted.connect(func(_text: String) -> void:
+		rename.call()
+		close_window())
+	_open_window(Rules.text("rename_title", {"name": monster.name}), lines, [["cancel", Callable()], ["confirm", rename]])
+	field.grab_focus()
+	field.select_all()
+
+
+func _open_help() -> void:
+	_open_window(Rules.text("help"), _paragraph(Rules.text("help_text")), [["close", Callable()]])
+
+
+func _open_test() -> void:
+	var lines := VBoxContainer.new()
+	lines.add_child(_paragraph(Rules.text("test_note")))
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock]]:
+		var action: Callable = entry[1]
+		lines.add_child(_button(entry[0], func() -> void:
+			action.call()
+			toast(Rules.text("test_added"))))
+	_open_window(Rules.text("test_title"), lines, [["close", Callable()]])
+
+
+func _open_shop() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(840, 440)
+	_shop_grid = VBoxContainer.new()
+	_shop_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_shop_grid)
+	_open_window(Rules.text("shop"), scroll, [["close", Callable()]])
+	_shop_open = true
+	_fill_shop()
+
+
+func _fill_shop() -> void:
+	_clear(_shop_grid)
+	var money := HBoxContainer.new()
+	_shop_grid.add_child(money)
+	money.add_child(_icon("coin", 26))
+	money.add_child(_label(Rules.text("coins", {"count": Game.coins}), ""))
+	var grid := _shop_section()
+	for id: String in Rules.fruits:
+		var fruit: Dictionary = Rules.fruits[id]
+		_shop_card(grid, id, id, Rules.item_name(fruit), Rules.text("fruit_love", {"love": int(fruit.love)}), int(Game.fruits.get(id, 0)))
+	for egg in Rules.EGGS:
+		_shop_card(grid, "egg_" + egg, "egg_" + egg, Rules.text("egg_" + egg), Rules.text("egg_note_" + egg), int(Game.eggs[egg]))
+	_shop_grid.add_child(_label(Rules.text("brushes"), ""))
+	grid = _shop_section()
+	for id: String in Rules.brushes:
+		_shop_card(grid, id, id, Rules.item_name(Rules.brushes[id]), "", int(Game.brushes.get(id, 0)))
+
+
+func _shop_section() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop_grid.add_child(grid)
+	return grid
+
+
+func _shop_card(grid: Control, id: String, icon: String, title: String, note: String, owned: int) -> void:
+	var is_brush := Rules.brushes.has(id)
+	var left := int(Game.stock.get(id, 0))
+	var status := Rules.text("you_have", {"count": owned}) if is_brush else Rules.text("in_stock", {"count": owned, "stock": left})
+	var actions := _card(grid, icon, title, 0, (note + "\n" if note != "" else "") + status)
+	var card := actions.get_parent().get_parent() as Control
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for label: Node in actions.get_parent().get_children():
+		if label is Label:
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var in_stock := is_brush or left > 0
+	var button := _card_button(actions, Rules.text("buy", {"price": Rules.price(id)}) if in_stock else Rules.text("not_in_stock"), func() -> void:
+		if Game.buy(id):
+			Sound.play("coin"), true)
+	button.disabled = not Game.can_buy(id)
+
+
+## Each action is [text key, what to do]. The window closes by itself.
+func _open_window(title: String, content: Control, actions: Array) -> void:
+	close_window()
+	var shade := ColorRect.new()
+	shade.color = Color(0.15, 0.1, 0.25, 0.4)
+	_root.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_window = shade
+	var center := CenterContainer.new()
+	shade.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := PanelContainer.new()
+	center.add_child(box)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 10)
+	box.add_child(lines)
+	lines.add_child(_label(title, "TitleLabel"))
+	lines.add_child(content)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	lines.add_child(row)
+	for entry: Array in actions:
+		var action: Callable = entry[1]
+		row.add_child(_button(entry[0], func() -> void:
+			close_window()
+			if action.is_valid():
+				action.call(), "" if entry == actions.back() else "Plain"))
+	# The toast stays readable over the window.
+	_root.move_child(_toast.get_parent(), -1)
+	window_opened.emit(true)
+
+
+func close_window() -> void:
+	if _window:
+		_window.queue_free()
+		_window = null
+		_shop_open = false
+		window_opened.emit(false)
+
+
+# --- small helpers ---
+
+func _build_toast() -> void:
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_flash)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var place := CenterContainer.new()
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(place)
+	place.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	place.offset_top = 66
+	place.offset_bottom = 120
+	_toast = PanelContainer.new()
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.modulate.a = 0.0
+	place.add_child(_toast)
+	_toast_label = _label("", "")
+	_toast.add_child(_toast_label)
+
+
+func _panel(corner: Control.LayoutPreset, smallest: Vector2) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.custom_minimum_size = smallest
+	_root.add_child(box)
+	box.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 14)
+	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN if corner == Control.PRESET_TOP_RIGHT else Control.GROW_DIRECTION_END
+	return box
+
+
+func _label(text: String, style: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = style
+	return label
+
+
+func _paragraph(text: String) -> Label:
+	var label := _label(text, "")
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 440
+	return label
+
+
+func _button(key: String, action: Callable, style := "") -> Button:
+	var button := Button.new()
+	button.text = Rules.text(key) if key != "" else ""
+	button.theme_type_variation = style
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(Sound.play.bind("click", -14.0))
+	button.pressed.connect(action)
+	return button
+
+
+func _icon(id: String, size: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/icons/%s.png" % id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()

@@ -120,13 +120,25 @@ func is_walkable(x: float, z: float, margin := 0.55) -> bool:
 		and absf(height_at(x, z + 0.3) - height_at(x, z - 0.3)) < 0.36
 
 
-func is_way_clear(from: Vector3, to: Vector3) -> bool:
+## With "keep_center_free" the way must not cross the selected monster's place.
+func is_way_clear(from: Vector3, to: Vector3, keep_center_free := false) -> bool:
 	var steps := int(from.distance_to(to) / 0.3) + 1
 	for i in range(1, steps + 1):
 		var p := from.lerp(to, float(i) / steps)
 		if not is_walkable(p.x, p.z):
 			return false
+		if keep_center_free and Vector2(p.x, p.z).distance_to(CENTER) < 1.7:
+			return false
 	return true
+
+
+## A random place for a monster near the middle.
+func random_spot() -> Vector3:
+	for i in 200:
+		var at := CENTER + Vector2.from_angle(randf() * TAU) * randf_range(2.6, 5.5)
+		if is_walkable(at.x, at.y):
+			return ground_point(at.x, at.y)
+	return ground_point(CENTER.x - 2.5, CENTER.y)
 
 
 # --- building ---

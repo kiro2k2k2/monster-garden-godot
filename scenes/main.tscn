@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/garden.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/island.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5"]
 [ext_resource type="Shader" path="res://shaders/sky.gdshader" id="6"]
 
@@ -38,8 +37,6 @@ directional_shadow_max_distance = 60.0
 
 [node name="Island" type="Node3D" parent="."]
 script = ExtResource("2")
-
-[node name="Monster" parent="." instance=ExtResource("4")]
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3")

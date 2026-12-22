@@ -107,8 +107,15 @@ func add_to(parent: Node3D, position := Vector3.ZERO, material: Material = null)
 	return node
 
 
+static var _materials: Dictionary = {}
+
+
+## Meshes with the same settings share one material, which is faster to draw.
 static func toon(outline := true, sway := 0.0, glow := 0.0, paint := 0.09,
 		line_width := 0.0026) -> ShaderMaterial:
+	var key := "%s %s %s %s %s" % [outline, sway, glow, paint, line_width]
+	if _materials.has(key):
+		return _materials[key]
 	var material := ShaderMaterial.new()
 	material.shader = TOON
 	material.set_shader_parameter("sway", sway)
@@ -120,6 +127,7 @@ static func toon(outline := true, sway := 0.0, glow := 0.0, paint := 0.09,
 		line.set_shader_parameter("sway", sway)
 		line.set_shader_parameter("width", line_width)
 		material.next_pass = line
+	_materials[key] = material
 	return material
 
 

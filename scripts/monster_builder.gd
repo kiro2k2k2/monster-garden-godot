@@ -26,6 +26,8 @@ var wobble: Node3D
 ## Front of the mouth, relative to the head.
 var mouth_point := Vector3.ZERO
 var head_top := 0.46
+## Floats over holy monsters.
+var halo: Node3D
 
 var _skin: Color
 var _skin_light: Color
@@ -41,12 +43,15 @@ var _muzzle_size := Vector3(0.36, 0.23, 0.27)
 
 func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	look = monster_look
-	_skin = MonsterLook.from_hsl(look.hue, look.saturation, look.lightness)
-	_skin_light = MonsterLook.from_hsl(look.hue + 0.015, look.saturation, look.lightness + 0.13)
-	_skin_dark = MonsterLook.from_hsl(look.hue - 0.02, look.saturation, look.lightness - 0.17)
+	var skin := look.skin_hsl()
+	_skin = MonsterLook.from_hsl(skin.x, skin.y, skin.z)
+	_skin_light = MonsterLook.from_hsl(skin.x + 0.015, skin.y, minf(skin.z + 0.13, 0.9))
+	_skin_dark = MonsterLook.from_hsl(skin.x - 0.02, skin.y, maxf(skin.z - 0.17, 0.08))
 	_accent = MonsterLook.from_hsl(look.accent_hue, 0.9, 0.62)
 	_accent_light = MonsterLook.from_hsl(look.accent_hue + 0.03, 0.95, 0.76)
 	_cream = MonsterLook.from_hsl(0.09, 0.8, 0.85).lerp(MonsterLook.from_hsl(look.hue, 0.8, 0.88), 0.4)
+	if look.align <= -40.0:
+		_cream = _cream.lerp(_skin_light, 0.45)
 	_cream_light = _cream.lightened(0.5)
 	_head_size = Vector3(0.60, 0.46, 0.50) * look.head
 	head_top = _head_size.y
@@ -61,6 +66,7 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	_build_eyes()
 	_build_mouth()
 	_build_top()
+	_build_alignment()
 
 
 # --- body ---
@@ -174,12 +180,14 @@ func _build_eyes() -> void:
 		eye.rotation = _face_turn(at.x, at.y)
 		_build_eye(eye, size, side)
 		eyes.append(eye)
-		if look.brows != "none":
+		if look.brows != "none" or absf(look.align) >= 30.0:
 			_build_brow(at, size, side)
 
 
 func _build_eye(eye: Node3D, size: float, side: float) -> void:
 	var iris_hue := look.iris_hue + (0.45 if look.odd_eyes and side > 0.0 else 0.0)
+	if look.align <= -60.0:
+		iris_hue = 0.99  # glowing red eyes
 	var iris := MonsterLook.from_hsl(iris_hue, 0.85, 0.55)
 	var iris_light := MonsterLook.from_hsl(iris_hue + 0.04, 0.95, 0.74)
 	var r := _eye_radius(size)
@@ -238,12 +246,14 @@ func _build_eye_bag(at: Vector2, size: float) -> void:
 func _build_brow(at: Vector2, size: float, side: float) -> void:
 	var up := at.y + 0.175 * size
 	var half := 0.085 * size
-	var thick: float = {"thin": 0.014, "thick": 0.034, "arc": 0.017}[look.brows]
+	var thick: float = {"thin": 0.014, "thick": 0.034, "arc": 0.017, "none": 0.016}[look.brows]
+	# Dark monsters frown.
+	var frown := clampf(-look.align / 100.0, 0.0, 1.0) * 0.07
 	var points := PackedVector3Array()
 	var radii := PackedFloat32Array()
 	for i in 9:
 		var t := i / 4.0 - 1.0
-		var lift := (0.035 if look.brows == "arc" else 0.012) * (1.0 - t * t) - 0.012 * t * side
+		var lift := (0.035 if look.brows == "arc" else 0.012) * (1.0 - t * t) - 0.012 * t * side + frown * t * side - frown * 0.3
 		points.append(_front(at.x + t * half, up + lift) + Vector3(0, 0, 0.012))
 		radii.append(thick * (1.0 - 0.75 * t * t) + 0.002)
 	var brow := MeshPainter.new()
@@ -265,6 +275,8 @@ func _build_mouth() -> void:
 			curve = -0.042 * absf(sin(t * PI))
 		elif look.mouth == "underbite":
 			curve = 0.022 - 0.03 * t * t
+		if look.align <= -15.0 and look.mouth not in ["cat", "underbite"]:
+			curve = lerpf(curve, 0.02 - 0.04 * t * t, clampf(-look.align / 40.0, 0.0, 1.0))
 		points.append(_front(t * half, y + curve) + Vector3(0, 0, 0.004))
 		radii.append(0.0135 if i % 16 else 0.004)
 	line.tube(points, radii, DARK, DARK, 6)
@@ -350,6 +362,59 @@ func _build_top() -> void:
 		"none":
 			return
 	painter.add_to(wobble, Vector3.ZERO, MeshPainter.toon(true, sway))
+
+
+## Halo, devil horns, monkey hair and crown.
+func _build_alignment() -> void:
+	var top := _head_size.y
+	if look.align >= 60.0:
+		halo = _pivot(head, Vector3(0, top + 0.5, 0))
+		var size := 0.24 if look.align < 80.0 else 0.31
+		var ring := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		for i in 25:
+			var a := TAU * i / 24
+			ring.append(Vector3(cos(a), 0, sin(a)) * size)
+			radii.append(0.036)
+		MeshPainter.new().tube(ring, radii, Color(1.0, 0.80, 0.30), Color(1.0, 0.80, 0.30), 8) \
+			.add_to(halo, Vector3.ZERO, MeshPainter.toon(true, 0.0, 0.5, 0.0))
+	elif look.align <= -60.0:
+		var size := 0.8 if look.align > -80.0 else 1.15
+		var horns := MeshPainter.new()
+		for side: float in [-1.0, 1.0]:
+			# Further out than normal horns, so both fit.
+			var from := Vector3(side * _head_size.x * 0.68, top * 0.62, 0.0)
+			horns.tube(PackedVector3Array([from, from + Vector3(side * 0.12, 0.1, 0) * size, from + Vector3(side * 0.17, 0.24, 0.02) * size, from + Vector3(side * 0.1, 0.38, 0.05) * size]),
+				PackedFloat32Array([0.085 * size, 0.07 * size, 0.045 * size, 0.004]), Color(0.25, 0.08, 0.14), Color(0.75, 0.13, 0.20), 10)
+		horns.add_to(head)
+	if look.beast_level >= 1:
+		var hair := MeshPainter.new()
+		var brown := Color(0.50, 0.30, 0.18)
+		var brown_light := Color(0.74, 0.50, 0.29)
+		for i in 15:  # a fluffy ring around the face, open at the chin
+			var a := lerpf(-0.62, PI + 0.62, i / 14.0)
+			var way := Vector3(cos(a), sin(a), 0)
+			var long := 0.17 + 0.03 * (i % 2)
+			hair.ball(Vector3(way.x * _head_size.x * 0.97, way.y * _head_size.y * 0.97, -0.02), Vector3(0.105, long, 0.12), brown, brown_light,
+				Basis(Quaternion(Vector3.UP, way.normalized())) if way.y > -0.99 else Basis.IDENTITY, 10)
+		hair.add_to(head)
+	if look.beast_level >= 2:
+		var crown := MeshPainter.new()
+		var gold := Color(1.0, 0.72, 0.18)
+		var gold_light := Color(1.0, 0.90, 0.45)
+		var band := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		for i in 17:  # golden circlet across the forehead
+			var a := lerpf(-1.25, 1.25, i / 16.0)
+			var up := top * 0.66
+			var round := sqrt(1.0 - 0.66 * 0.66) * 1.03
+			band.append(Vector3(sin(a) * _head_size.x * round, up + 0.02 * cos(a), cos(a) * _head_size.z * round))
+			radii.append(0.036)
+		crown.tube(band, radii, gold, gold, 8)
+		crown.ball(Vector3(0, top * 0.70, _head_size.z * 0.80), Vector3(0.075, 0.09, 0.05), Color(0.90, 0.20, 0.35), Color(1.0, 0.50, 0.60), Basis.IDENTITY, 12)
+		for side: float in [-1.0, 1.0]:
+			crown.ball(Vector3(side * 0.17, top * 0.78, _head_size.z * 0.70), Vector3(0.04, 0.085, 0.035), gold, gold_light, Basis(Vector3.BACK, -side * 0.35), 10)
+		crown.add_to(head)
 
 
 func _tiny_mushroom(painter: MeshPainter, at: Vector3, size: float) -> void:

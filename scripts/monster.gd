@@ -1,38 +1,49 @@
 class_name Monster
 extends Node3D
-## One monster: its stats and what it is doing in the garden.
+## One monster in the garden. The selected one stands in the middle. The others
+## wander around, a little smaller, and play.
 
-signal fed(fruit_id: String, old_love: float)
-signal finished_eating
+enum Mood { IDLE, WALK, WAIT_FOR_FOOD, CHEW, CELEBRATE }
 
-enum Mood { IDLE, WALK, WAIT_FOR_FRUIT, EAT }
-
-const SPEED := 1.15
+const SPEED := 1.0
 const TURN_SPEED := 5.0
+const WANDER_SIZE := 0.72
+const PLAY_EMOTES: Array[String] = ["dance", "dance", "cheer", "spin", "laugh", "backflip"]
 
 ## Set by the garden before the monster is used.
 var island: Island
-var monster_name := ""
-var love := 0.0
-## The selected monster stands in the middle and doesn't walk away.
-var selected := true
+var data: MonsterData
 ## Where the selected monster looks when nothing happens.
 var home_turn := 0.0
+var selected := false
 
 var _mood := Mood.IDLE
 var _mood_time := 0.0
-var _idle_for := 2.0
+var _mood_length := 2.0
 var _target := Vector3.ZERO
-var _eating := ""
-var _love_added := false
 var _heart_wait := 0.0
+var _spark_wait := 0.0
 var _last_emote := ""
+var _shown_look := ""
+var _size := 1.0
+var _size_tween: Tween
 
 @onready var body: MonsterBody = $Body
 
 
-func _ready() -> void:
-	love = Rules.data.love.start
+func setup(monster_data: MonsterData, garden_island: Island) -> void:
+	data = monster_data
+	island = garden_island
+	refresh_look()
+
+
+## Builds the model again if the monster looks different now.
+func refresh_look() -> void:
+	# Small alignment steps don't show, so skip the work.
+	var key := "%s %s %d %s" % [data.seed_number, data.brush, roundi(data.align / 4.0), Rules.alignment_of(data).id]
+	if key != _shown_look:
+		_shown_look = key
+		body.show_look(data.look())
 
 
 func _process(delta: float) -> void:
@@ -43,37 +54,64 @@ func _process(delta: float) -> void:
 		Mood.IDLE:
 			if selected:
 				rotation.y = rotate_toward(rotation.y, home_turn, TURN_SPEED * 0.5 * delta)
-			if _mood_time > _idle_for:
+			elif not body.is_playing():
+				_face(_camera_position(), delta)
+			if _mood_time > _mood_length:
 				_next_idle()
 		Mood.WALK:
 			walking = 1.0
 			_walk(delta)
-		Mood.WAIT_FOR_FRUIT:
-			_face(get_viewport().get_camera_3d().global_position, delta)
-		Mood.EAT:
-			joy = _eat()
+		Mood.WAIT_FOR_FOOD:
+			_face(_camera_position(), delta)
+		Mood.CHEW:
+			body.munching = _mood_time < _mood_length
+		Mood.CELEBRATE:
+			joy = 1.0
+			if _mood_time > _mood_length:
+				_set_mood(Mood.IDLE)
 	body.walk = move_toward(body.walk, walking, delta * 5.0)
 	body.joy = move_toward(body.joy, joy, delta * 5.0)
 	_float_hearts(delta)
+	_alignment_sparks(delta)
 
 
-func is_busy() -> bool:
-	return _mood == Mood.WAIT_FOR_FRUIT or _mood == Mood.EAT
+func is_eating() -> bool:
+	return _mood in [Mood.WAIT_FOR_FOOD, Mood.CHEW, Mood.CELEBRATE]
 
 
 func is_walking() -> bool:
 	return _mood == Mood.WALK
 
 
-## Turns this into the monster that belongs to the seed.
-func become(seed_number: int) -> void:
-	monster_name = MonsterLook.name_from_seed(seed_number)
-	body.show_look(MonsterLook.from_seed(seed_number))
+# --- moving in and out ---
 
+func appear_at(place: Vector3, as_selected: bool) -> void:
+	selected = as_selected
+	position = place
+	_size = 1.0 if selected else WANDER_SIZE
+	rotation.y = home_turn if selected else randf() * TAU
+	_set_mood(Mood.IDLE)
+	scale = Vector3.ONE * 0.01
+	_resize(Vector3.ONE * _size, 0.7, Tween.TRANS_ELASTIC)
+
+
+func vanish() -> void:
+	_resize(Vector3.ONE * 0.01, 0.3, Tween.TRANS_QUAD)
+	await _size_tween.finished
+
+
+func _resize(to: Vector3, seconds: float, style: Tween.TransitionType) -> void:
+	if _size_tween:
+		_size_tween.kill()
+	_size_tween = create_tween()
+	_size_tween.tween_property(self, "scale", to, seconds).set_trans(style).set_ease(Tween.EASE_OUT)
+
+
+# --- tricks and food ---
 
 ## Does a trick when the player clicks the monster. Never the same one twice in a row.
 func greet() -> void:
-	if is_busy() or body.is_playing():
+	if is_eating() or body.is_playing():
 		return
 	_set_mood(Mood.IDLE)
 	var tricks := MonsterBody.EMOTES.filter(func(emote: String) -> bool: return emote != _last_emote)
@@ -81,59 +119,70 @@ func greet() -> void:
 	body.play(_last_emote)
 
 
-## Stop, look at the player and open the mouth.
-func wait_for_fruit() -> void:
-	_set_mood(Mood.WAIT_FOR_FRUIT)
+## Looks at the player and opens the mouth.
+func wait_for_food() -> void:
+	_set_mood(Mood.WAIT_FOR_FOOD)
 	create_tween().tween_property(body, "mouth_open", 1.0, 0.4)
 
 
-func eat(fruit_id: String) -> void:
-	_eating = fruit_id
-	_love_added = false
+func chew(seconds: float) -> void:
 	body.mouth_open = 0.0
-	_set_mood(Mood.EAT)
+	_set_mood(Mood.CHEW)
+	_mood_length = seconds
 
 
-func _eat() -> float:
-	var times: Dictionary = Rules.data.feeding
-	body.munching = _mood_time < 0.65
-	if not _love_added and _mood_time > times.love_added_after_seconds:
-		_love_added = true
-		var old := love
-		love = Rules.add_love(love, Rules.fruits[_eating].love)
-		fed.emit(_eating, old)
-	if _mood_time > times.done_after_seconds:
-		_set_mood(Mood.IDLE)
-		finished_eating.emit()
-	return 1.0 if _mood_time > 0.65 else 0.0
+func celebrate(seconds: float) -> void:
+	body.mouth_open = 0.0
+	_set_mood(Mood.CELEBRATE)
+	_mood_length = seconds
 
+
+func calm_down() -> void:
+	body.mouth_open = 0.0
+	_set_mood(Mood.IDLE)
+
+
+# --- behaviour ---
 
 func _set_mood(mood: Mood) -> void:
 	_mood = mood
 	_mood_time = 0.0
-	_idle_for = randf_range(1.5, 4.0)
+	_mood_length = randf_range(1.5, 4.0)
+	body.munching = false
 
 
 func _next_idle() -> void:
+	_set_mood(Mood.IDLE)
 	if selected:
 		body.play(MonsterBody.IDLE_EMOTES.pick_random())
-		_set_mood(Mood.IDLE)
-		_idle_for += 3.0
-	else:
+		_mood_length += 3.0
+		return
+	var dice := randf()
+	if dice < 0.55:
 		_choose_target()
+	elif dice < 0.8:
+		body.play(PLAY_EMOTES.pick_random())
+		_mood_length = randf_range(2.8, 4.3)
+	elif dice < 0.9:
+		body.play("wave")
 
 
 func _choose_target() -> void:
 	for i in 24:
-		var away := Vector2.from_angle(randf() * TAU) * randf_range(1.5, 5.5)
+		var away := Vector2.from_angle(randf() * TAU) * randf_range(1.5, 5.0)
 		var spot := island.ground_point(position.x + away.x, position.z + away.y)
-		# Stay in the inner garden most of the time.
-		if Vector2(spot.x, spot.z).length() > 9.5 or not island.is_way_clear(position, spot):
-			continue
-		_target = spot
-		_set_mood(Mood.WALK)
-		return
-	_set_mood(Mood.IDLE)
+		if Vector2(spot.x, spot.z).length() < 9.0 and is_free(spot) and island.is_way_clear(position, spot, true):
+			_target = spot
+			_set_mood(Mood.WALK)
+			return
+
+
+## No other monster stands on or walks to this spot.
+func is_free(spot: Vector3) -> bool:
+	for other: Monster in get_tree().get_nodes_in_group("monsters"):
+		if other != self and minf(other.position.distance_to(spot), other._target.distance_to(spot)) < 1.3:
+			return false
+	return true
 
 
 func _walk(delta: float) -> void:
@@ -141,9 +190,8 @@ func _walk(delta: float) -> void:
 	if way.length() < 0.12:
 		_set_mood(Mood.IDLE)
 		return
-	var facing_error := _face(_target, delta)
 	# Turn first, then walk straight, so it never leaves the checked line.
-	if facing_error < 0.6:
+	if _face(_target, delta) < 0.6:
 		position += way.normalized() * minf(SPEED * delta, way.length())
 		position.y = island.height_at(position.x, position.z)
 
@@ -155,11 +203,32 @@ func _face(point: Vector3, delta: float) -> float:
 	return absf(angle_difference(rotation.y, wanted))
 
 
+func _camera_position() -> Vector3:
+	return get_viewport().get_camera_3d().global_position
+
+
 func _float_hearts(delta: float) -> void:
 	var from: float = Rules.data.love.hearts_float_from
-	if love < from:
+	if data.love < from:
 		return
 	_heart_wait -= delta
 	if _heart_wait <= 0.0:
-		_heart_wait = lerpf(2.4, 0.3, (love - from) / 50.0) * randf_range(0.7, 1.3)
-		Effects.heart(get_parent(), body.head_position() + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.4), randf_range(-0.4, 0.4)), 0.6)
+		_heart_wait = lerpf(2.4, 0.3, (data.love - from) / 50.0) * randf_range(0.7, 1.3)
+		Effects.heart(get_parent(), body.head_position() + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.4), randf_range(-0.4, 0.4)), 0.6 * _size)
+
+
+## Golden light around good monsters, dark smoke or fire around bad ones.
+func _alignment_sparks(delta: float) -> void:
+	var strength := absf(data.align)
+	if strength < 40.0:
+		return
+	_spark_wait -= delta
+	if _spark_wait <= 0.0:
+		_spark_wait = (0.16 if strength >= 80.0 else 0.32) * (1.0 if selected else 2.0)
+		var color := Color("#ffe27a") if randf() < 0.6 else Color.WHITE
+		if data.align < 0.0:
+			color = Color("#7a2cff") if randf() < 0.5 else Color("#3a1d66")
+			if data.align <= -80.0 and randf() < 0.6:
+				color = Color("#ff6a1a") if randf() < 0.5 else Color("#ffb347")
+		var a := randf() * TAU
+		Effects.spark(get_parent(), global_position + Vector3(cos(a) * 0.75, randf_range(0.1, 1.5), sin(a) * 0.75) * _size, color, _size)

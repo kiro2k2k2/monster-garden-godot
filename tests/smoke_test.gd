@@ -1,13 +1,14 @@
 extends SceneTree
-## Quick check of the Phase 1 rules. Run from the project folder:
+## Quick check of the garden rules. Run from the project folder:
 ##   godot --headless --fixed-fps 20 -s tests/smoke_test.gd
-## Exit code 0 means everything passed.
+## Exit code 0 means everything passed. It uses its own save file.
 
-# Calculated with rng() and genName() from the browser game.
-const DICE_12345 := 0.9797282677609473
-const NAME_12345 := "PoMi"
+const SAVE := "user://test_save.json"
 
 var _failed := 0
+var _garden: Node
+var _game: Node
+var _rules: Node
 
 
 func _initialize() -> void:
@@ -15,75 +16,257 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var garden: Node = load("res://scenes/main.tscn").instantiate()
-	root.add_child(garden)
 	await process_frame
-	var rules: Node = root.get_node("Rules")
-	var monster: Node = garden.monster
-	var rig: Node = garden.rig
-	var island: Node = garden.island
+	_rules = root.get_node("Rules")
+	_game = root.get_node("Game")
+	_game.save_path = SAVE
+	_delete_saves()
+	_open_garden()
+	await process_frame
 
-	# Same numbers as the browser game.
-	_check("dash cooldown at 0 love is 6.0", is_equal_approx(rules.dash_cooldown(0), 6.0))
-	_check("dash cooldown at 19 love is 5.7", is_equal_approx(rules.dash_cooldown(19), 5.7))
-	_check("dash cooldown at 100 love is 3.0", is_equal_approx(rules.dash_cooldown(100), 3.0))
-	_check("dash cooldown at -100 love is 9.0", is_equal_approx(rules.dash_cooldown(-100), 9.0))
-	_check("10 fruits", rules.fruits.size() == 10)
+	_check_same_as_browser_game()
+	_check_looks()
+	_check_shop()
+	await _check_feeding()
+	await _check_alignment()
+	await _check_hatching()
+	await _check_choosing()
+	await _check_menus()
+	await _check_restart()
+	_check_damaged_saves()
+	await _check_walking()
+	await _check_camera()
 
-	# Feeding.
-	_check("starts with 3 apples", int(garden.fruits.apple) == 3)
-	garden.feed("apple")
-	garden.feed("apple")  # must be ignored, it is still eating
-	await _wait(5.0)
-	_check("one apple gives 2 love", is_equal_approx(monster.love, 2.0))
-	_check("only one apple is used at a time", int(garden.fruits.apple) == 2)
-	for i in 3:
-		garden.feed("apple")
-		await _wait(4.0)
-	_check("3 apples give 6 love, a 4th is not possible", is_equal_approx(monster.love, 6.0) and int(garden.fruits.apple) == 0)
-	garden._refill()
-	monster.love = 99.0
-	garden.feed("apple")
-	await _wait(4.0)
-	_check("love stops at 100", is_equal_approx(monster.love, 100.0))
+	_delete_saves()
+	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
+	quit(1 if _failed else 0)
 
-	# The selected monster stays where it is.
-	var home: Vector3 = monster.position
-	var moved := false
-	for i in 1200:
-		await process_frame
-		if i % 100 == 0:
-			monster.greet()
-		moved = moved or monster.position.distance_to(home) > 0.001
-	_check("selected monster stays in the middle", not moved)
 
-	# Looks: same seed, same monster. Names match the browser game.
-	_check("random numbers match the browser game", is_equal_approx(MonsterLook.Dice.new(12345).roll(), DICE_12345))
-	_check("names match the browser game", MonsterLook.name_from_seed(12345) == NAME_12345)
+# --- rules ---
+
+func _check_same_as_browser_game() -> void:
+	# tests/browser_values.json was written by the browser game's own functions.
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/browser_values.json"))
+	_check("random numbers match", is_equal_approx(MonsterLook.Dice.new(12345).roll(), expected.dice_12345))
+	_check("names match", MonsterLook.name_from_seed(12345) == expected.name_12345)
+	var wrong := 0
+	for entry: Dictionary in expected.align:
+		for egg: String in ["basic", "light", "dark"]:
+			if not is_equal_approx(_rules.alignment_gain(entry.align, egg), entry[egg]):
+				wrong += 1
+		if _rules.text("align_" + _rules.alignment_label(entry.align).id) != entry.label:
+			print("      %s is %s, not %s" % [entry.align, _rules.alignment_label(entry.align).id, entry.label])
+			wrong += 1
+	_check("egg effects and alignment names match at %d values" % expected.align.size(), wrong == 0)
+	wrong = 0
+	for entry: Dictionary in expected.dash:
+		wrong += int(not is_equal_approx(_rules.dash_cooldown(entry.love), entry.seconds))
+	_check("dash cooldown matches at %d values" % expected.dash.size(), wrong == 0)
+
+
+func _check_looks() -> void:
 	var seen := {}
 	for i in 300:
 		var look := MonsterLook.from_seed(i * 7919)
 		seen["%s %s %s %s %s" % [look.eyes, look.top, look.mouth, look.nose, look.pattern]] = true
 	_check("300 seeds give %d different part mixes" % seen.size(), seen.size() > 250)
-	for i in 60:
-		garden.new_monster()
-	_check("60 new monsters in a row build fine", monster.body.get_child_count() == 3)
 
-	# Other monsters may walk around. Three minutes.
-	monster.selected = false
-	var travelled := 0.0
-	var stayed_on_land := true
-	var last: Vector3 = monster.position
-	for i in 3600:
+
+func _check_shop() -> void:
+	_check("new game: 20 coins, 3 apples, 4 eggs, 1 monster", _game.coins == 20 and _game.fruits.apple == 3
+		and _game.eggs.basic == 2 and _game.eggs.light == 1 and _game.eggs.dark == 1 and _game.monsters.size() == 1)
+	var fair := true
+	for i in 200:
+		var stock: Dictionary = _rules.roll_stock()
+		var fruits: Array = stock.keys().filter(func(id: String) -> bool: return _rules.fruits.has(id))
+		fair = fair and fruits.size() >= 3 and stock.has("egg_basic")
+	_check("shop always has 3 or more kinds of fruit", fair)
+	_game.stock = {"apple": 1, "egg_dark": 1}
+	_game.coins = 1000
+	var paid: int = _rules.price("apple") + _rules.price("egg_dark") + _rules.price("brush3")
+	_check("buying a fruit, an egg and a brush works", _game.buy("apple") and _game.buy("egg_dark") and _game.buy("brush3"))
+	_check("it costs the right price", _game.coins == 1000 - paid)
+	_check("the things arrive", _game.fruits.apple == 4 and _game.eggs.dark == 2 and _game.brushes.brush3 == 1)
+	_check("sold out things can't be bought", not _game.buy("apple") and not _game.buy("mango"))
+	_game.coins = 5
+	_check("too few coins can't buy", not _game.buy("brush1") and _game.coins == 5)
+
+
+# --- raising ---
+
+func _check_feeding() -> void:
+	var data: Object = _game.selected
+	_garden.feed("fruit", "apple")
+	_garden.feed("fruit", "apple")  # must be ignored, it is still eating
+	await _until_free()
+	_check("one apple gives 2 love", is_equal_approx(data.love, 2.0))
+	_check("only one apple is used at a time", _game.fruits.apple == 3)
+	data.love = 99.0
+	_garden.feed("fruit", "apple")
+	await _until_free()
+	_check("love stops at 100", is_equal_approx(data.love, 100.0))
+	var hue: float = data.look().hue
+	_garden.feed("brush", "brush3")
+	await _until_free()
+	_check("a brush changes the colour", data.look().hue == _rules.brushes.brush3.hue and data.look().hue != hue)
+
+	_game.gift_dna()
+	for animal: String in _rules.animals:
+		_garden.feed("dna", animal, "light" if animal == "injector" else "heavy")
+		await _until_free()
+	var stats: Dictionary = data.stats
+	_check("heavy DNA gives 3 points, the injector 1", stats.run == 4.0 and stats.climb == 4.0 and stats.swim == 4.0 and stats.fly == 4.0 and stats.stamina == 2.0)
+	_check("DNA is used up", _game.dna.rabbit.heavy == 2 and _game.dna.injector.light == 2)
+	stats.stamina = _rules.data.stats.stamina_max
+	_garden.feed("dna", "injector", "light")
+	await _until_free()
+	_check("a full stamina bar wastes no injector", _game.dna.injector.light == 2)
+
+
+func _check_alignment() -> void:
+	var data: Object = _game.selected
+	data.align = 0.0
+	_game.eggs = {"basic": 20, "light": 20, "dark": 20}
+	_garden.feed("egg", "light")
+	await _until_free()
+	_check("a light egg makes it brighter by 8", data.align == 8.0)
+	data.align = 0.0
+	for i in 4:
+		_garden.feed("egg", "basic")
+		await _until_free()
+	_check("4 basic eggs make a calm monster a Beast", data.beast_level == 1 and _rules.alignment_of(data).id == "beast")
+	for i in 4:
+		_garden.feed("egg", "basic")
+		await _until_free()
+	_check("8 make it a King", data.beast_level == 2 and _rules.alignment_of(data).id == "king")
+	for i in 15:
+		_game.give_egg(data, "dark")
+	_garden.selected_monster().refresh_look()
+	_check("many dark eggs make it devilish (%s)" % data.align, data.align < -60.0 and data.align >= -100.0)
+
+
+func _check_hatching() -> void:
+	var before: Object = _game.selected
+	_game.eggs = {"basic": 0, "light": 1, "dark": 1}
+	_garden.hatch("basic")
+	_check("no egg, no monster", _game.monsters.size() == 1 and not _garden.busy)
+	_garden.hatch("light")
+	_garden.hatch("dark")  # must be ignored
+	await _until_free()
+	var light: Object = _game.selected
+	_check("a light egg hatches a positive monster", _game.monsters.size() == 2 and light != before and light.align >= 25.0 and light.born == "light")
+	_check("only one egg is used", _game.eggs.light == 0 and _game.eggs.dark == 1)
+	_check("the new one is in the middle", _garden.selected_monster().selected and not _garden._nodes[before].selected)
+	_garden.hatch("dark")
+	await _until_free()
+	_check("a dark egg hatches a negative monster", _game.selected.align <= -25.0)
+	_game.eggs.basic = 20
+	while not _game.is_full():
+		_garden._add_node(_game.add_monster("basic"))
+		_garden._nodes[_game.monsters[-2]].selected = false
+	_garden.hatch("basic")
+	await process_frame
+	_check("12 monsters are the limit", _game.monsters.size() == 12 and not _garden.busy)
+	_rebuild_garden()
+	await process_frame
+
+
+func _check_choosing() -> void:
+	var first: Object = _game.monsters[0]
+	_garden.select(first)
+	await _until_free()
+	_check("choosing puts it in the middle", _game.selected == first and _garden._nodes[first].selected
+		and _garden._nodes.values().filter(func(node: Node) -> bool: return node.selected).size() == 1)
+	_check("renaming works, 14 letters at most", _game.rename(first, "  <Sir> Longname The First ") and first.name == "Sir Longname T")
+	_check("an empty name is refused", not _game.rename(first, "   "))
+	_garden.release(first)
+	await _until_free()
+	_check("releasing removes it and chooses another", _game.monsters.size() == 11 and first not in _game.monsters and _garden.selected_monster().selected)
+	_check("one model per monster", get_nodes_in_group("monsters").size() == 11)
+
+
+func _check_menus() -> void:
+	var hud: Node = _garden.hud
+	for language: String in ["de", "en"]:
+		_rules.language = language
+		for tab: String in ["eggs", "fruit", "dna"]:
+			hud._open_tab(tab)
+		hud._open_shop()
 		await process_frame
-		travelled += last.distance_to(monster.position)
-		last = monster.position
-		if not island.is_walkable(last.x, last.z, 0.4):
-			stayed_on_land = false
-	_check("monster walks around (%.0f m)" % travelled, travelled > 15.0)
-	_check("monster never walks into water or objects", stayed_on_land)
+		hud._open_test()
+		hud._open_help()
+		hud._ask_rename()
+		_check("windows stop the camera keys (%s)" % language, hud.is_window_open() and not _garden.rig.keys_enabled)
+		hud.close_window()
+	_check("closing gives them back", _garden.rig.keys_enabled)
+	var missing := 0
+	for key: String in _rules.texts:
+		missing += int(not (_rules.texts[key].has("en") and _rules.texts[key].has("de")))
+	_check("all %d texts exist in English and German" % _rules.texts.size(), missing == 0)
 
-	# Camera limits.
+
+# --- saving ---
+
+func _check_restart() -> void:
+	_game.selected.love = -12.5
+	_game.save()
+	var before := FileAccess.get_file_as_string(SAVE)
+	var names: Array = _game.monsters.map(func(data: Object) -> String: return data.name)
+	_rebuild_garden()
+	await process_frame
+	_check("after a restart everything is still there", _game.monsters.map(func(data: Object) -> String: return data.name) == names and _game.selected.love == -12.5)
+	_game.save()
+	_check("saving again writes exactly the same", FileAccess.get_file_as_string(SAVE) == before)
+
+
+func _check_damaged_saves() -> void:
+	var count: int = _game.monsters.size()
+	_game.save()
+	_write(SAVE, "{ broken")
+	_game.start()
+	_check("a damaged save is replaced by the backup", _game.monsters.size() == count and _game.load_message == "save_restored")
+	_write(SAVE, "{ broken")
+	_write(SAVE + ".backup", "also broken")
+	_game.start()
+	_check("without a backup a new game starts, and the old file is kept", _game.monsters.size() == 1
+		and _game.load_message == "save_broken" and FileAccess.get_file_as_string(SAVE + ".broken") == "{ broken")
+
+
+# --- garden ---
+
+func _check_walking() -> void:
+	_game.eggs.basic = 5
+	for i in 5:
+		_game.add_monster("basic")
+	_rebuild_garden()
+	await process_frame
+	var selected: Node = _garden.selected_monster()
+	var others: Array = _garden._nodes.values().filter(func(node: Node) -> bool: return not node.selected)
+	var home: Vector3 = selected.position
+	var last: Array = others.map(func(node: Node) -> Vector3: return node.position)
+	var travelled := 0.0
+	var on_land := true
+	var middle_free := true
+	var stayed := true
+	for i in 2400:  # two minutes
+		await process_frame
+		if i % 100 == 0:
+			selected.greet()
+		stayed = stayed and selected.position.distance_to(home) < 0.001
+		for j in others.size():
+			var now: Vector3 = others[j].position
+			travelled += now.distance_to(last[j])
+			last[j] = now
+			on_land = on_land and _garden.island.is_walkable(now.x, now.z, 0.35)
+			middle_free = middle_free and Vector2(now.x - home.x, now.z - home.z).length() > 0.8
+	_check("selected monster stays in the middle", stayed)
+	_check("the others walk around (%.0f m)" % travelled, travelled > 40.0)
+	_check("they never walk into water or objects", on_land)
+	_check("they never walk through the selected one", middle_free)
+
+
+func _check_camera() -> void:
+	var rig: Node = _garden.rig
 	var inside := true
 	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]:
 		rig.rotate_view(Vector2(137, -900 if way.y >= 0 else 900))
@@ -92,17 +275,40 @@ func _run() -> void:
 			rig.zoom(0.9 if i % 60 < 30 else 1.12)
 			await process_frame
 			var eye: Vector3 = rig.camera.global_position
-			if eye.y < maxf(island.height_at(eye.x, eye.z), 0.0) + 0.3 or eye.length() > 60.0:
+			if eye.y < maxf(_garden.island.height_at(eye.x, eye.z), 0.0) + 0.3 or eye.length() > 60.0:
 				inside = false
 	_check("camera stays above ground and near the island", inside)
 
-	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
-	quit(1 if _failed else 0)
+
+# --- helpers ---
+
+func _open_garden() -> void:
+	_garden = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_garden)
 
 
-func _wait(seconds: float) -> void:
-	for i in int(seconds * 20):
+## Like closing and starting the game: everything comes from the save file.
+func _rebuild_garden() -> void:
+	_garden.free()
+	_open_garden()
+
+
+func _until_free() -> void:
+	for i in 400:
 		await process_frame
+		if not _garden.busy:
+			return
+	_check("the garden is free again after 20 seconds", false)
+
+
+func _write(path: String, text: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
+
+
+func _delete_saves() -> void:
+	for ending: String in ["", ".new", ".backup", ".broken"]:
+		if FileAccess.file_exists(SAVE + ending):
+			DirAccess.remove_absolute(SAVE + ending)
 
 
 func _check(what: String, passed: bool) -> void:

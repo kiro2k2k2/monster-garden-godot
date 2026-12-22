@@ -1,16 +1,426 @@
 {
-  "love": { "en": "Love", "de": "Liebe" },
-  "feed": { "en": "Feed", "de": "Füttern" },
-  "dash_cooldown": { "en": "Dash cooldown {seconds}s", "de": "Dash-Abklingzeit {seconds} s" },
-  "loved_fruit": { "en": "{name} loved the {fruit}! Love {love}", "de": "{name} liebte {fruit}! Liebe {love}" },
-  "dash_now": { "en": " · dash cooldown now {seconds}s", "de": " · Dash-Abklingzeit jetzt {seconds} s" },
-  "so_happy": { "en": "{name} is so happy! Hearts float around now.", "de": "{name} ist so glücklich! Jetzt schweben Herzen um es herum." },
-  "get_apples": { "en": "+3 (test)", "de": "+3 (Test)" },
-  "new_monster": { "en": "New monster (test)", "de": "Neues Monster (Test)" },
-  "follow_on": { "en": "Camera follows your monster", "de": "Kamera folgt deinem Monster" },
-  "follow_off": { "en": "Free camera", "de": "Freie Kamera" },
+  "love": {
+    "en": "Love",
+    "de": "Liebe"
+  },
+  "hate": {
+    "en": "Hate",
+    "de": "Hass"
+  },
+  "feed": {
+    "en": "Feed",
+    "de": "Füttern"
+  },
+  "hatch": {
+    "en": "Hatch",
+    "de": "Schlüpfen"
+  },
+  "buy": {
+    "en": "Buy · {price} coins",
+    "de": "Kaufen · {price} Gold"
+  },
+  "not_in_stock": {
+    "en": "Not in stock",
+    "de": "Ausverkauft"
+  },
+  "you_have": {
+    "en": "You have {count}",
+    "de": "Du hast {count}"
+  },
+  "in_stock": {
+    "en": "You have {count} · In stock: {stock}",
+    "de": "Du hast {count} · Vorrätig: {stock}"
+  },
+  "coins": {
+    "en": "{count} coins",
+    "de": "{count} Gold"
+  },
+  "shop": {
+    "en": "Shop",
+    "de": "Shop"
+  },
+  "close": {
+    "en": "Close",
+    "de": "Schließen"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "de": "Abbrechen"
+  },
+  "confirm": {
+    "en": "Confirm",
+    "de": "Bestätigen"
+  },
+  "rename": {
+    "en": "Rename",
+    "de": "Umbenennen"
+  },
+  "your_monsters": {
+    "en": "Your monsters",
+    "de": "Deine Monster"
+  },
+  "eggs": {
+    "en": "Eggs",
+    "de": "Eier"
+  },
+  "fruit": {
+    "en": "Fruit",
+    "de": "Früchte"
+  },
+  "dna": {
+    "en": "DNA",
+    "de": "DNA"
+  },
+  "brushes": {
+    "en": "COLOR BRUSHES · always in stock · 100 coins each",
+    "de": "FARB PINSEL · immer auf Lager · je 100 Gold"
+  },
+  "stat_run": {
+    "en": "Run",
+    "de": "Laufen"
+  },
+  "stat_climb": {
+    "en": "Climb",
+    "de": "Klettern"
+  },
+  "stat_swim": {
+    "en": "Swim",
+    "de": "Schwimmen"
+  },
+  "stat_fly": {
+    "en": "Fly",
+    "de": "Fliegen"
+  },
+  "stat_stamina": {
+    "en": "Stamina",
+    "de": "Ausdauer"
+  },
+  "align_angelic": {
+    "en": "Angelic",
+    "de": "Engel"
+  },
+  "align_holy": {
+    "en": "Holy",
+    "de": "Heilig"
+  },
+  "align_light": {
+    "en": "Light",
+    "de": "Lichtwesen"
+  },
+  "align_happy": {
+    "en": "Happy",
+    "de": "Happy"
+  },
+  "align_cheerful": {
+    "en": "Cheerful",
+    "de": "Heiter"
+  },
+  "align_neutral": {
+    "en": "Neutral",
+    "de": "Neutral"
+  },
+  "align_grumpy": {
+    "en": "Grumpy",
+    "de": "Muffelig"
+  },
+  "align_annoyed": {
+    "en": "Annoyed",
+    "de": "Genervt"
+  },
+  "align_dark": {
+    "en": "Dark",
+    "de": "Dunkelwesen"
+  },
+  "align_unholy": {
+    "en": "Unholy",
+    "de": "Böse"
+  },
+  "align_devilish": {
+    "en": "Devilish",
+    "de": "Teuflisch"
+  },
+  "align_beast": {
+    "en": "Beast",
+    "de": "Beast"
+  },
+  "align_king": {
+    "en": "King",
+    "de": "König"
+  },
+  "egg_basic": {
+    "en": "Basic Egg",
+    "de": "Simples Ei"
+  },
+  "egg_note_basic": {
+    "en": "Hatches a neutral monster",
+    "de": "Schlüpft neutral"
+  },
+  "born_basic": {
+    "en": "{align} monster · hatched from a basic egg",
+    "de": "{align} Monster · geschlüpft vom simplen Ei"
+  },
+  "egg_light": {
+    "en": "Light Egg",
+    "de": "Helles Ei"
+  },
+  "egg_note_light": {
+    "en": "Hatches a positive monster",
+    "de": "Schlüpft mit guter Energie"
+  },
+  "born_light": {
+    "en": "{align} monster · hatched from a light egg",
+    "de": "{align} Monster · geschlüpft vom hellen Ei"
+  },
+  "egg_dark": {
+    "en": "Dark Egg",
+    "de": "Dunkles Ei"
+  },
+  "egg_note_dark": {
+    "en": "Hatches a negative monster",
+    "de": "Schlüpft mit böser Energie"
+  },
+  "born_dark": {
+    "en": "{align} monster · hatched from a dark egg",
+    "de": "{align} Monster · geschlüpft vom dunklen Ei"
+  },
+  "dna_rabbit": {
+    "en": "Rabbit DNA",
+    "de": "Hase-DNA"
+  },
+  "dna_gorilla": {
+    "en": "Gorilla DNA",
+    "de": "Gorilla-DNA"
+  },
+  "dna_dolphin": {
+    "en": "Dolphin DNA",
+    "de": "Delfin-DNA"
+  },
+  "dna_eagle": {
+    "en": "Eagle DNA",
+    "de": "Adler-DNA"
+  },
+  "dna_injector": {
+    "en": "Stamina Injector",
+    "de": "Ausdauer-Injektor"
+  },
+  "quality_light": {
+    "en": "Light",
+    "de": "Leicht"
+  },
+  "quality_medium": {
+    "en": "Medium",
+    "de": "Mittel"
+  },
+  "quality_heavy": {
+    "en": "Heavy",
+    "de": "Schwer"
+  },
+  "use": {
+    "en": "Use",
+    "de": "Nutzen"
+  },
+  "dash_cooldown": {
+    "en": "Dash cooldown {seconds}s",
+    "de": "Dash-Abklingzeit {seconds} s"
+  },
+  "boost": {
+    "en": "{percent}% {stats} Boost",
+    "de": "{percent} % {stats} Bonus"
+  },
+  "loved_fruit": {
+    "en": "{name} loved the {fruit}! Love {love}",
+    "de": "{name} liebte {fruit}! Liebe {love}"
+  },
+  "dash_now": {
+    "en": " · dash cooldown now {seconds}s",
+    "de": " · Dash-Abklingzeit jetzt {seconds} s"
+  },
+  "so_happy": {
+    "en": "{name} is so happy! Hearts float around now.",
+    "de": "{name} ist so glücklich! Jetzt schweben Herzen um es herum."
+  },
+  "feels_light": {
+    "en": "{name} feels brighter · {align}",
+    "de": "{name} fühlt sich heller · {align}"
+  },
+  "feels_dark": {
+    "en": "{name} feels darker · {align}",
+    "de": "{name} fühlt sich dunkler · {align}"
+  },
+  "feels_basic": {
+    "en": "{name} feels calmer · {align}",
+    "de": "{name} fühlt sich ruhiger · {align}"
+  },
+  "became": {
+    "en": "{name} became {align}!",
+    "de": "{name} wurde {align}!"
+  },
+  "became_beast": {
+    "en": "{name} became BEAST! Fluffy monkey hair!",
+    "de": "{name} wurde BEAST! Flauschiges Affenhaar!"
+  },
+  "became_king": {
+    "en": "{name} became KING! Golden circlet!",
+    "de": "{name} wurde KÖNIG! Goldener Reif!"
+  },
+  "likes_it": {
+    "en": "{name} likes it! ({count}/4)",
+    "de": "{name} mag das! ({count}/4)"
+  },
+  "wants_more": {
+    "en": "{name} wants more! ({count}/4)",
+    "de": "{name} will mehr! ({count}/4)"
+  },
+  "ate_dna": {
+    "en": "{name} ate {dna} · +{amount} {stat}",
+    "de": "{name} hat {dna} gegessen · +{amount} {stat}"
+  },
+  "stamina_full": {
+    "en": "Stamina is already maxed (7 = 9 seconds of nitro).",
+    "de": "Ausdauer ist schon voll (7 = 9 Sekunden Nitro)."
+  },
+  "new_color": {
+    "en": "{name} got a new color: {color}!",
+    "de": "{name} hat eine neue Farbe: {color}!"
+  },
+  "say_hi": {
+    "en": "Say hi to {name}!",
+    "de": "Sag Hallo zu {name}!"
+  },
+  "garden_full": {
+    "en": "The garden is full. Release a monster first.",
+    "de": "Der Garten ist voll. Lass zuerst ein Monster frei."
+  },
+  "hatch_title": {
+    "en": "Hatch a {egg}?",
+    "de": "{egg} schlüpfen lassen?"
+  },
+  "hatch_ask_basic": {
+    "en": "Are you sure? This uses up the egg and a new neutral monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues neutrales Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+  },
+  "hatch_ask_light": {
+    "en": "Are you sure? This uses up the egg and a new positive monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues positives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+  },
+  "hatch_ask_dark": {
+    "en": "Are you sure? This uses up the egg and a new negative monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues negatives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+  },
+  "keep_egg": {
+    "en": "Keep the egg",
+    "de": "Ei behalten"
+  },
+  "hatch_it": {
+    "en": "Hatch it",
+    "de": "Schlüpfen lassen"
+  },
+  "release_title": {
+    "en": "Release {name}?",
+    "de": "{name} freilassen?"
+  },
+  "release_ask": {
+    "en": "Do you really want to let {name} go back to the wild?\n\nThis cannot be undone. Its stats and DNA are gone for good.",
+    "de": "Willst du {name} wirklich in die Wildnis zurückschicken?\n\nDas kann nicht rückgängig gemacht werden. Statuswerte und DNA sind für immer weg."
+  },
+  "release_no": {
+    "en": "No, keep it",
+    "de": "Nein, behalten"
+  },
+  "release_yes": {
+    "en": "Yes, release",
+    "de": "Ja, freilassen"
+  },
+  "released": {
+    "en": "{name} went back to the wild",
+    "de": "{name} ist in die Wildnis zurückgekehrt"
+  },
+  "rename_title": {
+    "en": "Rename {name}",
+    "de": "{name} umbenennen"
+  },
+  "rename_ask": {
+    "en": "Give your pet a new name:",
+    "de": "Gib deinem Monster einen neuen Namen:"
+  },
+  "renamed": {
+    "en": "{old} is now called {name}!",
+    "de": "{old} heißt jetzt {name}!"
+  },
+  "no_fruit": {
+    "en": "No fruit yet. Buy some in the Shop!",
+    "de": "Noch keine Früchte. Kauf welche im Shop!"
+  },
+  "no_dna": {
+    "en": "No DNA yet. You will win it in races later.",
+    "de": "Noch keine DNA. Du gewinnst sie später in Rennen."
+  },
+  "no_eggs": {
+    "en": "No eggs left. The Shop sometimes has some.",
+    "de": "Keine Eier mehr. Im Shop gibt es manchmal welche."
+  },
+  "fruit_love": {
+    "en": "+{love} love",
+    "de": "+{love} Liebe"
+  },
+  "test": {
+    "en": "Test",
+    "de": "Test"
+  },
+  "test_title": {
+    "en": "Tester tools",
+    "de": "Testerwerkzeuge"
+  },
+  "test_note": {
+    "en": "Races come in Phase 3. Until then, take what you need here.",
+    "de": "Rennen kommen in Phase 3. Bis dahin nimm dir hier, was du brauchst."
+  },
+  "test_coins": {
+    "en": "+50 coins",
+    "de": "+50 Gold"
+  },
+  "test_eggs": {
+    "en": "+1 of each egg",
+    "de": "+1 von jedem Ei"
+  },
+  "test_dna": {
+    "en": "+3 DNA of every kind",
+    "de": "+3 DNA von jeder Sorte"
+  },
+  "test_restock": {
+    "en": "Restock the shop",
+    "de": "Shop auffüllen"
+  },
+  "test_added": {
+    "en": "Tester items added",
+    "de": "Testgegenstände hinzugefügt"
+  },
+  "save_broken": {
+    "en": "Your save could not be read. A copy was kept, and a new garden was started.",
+    "de": "Dein Spielstand konnte nicht gelesen werden. Eine Kopie wurde behalten und ein neuer Garten gestartet."
+  },
+  "save_restored": {
+    "en": "The last save was damaged, so the one before it was loaded.",
+    "de": "Der letzte Spielstand war beschädigt, deshalb wurde der davor geladen."
+  },
+  "save_failed": {
+    "en": "Saving did not work! Your progress may be lost when you close the game.",
+    "de": "Speichern hat nicht geklappt! Dein Fortschritt geht vielleicht verloren, wenn du das Spiel schließt."
+  },
+  "follow_on": {
+    "en": "Camera follows your monster",
+    "de": "Kamera folgt deinem Monster"
+  },
+  "follow_off": {
+    "en": "Free camera",
+    "de": "Freie Kamera"
+  },
   "help": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed · N: new monster · H: hide help",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: füttern · N: neues Monster · H: Hilfe ausblenden"
+    "en": "Help",
+    "de": "Hilfe"
+  },
+  "help_text": {
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick your monster: it does a trick\nClick another monster: it comes to the middle\nH: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf dein Monster: es macht einen Trick\nKlick auf ein anderes Monster: es kommt in die Mitte\nH: alle Menüs aus- oder einblenden"
   }
 }

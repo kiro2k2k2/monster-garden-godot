@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 1, garden test.** One island, a flying camera and a placeholder monster you can feed. Every monster gets its own look and name from a seed.
+Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. The game saves by itself.
 
 ## Open it
 
@@ -19,23 +19,29 @@ Current state: **Phase 1, garden test.** One island, a flying camera and a place
 | W A S D or arrow keys | Fly |
 | Q / E | Down / up |
 | Shift | Fly faster |
-| Space | Follow the monster, on and off |
+| Space | Follow the selected monster, on and off |
 | Double-click | Reset the camera |
-| Click the monster | It does a trick |
-| F or the apple button | Feed an apple |
-| N | New random monster (test) |
-| H | Hide or show the help |
+| Click a monster | Choose it. The chosen one does a trick |
+| F | Feed the first fruit you have |
+| H | Hide or show all menus |
+| Esc | Close a window |
+
+The **Test** button gives coins, eggs and DNA until races give rewards in Phase 3.
+
+## Saves
+
+Progress is saved after every change in `garden_save.json`, with a backup next to it. On Windows it is in `%APPDATA%\monster_garden`. The browser build keeps its save in the browser, so each browser has its own garden. Delete the save to start over.
 
 ## Where things are
 
 | Folder | Content |
 |---|---|
-| `data/` | Rules, fruits and texts (English and German). Change balance numbers here. |
+| `data/` | Rules, fruits, brushes and texts (English and German). Change balance numbers here. |
 | `scenes/` | `main.tscn` is the garden, `monster.tscn` one monster, `hud.tscn` the menus |
-| `scripts/` | Game code. `garden.gd` connects everything. |
+| `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. |
 | `shaders/` | Cartoon shading, outlines, ground, water and sky |
-| `tests/` | Quick automatic check |
-| `tools/` | Sound maker and the one-file browser build |
+| `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
+| `tools/` | Sound maker, item pictures and the one-file browser build |
 
 The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. Real `.glb` models replace the monster in Phase 5.
 
@@ -50,6 +56,12 @@ python3 tools/make_single_html.py
 ```
 
 The last step creates `build/MonsterGarden.html`, which opens with a double-click.
+
+After changing `item_models.gd`, make the item pictures again. This one needs a screen, so no `--headless`:
+
+```
+godot --resolution 300x300 -s tools/bake_icons.gd
+```
 
 ## Rules
 

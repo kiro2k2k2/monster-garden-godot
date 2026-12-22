@@ -1,10 +1,16 @@
 extends Node
-## Loads rules, fruits and texts from the data folder.
+## Loads rules, fruits and texts from the data folder and answers rule questions.
 ## Balance numbers belong in data/*.json, not in the code.
+
+const EGGS: Array[String] = ["basic", "light", "dark"]
+const QUALITIES: Array[String] = ["light", "medium", "heavy"]
 
 var data: Dictionary = {}
 var fruits: Dictionary = {}
+var brushes: Dictionary = {}
 var texts: Dictionary = {}
+var stats: Array[String] = []
+var animals: Array[String] = []
 ## "en" or "de". A language switch in the game comes in a later phase.
 var language := "en"
 
@@ -14,6 +20,10 @@ func _ready() -> void:
 	texts = _read("res://data/texts.json")
 	for fruit: Dictionary in _read("res://data/fruits.json"):
 		fruits[fruit.id] = fruit
+	for brush: Dictionary in _read("res://data/brushes.json"):
+		brushes[brush.id] = brush
+	stats.assign(data.stats.order)
+	animals.assign(data.dna.animals.keys())
 
 
 func text(key: String, values: Dictionary = {}) -> String:
@@ -21,9 +31,22 @@ func text(key: String, values: Dictionary = {}) -> String:
 	return String(entry.get(language, entry.get("en", key))).format(values)
 
 
-func fruit_name(id: String) -> String:
-	return fruits[id].name[language]
+func item_name(item: Dictionary) -> String:
+	return item.name[language]
 
+
+## 1.0 is shown as "1" and 1.5 as "1.5".
+func number(value: float) -> String:
+	var rounded := one_digit(value)
+	return "%d" % int(rounded) if is_equal_approx(rounded, roundf(rounded)) else "%.1f" % rounded
+
+
+## Rounds like Math.round(x * 10) / 10 in the browser game.
+func one_digit(value: float) -> float:
+	return floorf(value * 10.0 + 0.5) / 10.0
+
+
+# --- love ---
 
 ## Seconds between dashes in a race. More love means more frequent dashes.
 func dash_cooldown(love: float) -> float:
@@ -34,6 +57,71 @@ func dash_cooldown(love: float) -> float:
 
 func add_love(love: float, amount: float) -> float:
 	return clampf(love + amount, data.love.min, data.love.max)
+
+
+# --- alignment: -100 is devilish, 0 neutral, 100 angelic ---
+
+## The label entry from rules.json for this alignment, without Beast and King.
+func alignment_label(align: float) -> Dictionary:
+	for label: Dictionary in data.alignment.labels:
+		if (label.has("from") and align >= label.from) or (label.has("above") and align > label.above):
+			return label
+	return data.alignment.labels.back()
+
+
+## The label a monster shows. Calm monsters can be Beast or King.
+func alignment_of(monster: MonsterData) -> Dictionary:
+	if absf(monster.align) < 15.0 and monster.beast_level > 0:
+		return data.alignment.king if monster.beast_level >= 2 else data.alignment.beast
+	return alignment_label(monster.align)
+
+
+## How much an egg changes the alignment. It gets harder near the ends.
+func alignment_gain(align: float, egg: String) -> float:
+	var rule: Dictionary = data.alignment
+	if egg == "basic":
+		return -align if absf(align) <= rule.calm_within else -signf(align) * rule.basic_egg_step
+	var way := 1.0 if egg == "light" else -1.0
+	if align == 0.0 or signf(align) == way:
+		return way * rule.egg_step * maxf(0.12, 1.0 - absf(align) / 120.0)
+	return way * rule.egg_step
+
+
+## Extra stat points from the alignment, used in races. Never added to the stats.
+func alignment_boost(monster: MonsterData, stat: String) -> float:
+	var label := alignment_of(monster)
+	return monster.stats[stat] * label.boost / 100.0 if stat in label.stats else 0.0
+
+
+## Bonus as shown in the panel: steps of a half, tiny ones are hidden.
+func shown_boost(boost: float) -> float:
+	return 0.0 if boost < 0.4 else maxf(0.5, floorf(boost * 2.0 + 0.5) / 2.0)
+
+
+# --- shop ---
+
+## A new random stock: item id -> how many.
+func roll_stock() -> Dictionary:
+	var stock := {}
+	for id: String in fruits:
+		var tier: int = fruits[id].tier
+		if randf() < maxf(0.3, 0.9 - tier * 0.06):
+			stock[id] = randi_range(2, 5) if tier <= 3 else (randi_range(1, 3) if tier <= 6 else randi_range(1, 2))
+	while stock.size() < 3:
+		var id: String = fruits.keys().pick_random()
+		if not stock.has(id):
+			stock[id] = randi_range(1, 2)
+	for egg in EGGS:
+		stock["egg_" + egg] = randi_range(1, 2) if randf() < data.shop.egg_chance[egg] else 0
+	return stock
+
+
+func price(id: String) -> int:
+	if id.begins_with("egg_"):
+		return int(data.shop.egg_price)
+	if brushes.has(id):
+		return int(data.shop.brush_price)
+	return int(fruits[id].price)
 
 
 func _read(path: String) -> Variant:

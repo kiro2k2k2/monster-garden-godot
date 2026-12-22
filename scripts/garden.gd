@@ -1,127 +1,355 @@
 class_name Garden
 extends Node3D
-## The garden scene: connects island, monster, camera and menus.
+## The garden scene: connects the player's progress (Game), the island, the
+## monsters, the camera and the menus. Plays hatching and feeding.
 
-const FIRST_SEED := 132512
-const CLICK_RADIUS := 0.85  # size of the monster for mouse clicks
+const CLICK_RADIUS := 0.85  # size of a monster for mouse clicks
+const MONSTER := preload("res://scenes/monster.tscn")
 
-var fruits: Dictionary = {}
+## True while something is hatching, eating or changing places.
+var busy := false
 
+var _nodes: Dictionary = {}  # MonsterData -> Monster
 var _press_at := Vector2.ZERO
 
 @onready var island: Island = $Island
-@onready var monster: Monster = $Monster
 @onready var rig: CameraRig = $CameraRig
 @onready var hud: Hud = $Hud
 
 
 func _ready() -> void:
-	fruits = Rules.data.start_fruits.duplicate()
-	monster.island = island
-	monster.become(FIRST_SEED)
-	monster.position = island.ground_point(Island.CENTER.x, Island.CENTER.y)
-	monster.home_turn = CameraRig.START_YAW
-	monster.rotation.y = monster.home_turn
-	monster.fed.connect(_on_fed)
-	monster.finished_eating.connect(_refresh)
+	Game.start()
 	rig.island = island
-	rig.follow_target = monster
 	rig.follow_changed.connect(func(on: bool) -> void: hud.toast(Rules.text("follow_on" if on else "follow_off")))
-	hud.feed_pressed.connect(feed.bind("apple"))
-	hud.refill_pressed.connect(_refill)
-	hud.new_monster_pressed.connect(new_monster)
-	_refresh()
+	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
+	hud.hatch_wanted.connect(hatch)
+	hud.feed_wanted.connect(feed)
+	hud.select_wanted.connect(select)
+	hud.release_wanted.connect(release)
+	for data in Game.monsters:
+		_add_node(data)
+	hud.refresh(busy)
+	Game.changed.connect(func() -> void: hud.refresh(busy))
+	if Game.load_message != "":
+		hud.toast(Rules.text(Game.load_message))
+
+
+func selected_monster() -> Monster:
+	return _nodes[Game.selected]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_at = event.position
-		elif event.position.distance_to(_press_at) < 6.0 and _is_monster_at(event.position):
-			monster.greet()
-			Sound.play("hop")
-	elif event is InputEventKey and event.pressed and not event.echo:
+		elif event.position.distance_to(_press_at) < 6.0:
+			var monster := _monster_at(event.position)
+			if monster and monster.selected:
+				monster.greet()
+				Sound.play("hop")
+			elif monster:
+				select(monster.data)
+	elif event is InputEventKey and event.pressed and not event.echo and not hud.is_window_open():
 		match event.physical_keycode:
 			KEY_F:
-				feed("apple")
-			KEY_N:
-				new_monster()
+				for id: String in Rules.fruits:
+					if Game.fruits.get(id, 0) > 0:
+						feed("fruit", id)
+						break
 			KEY_SPACE:
 				rig.set_following(not rig.following)
 
 
-## Throws a fruit to the monster. Returns false if that isn't possible right now.
-func feed(fruit_id: String) -> bool:
-	if monster.is_busy() or fruits.get(fruit_id, 0) <= 0:
-		return false
-	fruits[fruit_id] -= 1
-	monster.wait_for_fruit()
-	_refresh()
-	Sound.play("throw")
+# --- choosing and releasing ---
 
+func select(data: MonsterData) -> void:
+	if busy or data == Game.selected:
+		return
+	_set_busy(true)
+	var old := selected_monster()
+	Game.select(data)
+	await _swap(old, _nodes[data])
+	_set_busy(false)
+
+
+func release(data: MonsterData) -> void:
+	if busy or Game.monsters.size() < 2:
+		return
+	_set_busy(true)
+	var node: Monster = _nodes[data]
+	var was_selected := node.selected
+	Game.release(data)
+	_nodes.erase(data)
+	hud.toast(Rules.text("released", {"name": data.name}))
+	_poof(node)
+	await node.vanish()
+	node.queue_free()
+	if was_selected:
+		await _swap(null, selected_monster())
+	_set_busy(false)
+
+
+## The old monster goes back to the others, the new one comes to the middle.
+func _swap(old: Monster, new: Monster) -> void:
+	for monster: Monster in [old, new]:
+		if monster:
+			_poof(monster)
+	if old:
+		old.vanish()
+	await new.vanish()
+	if old:
+		await get_tree().process_frame
+		old.appear_at(_free_spot(old), false)
+	_put_in_middle(new)
+	await get_tree().create_timer(0.35).timeout
+
+
+func _put_in_middle(monster: Monster) -> void:
+	monster.appear_at(_middle(), true)
+	rig.follow_target = monster
+
+
+func _middle() -> Vector3:
+	return island.ground_point(Island.CENTER.x, Island.CENTER.y)
+
+
+func _free_spot(monster: Monster) -> Vector3:
+	var spot := island.random_spot()
+	for i in 20:
+		if monster.is_free(spot):
+			break
+		spot = island.random_spot()
+	return spot
+
+
+func _add_node(data: MonsterData) -> Monster:
+	var monster: Monster = MONSTER.instantiate()
+	add_child(monster)
+	monster.add_to_group("monsters")
+	monster.setup(data, island)
+	monster.home_turn = CameraRig.START_YAW
+	_nodes[data] = monster
+	if data == Game.selected:
+		_put_in_middle(monster)
+	else:
+		monster.appear_at(_free_spot(monster), false)
+	return monster
+
+
+# --- hatching ---
+
+func hatch(egg: String) -> void:
+	if busy:
+		return
+	if Game.is_full():
+		hud.toast(Rules.text("garden_full"))
+		return
+	var old := selected_monster()
+	var data := Game.add_monster(egg)
+	if data == null:
+		return
+	_set_busy(true)
+	rig.follow_target = null
+	rig.look_at_middle()
+	_poof(old)
+	await old.vanish()
+	old.appear_at(_free_spot(old), false)
+
+	var colors: Array[Color] = []
+	colors.assign(ItemModels.EGG_COLORS[egg])
+	var ground := _middle()
+	var model := ItemModels.egg(egg)
+	add_child(model)
+	model.rotation.y = 0.5
+	var drop := create_tween()
+	drop.tween_method(func(y: float) -> void: model.position = ground + Vector3(0, y, 0), 5.0, 0.0, 1.0) \
+		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.38).timeout
+	Sound.play("land")
+	Effects.burst(self, ground + Vector3(0, 0.1, 0), colors, 10)
+	await drop.finished
+	await get_tree().create_timer(0.2).timeout
+
+	# Shakes harder and harder, and cracks twice.
+	var shake := func(t: float) -> void:
+		var strength := 0.04 + 0.3 * t * t
+		var speed := t * 2.3 * (10.0 + 11.0 * t)
+		model.rotation = Vector3(cos(speed * 0.7) * strength * 0.3, 0.5, sin(speed) * strength)
+	var wobble := create_tween()
+	wobble.tween_method(shake, 0.0, 1.0, 2.3)
+	for wait: float in [1.05, 0.7]:
+		await get_tree().create_timer(wait).timeout
+		_add_crack(model)
+		Sound.play("crack")
+		Effects.burst(self, ground + Vector3(0, 0.7, 0), colors, 6)
+	await wobble.finished
+
+	model.rotation = Vector3(0, 0.5, 0)
+	Sound.play("dark" if egg == "dark" else "hatch")
+	Effects.burst(self, ground + Vector3(0, 0.8, 0), colors, 34, 2.4)
+	hud.flash()
+	var top: Node3D = model.get_node("Top")
+	var bottom: Node3D = model.get_node("Bottom")
+	var push := Vector3(randf_range(-1.0, 1.0), 4.6, randf_range(-1.6, -0.8))
+	var fly := func(t: float) -> void:
+		top.position = push * t + Vector3(0, -6.0 * t * t, 0)
+		top.rotation = Vector3(t * 5.0, 0, t * 4.0)
+		top.scale = Vector3.ONE * clampf(2.0 - t * 2.0, 0.01, 1.0)
+		bottom.scale = Vector3.ONE * clampf(1.4 - t * 1.6, 0.01, 1.0)
+	var open := create_tween()
+	open.tween_method(fly, 0.0, 1.0, 1.0)
+	var monster := _add_node(data)
+	hud.toast(Rules.text("say_hi", {"name": data.name}))
+	await open.finished
+	model.queue_free()
+	monster.body.play("wave")
+	_set_busy(false)
+
+
+func _add_crack(egg: Node3D) -> void:
+	var crack := MeshPainter.new()
+	var around := randf_range(0.6, 2.2)
+	var points := PackedVector3Array()
+	for i in 6:
+		var a := around + (0.16 if i % 2 else -0.1)
+		var y := 0.5 + i * 0.075
+		var r := 0.42 * sqrt(maxf(0.0, 1.0 - pow((y - 0.45) / 0.66, 2))) + 0.004
+		points.append(Vector3(cos(a) * r, y, sin(a) * r))
+	crack.tube(points, PackedFloat32Array([0.004, 0.016, 0.016, 0.014, 0.012, 0.003]), Color(0.24, 0.13, 0.33), Color(0.24, 0.13, 0.33), 6)
+	crack.add_to(egg.get_node("Top"), Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+
+
+# --- feeding ---
+
+## Kinds: "fruit", "brush", "egg" (basic, light, dark) and "dna" (with a quality).
+func feed(kind: String, id: String, quality := "") -> void:
+	if busy:
+		return
+	var monster := selected_monster()
+	var taken := false
+	match kind:
+		"fruit", "brush":
+			taken = Game.take_fruit(id)
+		"egg":
+			taken = Game.take_egg(id)
+		"dna":
+			taken = Game.take_dna(id, quality)
+			if not taken and id == "injector" and Game.dna[id][quality] > 0:
+				hud.toast(Rules.text("stamina_full"))
+	if not taken:
+		return
+	_set_busy(true)
+	monster.wait_for_food()
+	Sound.play("throw")
+	var item := id
+	var pieces := 1
+	if kind == "egg":
+		item = "egg_" + id
+	elif kind == "dna":
+		item = "dna_" + id
+		pieces = 1 if id == "injector" else int(Rules.data.dna.pieces[quality])
+	for i in pieces - 1:
+		_throw(monster, item, kind)
+		await get_tree().create_timer(0.2).timeout
+	await _throw(monster, item, kind)
+
+	monster.chew(0.65)
+	await get_tree().create_timer(Rules.data.feeding.love_added_after_seconds).timeout
+	hud.toast(_give(monster, kind, id, quality))
+	monster.refresh_look()
+	await get_tree().create_timer(0.35).timeout
+	if kind == "egg":
+		if id == "light":
+			monster.body.play("hop")
+		monster.calm_down()
+		await get_tree().create_timer(0.4).timeout
+	else:
+		var seconds: float = Rules.data.feeding.done_after_seconds - 0.65
+		monster.celebrate(seconds)
+		await get_tree().create_timer(seconds).timeout
+	_set_busy(false)
+
+
+func _give(monster: Monster, kind: String, id: String, quality: String) -> String:
+	var head := monster.body.head_position()
+	var hearts := 0
+	var message := ""
+	match kind:
+		"fruit":
+			message = Game.give_fruit(monster.data, id)
+			hearts = 7
+			Sound.play("chime")
+		"brush":
+			message = Game.give_brush(monster.data, id)
+			hearts = 6
+			Sound.play("chime")
+			Effects.burst(self, head, [MonsterLook.from_hsl(Rules.brushes[id].hue, 0.7, 0.64), Color.WHITE], 30)
+		"egg":
+			var level := monster.data.beast_level
+			message = Game.give_egg(monster.data, id)
+			Sound.play({"basic": "click", "light": "bright", "dark": "dark"}[id])
+			if monster.data.beast_level > level:
+				hearts = 5
+				Sound.play("hatch")
+				Effects.burst(self, head, [Color("#ffc83a"), Color("#ffe27a"), Color.WHITE], 36)
+		"dna":
+			message = Game.give_dna(monster.data, id, quality)
+			Sound.play("hatch")
+	for i in hearts:
+		Effects.heart(self, head + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.6), randf_range(-0.5, 0.5)))
+	return message
+
+
+## One thing flies from the item bar into the mouth.
+func _throw(monster: Monster, item: String, kind: String) -> void:
 	var camera := rig.camera
 	var distance := camera.global_position.distance_to(monster.body.mouth_position()) * 0.85
-	var from := camera.project_position(hud.feed_button_center(), distance)
-	var fruit := Effects.apple()
-	fruit.scale = Vector3.ONE * 1.4
-	add_child(fruit)
+	var from := camera.project_position(hud.throw_from() + Vector2(randf_range(-90, 90) if kind == "dna" else 0.0, 0), distance)
+	var size := 0.45 if kind == "egg" else 1.3
+	var model := ItemModels.create(item)
+	add_child(model)
 	var fly := func(t: float) -> void:
 		var to := monster.body.mouth_position()
 		var top := from.lerp(to, 0.5) + Vector3(0, 1.6, 0)
-		fruit.position = from.lerp(top, t).lerp(top.lerp(to, t), t)
-		fruit.rotation = Vector3(0, t * 6.0, t * 4.0)
-		fruit.scale = Vector3.ONE * lerpf(1.4, 0.8, t * t)
+		model.position = from.lerp(top, t).lerp(top.lerp(to, t), t)
+		model.rotation = Vector3(0, t * 6.0, t * 4.0)
+		model.scale = Vector3.ONE * size * lerpf(1.0, 0.55, t * t)
 	fly.call(0.0)
 	var tween := create_tween()
 	tween.tween_method(fly, 0.0, 1.0, Rules.data.feeding.fly_seconds)
 	await tween.finished
-	fruit.queue_free()
-	monster.eat(fruit_id)
-	Sound.play("munch")
-	Effects.burst(self, monster.body.mouth_position(), [Color(Rules.fruits[fruit_id].color), Color.WHITE, Color("#ffe27a")])
-	return true
+	model.queue_free()
+	Sound.play("munch" if kind != "dna" else "click")
+	var color := Color("#ff8fb1")
+	if kind == "fruit":
+		color = Color(Rules.fruits[item].color)
+	elif kind == "egg":
+		color = ItemModels.EGG_COLORS[item.trim_prefix("egg_")][2]
+	Effects.burst(self, monster.body.mouth_position(), [color, Color.WHITE, Color("#ffe27a")], 14 if kind != "dna" else 6)
 
 
-func _on_fed(fruit_id: String, old_love: float) -> void:
-	for i in 7:
-		Effects.heart(self, monster.body.head_position() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.6), randf_range(-0.5, 0.5)))
-	Sound.play("chime")
-	var love := monster.love
-	var message := Rules.text("loved_fruit", {"name": monster.monster_name, "fruit": Rules.fruit_name(fruit_id), "love": roundi(love)})
-	if floorf(love / 10.0) > floorf(old_love / 10.0):
-		message += Rules.text("dash_now", {"seconds": "%.1f" % Rules.dash_cooldown(love)})
-	if old_love < Rules.data.love.hearts_float_from and love >= Rules.data.love.hearts_float_from:
-		message = Rules.text("so_happy", {"name": monster.monster_name})
-	hud.toast(message)
-	_refresh()
+# --- helpers ---
+
+func _set_busy(on: bool) -> void:
+	busy = on
+	hud.refresh(busy)
 
 
-## Test helper: shows another random monster. Hatching eggs comes in phase 2.
-func new_monster() -> void:
-	if monster.is_busy():
-		return
-	monster.become(MonsterLook.random_seed())
-	monster.love = Rules.data.love.start
-	monster.body.play("hop")
-	Effects.burst(self, monster.global_position + Vector3(0, 0.8, 0), [Color.WHITE, Color("#ffe27a"), Color("#ffb3d1")], 22)
-	Sound.play("hop")
-	_refresh()
+func _poof(monster: Monster) -> void:
+	Effects.burst(self, monster.global_position + Vector3(0, 0.7, 0), [Color.WHITE, Color("#ffe27a"), Color("#a8e6e2")], 14)
+	Sound.play("poof")
 
 
-## Test helper: the fruit shop comes in phase 2.
-func _refill() -> void:
-	fruits["apple"] = int(Rules.data.start_fruits.apple)
-	_refresh()
-
-
-func _refresh() -> void:
-	hud.show_monster(monster)
-	hud.show_apples(int(fruits.get("apple", 0)), monster.is_busy())
-
-
-func _is_monster_at(screen: Vector2) -> bool:
-	var center := monster.global_position + Vector3(0, 0.8, 0)
+func _monster_at(screen: Vector2) -> Monster:
 	var from := rig.camera.project_ray_origin(screen)
 	var way := rig.camera.project_ray_normal(screen)
-	var along := (center - from).dot(way)
-	return along > 0.0 and (from + way * along).distance_to(center) < CLICK_RADIUS
+	var best: Monster = null
+	var nearest := INF
+	for monster: Monster in _nodes.values():
+		var size := monster.scale.x
+		var center := monster.global_position + Vector3(0, 0.8, 0) * size
+		var along := (center - from).dot(way)
+		if along > 0.0 and along < nearest and (from + way * along).distance_to(center) < CLICK_RADIUS * size:
+			nearest = along
+			best = monster
+	return best

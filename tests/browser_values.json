@@ -1,0 +1,265 @@
+{
+ "dice_12345": 0.9797282677609473,
+ "name_12345": "PoMi",
+ "align": [
+  {
+   "align": -100,
+   "label": "Devilish",
+   "basic": 6,
+   "light": 8,
+   "dark": -1.333333333333333
+  },
+  {
+   "align": -95,
+   "label": "Devilish",
+   "basic": 6,
+   "light": 8,
+   "dark": -1.666666666666667
+  },
+  {
+   "align": -80,
+   "label": "Devilish",
+   "basic": 6,
+   "light": 8,
+   "dark": -2.666666666666667
+  },
+  {
+   "align": -79.9,
+   "label": "Unholy",
+   "basic": 6,
+   "light": 8,
+   "dark": -2.673333333333333
+  },
+  {
+   "align": -60,
+   "label": "Unholy",
+   "basic": 6,
+   "light": 8,
+   "dark": -4
+  },
+  {
+   "align": -59.9,
+   "label": "Dark",
+   "basic": 6,
+   "light": 8,
+   "dark": -4.006666666666667
+  },
+  {
+   "align": -40,
+   "label": "Dark",
+   "basic": 6,
+   "light": 8,
+   "dark": -5.333333333333334
+  },
+  {
+   "align": -39.9,
+   "label": "Annoyed",
+   "basic": 6,
+   "light": 8,
+   "dark": -5.34
+  },
+  {
+   "align": -30,
+   "label": "Annoyed",
+   "basic": 6,
+   "light": 8,
+   "dark": -6
+  },
+  {
+   "align": -15.1,
+   "label": "Grumpy",
+   "basic": 6,
+   "light": 8,
+   "dark": -6.993333333333333
+  },
+  {
+   "align": -15,
+   "label": "Grumpy",
+   "basic": 6,
+   "light": 8,
+   "dark": -7
+  },
+  {
+   "align": -14.9,
+   "label": "Neutral",
+   "basic": 6,
+   "light": 8,
+   "dark": -7.006666666666667
+  },
+  {
+   "align": -10,
+   "label": "Neutral",
+   "basic": 6,
+   "light": 8,
+   "dark": -7.333333333333333
+  },
+  {
+   "align": -5,
+   "label": "Neutral",
+   "basic": 5,
+   "light": 8,
+   "dark": -7.666666666666667
+  },
+  {
+   "align": -0.1,
+   "label": "Neutral",
+   "basic": 0.1,
+   "light": 8,
+   "dark": -7.993333333333333
+  },
+  {
+   "align": 0,
+   "label": "Neutral",
+   "basic": 0,
+   "light": 8,
+   "dark": -8
+  },
+  {
+   "align": 0.1,
+   "label": "Neutral",
+   "basic": -0.1,
+   "light": 7.993333333333333,
+   "dark": -8
+  },
+  {
+   "align": 5,
+   "label": "Neutral",
+   "basic": -5,
+   "light": 7.666666666666667,
+   "dark": -8
+  },
+  {
+   "align": 10,
+   "label": "Neutral",
+   "basic": -6,
+   "light": 7.333333333333333,
+   "dark": -8
+  },
+  {
+   "align": 14.9,
+   "label": "Neutral",
+   "basic": -6,
+   "light": 7.006666666666667,
+   "dark": -8
+  },
+  {
+   "align": 15,
+   "label": "Cheerful",
+   "basic": -6,
+   "light": 7,
+   "dark": -8
+  },
+  {
+   "align": 15.1,
+   "label": "Cheerful",
+   "basic": -6,
+   "light": 6.993333333333333,
+   "dark": -8
+  },
+  {
+   "align": 30,
+   "label": "Happy",
+   "basic": -6,
+   "light": 6,
+   "dark": -8
+  },
+  {
+   "align": 39.9,
+   "label": "Happy",
+   "basic": -6,
+   "light": 5.34,
+   "dark": -8
+  },
+  {
+   "align": 40,
+   "label": "Light",
+   "basic": -6,
+   "light": 5.333333333333334,
+   "dark": -8
+  },
+  {
+   "align": 59.9,
+   "label": "Light",
+   "basic": -6,
+   "light": 4.006666666666667,
+   "dark": -8
+  },
+  {
+   "align": 60,
+   "label": "Holy",
+   "basic": -6,
+   "light": 4,
+   "dark": -8
+  },
+  {
+   "align": 79.9,
+   "label": "Holy",
+   "basic": -6,
+   "light": 2.673333333333333,
+   "dark": -8
+  },
+  {
+   "align": 80,
+   "label": "Angelic",
+   "basic": -6,
+   "light": 2.666666666666667,
+   "dark": -8
+  },
+  {
+   "align": 95,
+   "label": "Angelic",
+   "basic": -6,
+   "light": 1.666666666666667,
+   "dark": -8
+  },
+  {
+   "align": 100,
+   "label": "Angelic",
+   "basic": -6,
+   "light": 1.333333333333333,
+   "dark": -8
+  }
+ ],
+ "dash": [
+  {
+   "love": -100,
+   "seconds": 9
+  },
+  {
+   "love": -55,
+   "seconds": 7.5
+  },
+  {
+   "love": -10,
+   "seconds": 6.300000000000001
+  },
+  {
+   "love": -9,
+   "seconds": 6
+  },
+  {
+   "love": 0,
+   "seconds": 6
+  },
+  {
+   "love": 9,
+   "seconds": 6
+  },
+  {
+   "love": 10,
+   "seconds": 5.699999999999999
+  },
+  {
+   "love": 19,
+   "seconds": 5.699999999999999
+  },
+  {
+   "love": 55,
+   "seconds": 4.5
+  },
+  {
+   "love": 100,
+   "seconds": 3
+  }
+ ]
+}

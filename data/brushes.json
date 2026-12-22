@@ -1,0 +1,146 @@
+[
+  {
+    "id": "brush0",
+    "hue": 0.01,
+    "color": {
+      "en": "Cherry",
+      "de": "Kirsch"
+    },
+    "name": {
+      "en": "Cherry Brush",
+      "de": "Kirsch Pinsel"
+    }
+  },
+  {
+    "id": "brush1",
+    "hue": 0.07,
+    "color": {
+      "en": "Orange",
+      "de": "Orange"
+    },
+    "name": {
+      "en": "Orange Brush",
+      "de": "Orange Pinsel"
+    }
+  },
+  {
+    "id": "brush2",
+    "hue": 0.12,
+    "color": {
+      "en": "Honey",
+      "de": "Honig"
+    },
+    "name": {
+      "en": "Honey Brush",
+      "de": "Honig Pinsel"
+    }
+  },
+  {
+    "id": "brush3",
+    "hue": 0.16,
+    "color": {
+      "en": "Lemon",
+      "de": "Zitronen"
+    },
+    "name": {
+      "en": "Lemon Brush",
+      "de": "Zitronen Pinsel"
+    }
+  },
+  {
+    "id": "brush4",
+    "hue": 0.27,
+    "color": {
+      "en": "Lime",
+      "de": "Limetten"
+    },
+    "name": {
+      "en": "Lime Brush",
+      "de": "Limetten Pinsel"
+    }
+  },
+  {
+    "id": "brush5",
+    "hue": 0.4,
+    "color": {
+      "en": "Mint",
+      "de": "Minz"
+    },
+    "name": {
+      "en": "Mint Brush",
+      "de": "Minz Pinsel"
+    }
+  },
+  {
+    "id": "brush6",
+    "hue": 0.5,
+    "color": {
+      "en": "Aqua",
+      "de": "Aqua"
+    },
+    "name": {
+      "en": "Aqua Brush",
+      "de": "Aqua Pinsel"
+    }
+  },
+  {
+    "id": "brush7",
+    "hue": 0.56,
+    "color": {
+      "en": "Sky",
+      "de": "Himmel"
+    },
+    "name": {
+      "en": "Sky Brush",
+      "de": "Himmel Pinsel"
+    }
+  },
+  {
+    "id": "brush8",
+    "hue": 0.62,
+    "color": {
+      "en": "Blue",
+      "de": "Blau"
+    },
+    "name": {
+      "en": "Blue Brush",
+      "de": "Blau Pinsel"
+    }
+  },
+  {
+    "id": "brush9",
+    "hue": 0.74,
+    "color": {
+      "en": "Violet",
+      "de": "Violett"
+    },
+    "name": {
+      "en": "Violet Brush",
+      "de": "Violett Pinsel"
+    }
+  },
+  {
+    "id": "brush10",
+    "hue": 0.83,
+    "color": {
+      "en": "Magenta",
+      "de": "Magenta"
+    },
+    "name": {
+      "en": "Magenta Brush",
+      "de": "Magenta Pinsel"
+    }
+  },
+  {
+    "id": "brush11",
+    "hue": 0.92,
+    "color": {
+      "en": "Rose",
+      "de": "Rosé"
+    },
+    "name": {
+      "en": "Rose Brush",
+      "de": "Rosé Pinsel"
+    }
+  }
+]

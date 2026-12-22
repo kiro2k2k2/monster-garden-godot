@@ -1,7 +1,7 @@
 extends Node
 ## Plays short sound effects by name: Sound.play("munch").
 
-const NAMES: Array[String] = ["munch", "chime", "hop", "throw"]
+const NAMES: Array[String] = ["munch", "chime", "hop", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof"]
 
 var _sounds: Dictionary = {}
 

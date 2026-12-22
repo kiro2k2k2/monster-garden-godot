@@ -44,6 +44,9 @@ var pattern := "none"
 var belly := true
 var cheeks := "blush"
 var claws := true
+## These two come from raising the monster, not from the seed.
+var align := 0.0
+var beast_level := 0
 
 
 static func from_seed(seed_number: int) -> MonsterLook:
@@ -75,6 +78,34 @@ static func from_seed(seed_number: int) -> MonsterLook:
 	look.cheeks = dice.pick(CHEEKS)
 	look.claws = dice.roll() < 0.6
 	return look
+
+
+## Skin colour as hue, saturation, lightness. Light monsters get paler, dark ones
+## darker and more purple, devilish ones red. Same formula as in the browser game.
+func skin_hsl() -> Vector3:
+	var strength := _skin_change(absf(align))
+	var good := strength if align > 0.0 else 0.0
+	var bad := strength if align < 0.0 else 0.0
+	var devil := smoothstep(80.0, 100.0, -align) * 0.3
+	var h := _turn_hue(_turn_hue(hue, 0.76, bad * 0.32), 0.99, devil)
+	return Vector3(h, clampf(saturation - good * 0.2 - bad * 0.25 + devil * 0.25, 0.1, 1.0),
+		clampf(lightness + good * 0.15 - bad * 0.44 + devil * 0.04, 0.2, 0.8))
+
+
+func _skin_change(amount: float) -> float:
+	if amount < 15.0:
+		return 0.0
+	if amount < 25.0:
+		return remap(amount, 15.0, 25.0, 0.0, 0.12)
+	if amount < 40.0:
+		return remap(amount, 25.0, 40.0, 0.12, 0.4)
+	if amount < 60.0:
+		return 0.4
+	return remap(minf(amount, 80.0), 60.0, 80.0, 0.4, 0.5) + maxf(0.0, amount - 80.0) / 20.0 * 0.1
+
+
+func _turn_hue(from: float, to: float, amount: float) -> float:
+	return fposmod(from + wrapf(to - from, -0.5, 0.5) * amount, 1.0)
 
 
 ## Same name rule as in the browser game.

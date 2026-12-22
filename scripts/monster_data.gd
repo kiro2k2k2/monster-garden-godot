@@ -1,0 +1,71 @@
+class_name MonsterData
+extends RefCounted
+## Everything the game remembers about one monster. This is what gets saved.
+
+var seed_number := 0
+var name := ""
+## The egg it hatched from: "basic", "light" or "dark".
+var born := "basic"
+var align := 0.0
+var love := 0.0
+var stats: Dictionary = {}
+## How many basic eggs it ate while calm, and what it became: 1 Beast, 2 King.
+var calm_eggs := 0
+var beast_level := 0
+## Colour brush id, or empty for its own colour.
+var brush := ""
+
+
+static func hatch(egg: String) -> MonsterData:
+	var monster := MonsterData.new()
+	monster.seed_number = MonsterLook.random_seed()
+	monster.name = MonsterLook.name_from_seed(monster.seed_number)
+	monster.born = egg
+	var start := (randf() - 0.5) * 8.0
+	if egg == "light":
+		start = 25.0 + randf() * 6.0
+	elif egg == "dark":
+		start = -25.0 - randf() * 6.0
+	monster.align = Rules.one_digit(start)
+	monster.love = Rules.data.love.start
+	for stat in Rules.stats:
+		monster.stats[stat] = float(Rules.data.stats.start)
+	return monster
+
+
+func look() -> MonsterLook:
+	var result := MonsterLook.from_seed(seed_number)
+	if brush != "":
+		result.hue = Rules.brushes[brush].hue
+	result.align = align
+	result.beast_level = beast_level if absf(align) < 15.0 else 0
+	return result
+
+
+func to_save() -> Dictionary:
+	return {"seed": seed_number, "name": name, "born": born, "align": align, "love": love,
+		"stats": stats.duplicate(), "calm_eggs": calm_eggs, "beast_level": beast_level, "brush": brush}
+
+
+## Returns null if the saved monster can't be used.
+static func from_save(saved: Variant) -> MonsterData:
+	if saved is not Dictionary or not (saved.get("seed") is float or saved.get("seed") is int):
+		return null
+	var monster := MonsterData.new()
+	monster.seed_number = int(saved.seed)
+	monster.name = str(saved.get("name", MonsterLook.name_from_seed(monster.seed_number)))
+	monster.born = saved.get("born", "basic") if saved.get("born", "basic") in Rules.EGGS else "basic"
+	monster.align = clampf(_number(saved.get("align"), 0.0), -100.0, 100.0)
+	monster.love = Rules.add_love(_number(saved.get("love"), 0.0), 0.0)
+	var saved_stats: Variant = saved.get("stats")
+	for stat in Rules.stats:
+		var value := _number(saved_stats.get(stat), 1.0) if saved_stats is Dictionary else 1.0
+		monster.stats[stat] = minf(value, Rules.data.stats.stamina_max) if stat == "stamina" else value
+	monster.calm_eggs = int(_number(saved.get("calm_eggs"), 0.0))
+	monster.beast_level = clampi(int(_number(saved.get("beast_level"), 0.0)), 0, 2)
+	monster.brush = saved.get("brush", "") if Rules.brushes.has(saved.get("brush", "")) else ""
+	return monster
+
+
+static func _number(value: Variant, otherwise: float) -> float:
+	return float(value) if value is float or value is int else otherwise

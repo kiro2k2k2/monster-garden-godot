@@ -46,3 +46,11 @@ def crunch():
 
 
 save("munch", mix([(0, crunch()), (0, tone(260, 150, 0.1, 0.35)), (0.22, crunch()), (0.22, tone(240, 140, 0.1, 0.35)), (0.44, crunch()), (0.44, tone(220, 130, 0.1, 0.3))]))
+save("crack", mix([(0, [v * 0.8 for v in crunch()]), (0.02, tone(700, 300, 0.06, 0.3))]))
+save("land", tone(180, 90, 0.16, 0.6))
+save("hatch", mix([(i * 0.08, tone(f, f, 0.5, 0.28, 3)) for i, f in enumerate([523, 659, 784, 1047])]))
+save("bright", mix([(i * 0.08, tone(f, f, 0.45, 0.28, 3)) for i, f in enumerate([587, 740, 880])]))
+save("dark", mix([(i * 0.1, tone(f, f, 0.5, 0.32, 3)) for i, f in enumerate([262, 220, 175])]))
+save("coin", mix([(0, tone(988, 988, 0.08, 0.3)), (0.07, tone(1319, 1319, 0.3, 0.3, 3))]))
+save("click", tone(620, 720, 0.05, 0.3))
+save("poof", tone(420, 180, 0.18, 0.4))

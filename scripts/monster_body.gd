@@ -28,6 +28,7 @@ func show_look(look: MonsterLook) -> void:
 	_parts = MonsterBuilder.new()
 	_parts.build(self, look)
 	_emote = ""
+	_halo_height = _parts.halo.position.y if _parts.halo else 0.0
 
 
 func play(emote: String) -> void:
@@ -56,6 +57,7 @@ var _parts: MonsterBuilder
 var _time := 0.0
 var _step := 0.0
 var _emote := ""
+var _halo_height := 0.0
 var _emote_time := 0.0
 var _blink := 2.0
 
@@ -166,6 +168,10 @@ func _process(delta: float) -> void:
 		_parts.legs[i].rotation.x = swing * side * 0.7 - leg_lift[i]
 		_parts.legs[i].position.y = 0.24 + maxf(0.0, cos(_step) * side) * 0.1 * walk
 		_parts.arms[i].rotation = Vector3(arm_front[i], 0, side * minf(arm_up[i], 1.75 + 0.08 * sin(_time * 14.0)))  # not through the head
+
+	if _parts.halo:
+		_parts.halo.position.y = _halo_height + sin(_time * 2.4) * 0.03
+		_parts.halo.rotation = Vector3(sin(_time * 1.9) * 0.08, 0, sin(_time * 1.6) * 0.1)
 
 	_blink -= delta
 	if _blink < -0.13:

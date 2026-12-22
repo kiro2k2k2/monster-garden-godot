@@ -22,6 +22,8 @@ const START_DISTANCE := 11.0
 var island: Island
 var follow_target: Node3D
 var following := false
+## False while a window with text or buttons is open.
+var keys_enabled := true
 
 var _point := START_POINT
 var _yaw := START_YAW
@@ -89,6 +91,13 @@ func reset() -> void:
 	_distance = START_DISTANCE
 
 
+## Brings the middle of the garden back into view, for example for hatching.
+func look_at_middle() -> void:
+	set_following(false)
+	_point = START_POINT
+	_distance = clampf(_distance, 4.0, 11.0)
+
+
 func set_following(on: bool) -> void:
 	if following == on:
 		return
@@ -109,6 +118,8 @@ func fly(way: Vector3, delta: float, fast := false) -> void:
 
 
 func _fly(delta: float) -> void:
+	if not keys_enabled:
+		return
 	var way := Vector3(
 		_key(KEY_D, KEY_RIGHT) - _key(KEY_A, KEY_LEFT),
 		_key(KEY_E, KEY_PAGEUP) - _key(KEY_Q, KEY_PAGEDOWN),
