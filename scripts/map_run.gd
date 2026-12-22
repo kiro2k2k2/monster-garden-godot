@@ -38,9 +38,9 @@ static func create(before: MapRun = null) -> MapRun:
 	run.lives = before.lives if before else int(rule.lives)
 	if before:
 		run.relics = before.relics.duplicate()
-	run._roll_stops(rule)
-	run._roll_ways(rule)
-	run._roll_tracks()
+	for lane in run.lanes:
+		run.ways.append([START, Vector2i(lane, 0)])
+	run._roll_rows(rule, 0)
 	return run
 
 
@@ -78,8 +78,15 @@ func is_over() -> bool:
 
 # --- random map ---
 
-func _roll_stops(rule: Dictionary) -> void:
-	for row in rows:
+## Rolls all rows from "first" on. The rows before it stay as they are.
+func _roll_rows(rule: Dictionary, first: int) -> void:
+	_roll_stops(rule, first)
+	_roll_ways(rule, first)
+	_roll_tracks()
+
+
+func _roll_stops(rule: Dictionary, first: int) -> void:
+	for row in range(first, rows):
 		var kinds := []
 		var moves := []
 		for lane in lanes:
@@ -87,22 +94,24 @@ func _roll_stops(rule: Dictionary) -> void:
 			moves.append(Vector2(randf_range(-1, 1), randf_range(-1, 1)))
 		stops.append(kinds)
 		shifts.append(moves)
-	# Relic events and chests lie between the first row and the resting spots.
-	var free: Array[Vector2i] = []
-	for row in range(1, rows - 1):
+	# Relic events and chests lie between the first row and the resting spots. Every
+	# lane has one relic event, but not all of them in the same row.
+	var from := maxi(first, 1)
+	var events: Array[int] = []
+	while events.is_empty() or events.min() == events.max():
+		events.clear()
 		for lane in lanes:
-			free.append(Vector2i(lane, row))
-	free.shuffle()
-	var events := 1 + int(randf() < rule.second_relic_event)
-	for i in free.size():
-		if i < events:
-			stops[free[i].y][free[i].x] = "relic"
-		elif randf() < rule.chest_chance:
-			stops[free[i].y][free[i].x] = "chest"
+			events.append(randi_range(from, rows - 2))
+	for lane in lanes:
+		if not range(first).any(func(row: int) -> bool: return stops[row][lane] == "relic"):
+			stops[events[lane]][lane] = "relic"
+		for row in range(from, rows - 1):
+			if stops[row][lane] == "" and randf() < rule.chest_chance:
+				stops[row][lane] = "chest"
 	# All four stats come about equally often, never twice in one row and rarely twice
 	# in a line.
 	var counts := {"run": 0, "climb": 0, "swim": 0, "fly": 0}
-	for row in rows:
+	for row in range(first, rows):
 		var used := []
 		for lane in lanes:
 			if stops[row][lane] != "":
@@ -148,16 +157,14 @@ func track(stop: Vector2i) -> Array[String]:
 	return tracks[stop]
 
 
-func _roll_ways(rule: Dictionary) -> void:
-	for lane in lanes:
-		ways.append([START, Vector2i(lane, 0)])
-	for row in rows - 1:
+func _roll_ways(rule: Dictionary, first: int) -> void:
+	for row in range(first, rows - 1):
 		for lane in lanes:
 			var targets := _targets(lane, row)
 			# Straight on is a bit more likely.
-			var first: int = lane if randf() < 1.6 / (0.6 + targets.size()) else targets.pick_random()
-			ways.append([Vector2i(lane, row), Vector2i(first, row + 1)])
-			targets.erase(first)
+			var next: int = lane if randf() < 1.6 / (0.6 + targets.size()) else targets.pick_random()
+			ways.append([Vector2i(lane, row), Vector2i(next, row + 1)])
+			targets.erase(next)
 			if not targets.is_empty() and randf() < rule.second_way:
 				ways.append([Vector2i(lane, row), Vector2i(targets.pick_random(), row + 1)])
 		for lane in lanes:
@@ -202,9 +209,9 @@ static func from_save(saved: Variant) -> MapRun:
 			return null
 	var rule: Dictionary = Rules.data.map
 	var run := MapRun.new()
-	run.rows = int(rule.rows)
+	run.rows = saved.stops.size()
 	run.lanes = int(rule.lanes)
-	if saved.stops.size() != run.rows or saved.shifts.size() != run.rows:
+	if run.rows not in [int(rule.rows), int(rule.rows_before)] or saved.shifts.size() != run.rows:
 		return null
 	for row in run.rows:
 		var kinds: Variant = saved.stops[row]
@@ -234,7 +241,22 @@ static func from_save(saved: Variant) -> MapRun:
 	run._read_tracks(saved)
 	run.lives = clampi(int(saved.get("lives", 0)), 0, int(rule.lives))
 	run.special_used = saved.get("special_used") == true
-	return null if run.open_stops().is_empty() and not run.is_over() else run
+	if run.open_stops().is_empty() and not run.is_over():
+		return null
+	if run.rows < int(rule.rows) and run.place.y < run.rows - 1:
+		run._grow(rule)
+	return run
+
+
+## Makes a short map from before longer. The new rows come in front of the resting
+## spots, so nothing that the player has already done changes.
+func _grow(rule: Dictionary) -> void:
+	var first := rows - 1
+	stops.resize(first)
+	shifts.resize(first)
+	ways = ways.filter(func(way: Array) -> bool: return way[0].y < first)
+	rows = int(rule.rows)
+	_roll_rows(rule, first)
 
 
 ## Maps from before the tracks were saved get new ones.

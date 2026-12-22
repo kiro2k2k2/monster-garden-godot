@@ -314,7 +314,7 @@ func result_title(rank: int) -> String:
 
 ## Shows everything that Game gave, see Game._receive(). After a race also who came in
 ## when, and without a reward that it cost a life.
-func show_found(title: String, found: Dictionary, order: Array = []) -> void:
+func show_found(title: String, found: Dictionary, order: Array = [], nothing := "race_outside") -> void:
 	var list := VBoxContainer.new()
 	list.custom_minimum_size.x = 340
 	var all := HBoxContainer.new()
@@ -323,10 +323,10 @@ func show_found(title: String, found: Dictionary, order: Array = []) -> void:
 		all.add_child(_order_table(order))
 	all.add_child(list)
 	if found.is_empty():
-		var lost := _paragraph(Rules.text("race_outside"))
+		var lost := _paragraph(Rules.text(nothing))
 		lost.custom_minimum_size.x = 300
 		list.add_child(lost)
-	else:
+	elif found.has("coins"):
 		_found_row(list, "coin", Rules.text("coins", {"count": found.coins}))
 	var counts := {}
 	for item: Array in found.get("dna", []):
@@ -388,6 +388,64 @@ func choose_relic(list: Array[String]) -> String:
 	_open_window(Rules.text("map_relic"), all, [])
 	_must_answer = true
 	return await _answered
+
+
+## At the resting spot. Returns "" for a rest or the stat of a mini race.
+func ask_rest() -> String:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var lines := _rest_card(row, "stop_rest", Rules.text("rest_now"), "")
+	lines.add_child(_small(Rules.text("rest_life" if Game.run.lives < int(Rules.data.map.lives) else "rest_full")))
+	for stat in MapRun.RACE_KINDS:
+		lines = _rest_card(row, "stop_" + stat, Rules.text("mini_race_title", {"stat": Rules.text("stat_" + stat)}), stat)
+		var dna := _icon("dna_" + Rules.dna_for(stat), 44)
+		dna.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lines.add_child(dna)
+		lines.add_child(_small("%s\n%s" % [Rules.text("dna_" + Rules.dna_for(stat)),
+			Rules.text("race_your_stat", {"stat": Rules.text("stat_" + stat), "value": Rules.number(Game.selected.stats[stat])})]))
+	Sound.play("chime")
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 12)
+	var text := _paragraph(Rules.text("rest_choose"))
+	text.custom_minimum_size.x = 860
+	all.add_child(text)
+	all.add_child(row)
+	_open_window(Rules.text("map_rest"), all, [])
+	_must_answer = true
+	return await _answered
+
+
+func _small(text: String) -> Label:
+	var label := _label(text, "SmallLabel")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+## A card with a button that answers. More can be added to the returned box.
+func _rest_card(parent: Control, icon: String, title: String, answer: String) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "ItemCard"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var all := VBoxContainer.new()
+	all.custom_minimum_size.x = 160
+	card.add_child(all)
+	var picture := _icon(icon, 72)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	all.add_child(picture)
+	var name_label := _label(title, "")
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	all.add_child(name_label)
+	var lines := VBoxContainer.new()
+	lines.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	all.add_child(lines)
+	var button := _button("rest_button" if answer == "" else "start", func() -> void:
+		close_window()
+		_answered.emit(answer))
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	all.add_child(button)
+	return lines
 
 
 func _relic_card(parent: Control, id: String) -> VBoxContainer:

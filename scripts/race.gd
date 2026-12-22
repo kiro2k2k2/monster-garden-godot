@@ -13,16 +13,24 @@ const HUD := preload("res://scenes/race_hud.tscn")
 const SIZE := 0.95
 const LANE := 1.45
 const FLY_HEIGHT := 2.3
-const PITCH := -0.62
-const WALL_PITCH := -0.30
+const PITCH := -0.50
+const WALL_PITCH := -0.26
+## From the side it looks almost straight at the monster.
+const SIDE_PITCH := -0.30
+## From behind, more of the track ahead can be seen.
+const LOOK_AHEAD := 0.09
+const BOB := 0.18
 const DISTANCE := 14.5
 const FOV := 45.0
+const MIDDLE := 0.8
 
 var sim: RaceSim
 var state := State.WAITING
 var hud: RaceHud
 var rig := MapCamera.new()
 var land: RaceLand
+## A short race of one stat at a resting spot.
+var is_mini := false
 ## True while the player holds the nitro key.
 var wants_nitro := false
 
@@ -32,6 +40,8 @@ var _shown_count := 0
 var _after := 0.0
 var _rule: Dictionary = Rules.data.race
 var _marker: MeshInstance3D
+## The camera follows the middle of the player's body.
+var _focus := Node3D.new()
 var _time := 0.0
 
 ## The picture of a racer.
@@ -50,7 +60,8 @@ class Runner:
 
 
 ## "main" is the stat of the race, "row" its row on the map.
-func _init(parts: Array[String], main: String, row: int) -> void:
+func _init(parts: Array[String], main: String, row: int, mini := false) -> void:
+	is_mini = mini
 	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row)
 	sim.happened.connect(_on_happened)
 
@@ -79,7 +90,11 @@ func _ready() -> void:
 	_marker = arrow.add_to(self, Vector3.ZERO, MeshPainter.toon(true, 0.0, 0.5, 0.0))
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rig)
-	rig.target = _runners[0].monster
+	add_child(_focus)
+	_focus.position = _runners[0].monster.position
+	rig.target = _focus
+	rig.height = MIDDLE
+	rig.is_stiff = true
 	rig.pitch = -0.34
 	rig.start_distance = DISTANCE
 	rig.distance = 8.0
@@ -95,7 +110,11 @@ func _ready() -> void:
 	hud.back_wanted.connect(func() -> void: finished.emit({}))
 	hud.dash_wanted.connect(dash)
 	hud.nitro_held.connect(func(on: bool) -> void: wants_nitro = on)
-	hud.show_intro()
+	hud.show_intro(is_mini)
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("see_through", Vector4.ZERO)
 
 
 func start() -> void:
@@ -104,9 +123,7 @@ func start() -> void:
 	state = State.COUNTDOWN
 	_countdown = _rule.countdown
 	rig.yaw = 0.0
-	rig.pitch = PITCH
 	rig.distance = DISTANCE
-	rig.look_ahead = 0.24
 	hud.show_race()
 	land.lift_start_sign()
 	Sound.play_race()
@@ -134,6 +151,13 @@ func _process(delta: float) -> void:
 			_run(delta)
 	for runner in _runners:
 		_show(runner, delta)
+	var is_clear := state in [State.COUNTDOWN, State.RUNNING] and not sim.player.is_finished
+	var middle := _runners[0].monster.position + Vector3(0, MIDDLE, 0)
+	RenderingServer.global_shader_parameter_set("see_through", Vector4(middle.x, middle.y, middle.z, float(is_clear)))
+	# It doesn't go up and down with the wings.
+	_focus.position = _runners[0].monster.position
+	if sim.track.kind_at(sim.player.distance) == "fly":
+		_focus.position.y -= _bob(_runners[0])
 	_marker.position = _runners[0].monster.position + Vector3(0, 2.35 + 0.12 * sin(_time * 5.0), 0)
 	_marker.rotation.y = _time * 2.0
 	_marker.visible = state in [State.COUNTDOWN, State.RUNNING] and not sim.player.is_finished
@@ -142,7 +166,10 @@ func _process(delta: float) -> void:
 	if state != State.WAITING:
 		var is_climbing := sim.track.is_on_wall(sim.player.distance) or sim.track.is_on_wall(sim.player.distance + 2.5)
 		if not sim.player.is_finished:
-			rig.pitch = WALL_PITCH if is_climbing else PITCH
+			# 0 from behind, 1 from the side or the front.
+			var turned := smoothstep(0.0, 1.0, 1.0 - cos(rig.shown_yaw()))
+			rig.pitch = lerpf(WALL_PITCH if is_climbing else PITCH, SIDE_PITCH, turned)
+			rig.look_ahead = LOOK_AHEAD * (1.0 - turned)
 		rig.fov = FOV + 7.0 * you.nitro + 3.0 * you.dash
 	hud.refresh(delta, state == State.RUNNING)
 
@@ -183,8 +210,12 @@ func _target(runner: Runner) -> Vector3:
 		"swim":
 			height -= 1.0
 		"fly":
-			height += FLY_HEIGHT + 0.18 * sin(_time * 2.5 + runner.lane * 2.0)
+			height += FLY_HEIGHT + _bob(runner)
 	return Vector3(runner.lane, height, -place.x)
+
+
+func _bob(runner: Runner) -> float:
+	return BOB * sin(_time * 2.5 + runner.lane * 2.0)
 
 
 func _show(runner: Runner, delta: float) -> void:

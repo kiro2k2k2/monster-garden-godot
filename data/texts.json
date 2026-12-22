@@ -975,9 +975,37 @@
     "en": "Choose 1 of 3 relics. Mostly green (common), sometimes blue (rare) and very rarely purple (epic). Relics last this run only.",
     "de": "Wähle 1 von 3 Relikten. Meist grün (gewöhnlich), manchmal blau (selten) und sehr selten lila (episch). Relikte halten nur diesen Lauf."
   },
+  "mini_race_title": {
+    "en": "Mini race: {stat}",
+    "de": "Mini-Rennen: {stat}"
+  },
+  "rest_now": {
+    "en": "Rest",
+    "de": "Ausruhen"
+  },
+  "rest_button": {
+    "en": "Rest",
+    "de": "Ausruhen"
+  },
+  "rest_life": {
+    "en": "Regain 1 life",
+    "de": "1 Leben zurück"
+  },
+  "rest_full": {
+    "en": "Your lives are already full",
+    "de": "Deine Leben sind schon voll"
+  },
+  "rest_choose": {
+    "en": "Take a rest, or run a mini race instead. Mini races are half as long and only one skill. 1st place wins 1 Heavy DNA of that skill, 2nd a Medium one and 3rd a Light one. You never lose a life in a mini race, but you don't regain one either.",
+    "de": "Ruh dich aus oder lauf stattdessen ein Mini-Rennen. Mini-Rennen sind halb so lang und nur eine Fähigkeit. Platz 1 gewinnt 1 schwere DNA dieser Fähigkeit, Platz 2 eine mittlere und Platz 3 eine leichte. Im Mini-Rennen verlierst du nie ein Leben, bekommst aber auch keins zurück."
+  },
+  "mini_race_outside": {
+    "en": "No reward this time, but it didn't cost a life. The resting spot is used up.",
+    "de": "Diesmal keine Belohnung, aber es hat kein Leben gekostet. Der Schlafplatz ist verbraucht."
+  },
   "map_rest_text": {
-    "en": "The last rest before the boss. Regain 1 life.",
-    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück."
+    "en": "The last rest before the boss. Regain 1 life, or run a short mini race of one skill for DNA.",
+    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück oder lauf ein kurzes Mini-Rennen einer Fähigkeit für DNA."
   },
   "map_boss_text": {
     "en": "A tough race over all 4 terrains against 5 rivals. The first win on Normal gives a light or dark egg. Harder versions give more coins and more often an egg.",

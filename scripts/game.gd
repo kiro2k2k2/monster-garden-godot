@@ -537,6 +537,14 @@ func rest(stop: Vector2i) -> bool:
 	return tired
 
 
+## A mini race instead of a rest: DNA of its stat for places 1 to 3. It never costs
+## or gives a life, and the resting spot is used up.
+func finish_mini_race(stop: Vector2i, stat: String, rank: int) -> Dictionary:
+	var qualities: Array = Rules.data.map.mini_race.dna_quality
+	run.complete(stop)
+	return _receive({"dna": [[Rules.dna_for(stat), qualities[rank - 1]]]} if rank <= qualities.size() else {})
+
+
 ## Places 1 to 3 bring rewards. "difficulty" is only for the boss.
 func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 	var rule: Dictionary = Rules.data.map.race

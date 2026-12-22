@@ -44,13 +44,14 @@
   },
   "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5 },
   "map": {
-    "rows": 5, "lanes": 3, "lives": 3, "chest_chance": 0.22, "second_relic_event": 0.5, "second_way": 0.35,
+    "rows": 9, "rows_before": 5, "lanes": 3, "lives": 3, "chest_chance": 0.22, "second_way": 0.35,
     "chest": { "coins": [5, 15], "relic_chance": 0.12 },
     "relic_event": { "choices": 3, "green": 0.64, "blue": 0.29, "purple": 0.07, "coins_if_none_left": 20 },
     "track": { "parts": 10, "random": 4, "boss": ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"] },
     "race": { "coins": [12, 10, 8], "bonus_chance": 0.35, "bonus_coins": [3, 8], "relic_chance": [0.3, 0.2, 0.1], "green": 0.7, "blue": 0.24, "purple": 0.06, "dna_quality": { "light": 92, "medium": 8, "heavy": 0 } },
     "boss": { "normal": { "coins": 3, "egg": 0.25 }, "hard": { "coins": 4, "egg": 0.4 }, "vhard": { "coins": 5, "egg": 0.65 }, "extreme": { "coins": 7, "egg": 1.0 } },
     "special": { "coins": [20, 25], "parts": 8 },
+    "mini_race": { "parts": 5, "dna_quality": ["heavy", "medium", "light"] },
     "lost_love": 1, "lost_love_all_lives": 2
   },
   "race": {
@@ -60,7 +61,7 @@
     "nitro": { "boost": 0.3, "seconds": 3, "most_from_stamina": 6 },
     "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
     "rivals": {
-      "count": 5, "strength": 0.84, "stronger_per_row": 0.04, "spread": 0.08, "main_stat": 1.08, "other_stats": 0.92, "luck": 0.2, "wave": 0.05,
+      "count": 5, "strength": 0.84, "stronger_per_row": 0.017, "spread": 0.08, "main_stat": 1.08, "other_stats": 0.92, "luck": 0.2, "wave": 0.05,
       "nitro_start": [3, 23], "nitro_seconds": 2, "first_dash": [1.5, 6], "dash_every": 6, "part_chance": 0.8, "first_animal": 0.75,
       "names": ["Bumble", "Pip", "Nori", "Gus", "Toki", "Mango", "Zuzu", "Fig", "Rolo", "Pebble", "Sprout", "Kiwi", "Dot", "Moss"]
     },

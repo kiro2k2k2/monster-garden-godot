@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 
+#include "see_through.gdshaderinc"
+
 uniform float width = 0.0026;
 uniform float sway = 0.0;
 
@@ -20,6 +22,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && is_in_the_way(VERTEX, VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	ALBEDO = mix(vec3(0.045, 0.018, 0.075), base * 0.3, 0.6);
 }

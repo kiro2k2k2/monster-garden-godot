@@ -402,29 +402,62 @@ func _check_random_maps() -> void:
 	var maps: GDScript = load("res://scripts/map_run.gd")
 	var good := true
 	var saved := true
-	var relic_events := {}
+	var relic_events := true
+	var longer := true
 	for i in 300:
 		var run: Object = maps.create()
-		var flat: Array = run.stops[0] + run.stops[1] + run.stops[2] + run.stops[3]
-		relic_events[flat.count("relic")] = true
-		good = good and run.stops[0].all(func(kind: String) -> bool: return kind in maps.RACE_KINDS) and run.stops[4] == ["rest", "rest", "rest"]
-		for row: Array in run.stops.slice(0, 4):
+		relic_events = relic_events and _has_good_relic_events(run)
+		good = good and run.stops[0].all(func(kind: String) -> bool: return kind in maps.RACE_KINDS) and run.stops.size() == 9 and run.stops[8] == ["rest", "rest", "rest"]
+		for row: Array in run.stops.slice(0, 8):
 			for stat: String in maps.RACE_KINDS:
 				good = good and row.count(stat) < 2
-		for row in 5:
+		for row in 9:
 			for lane in 3:
 				good = good and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row))
 		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
 		saved = saved and again != null and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
 	_check("300 random maps follow the rules, every stop can be reached and left", good)
-	_check("there are 1 or 2 relic events", relic_events.size() == 2 and relic_events.has(1) and relic_events.has(2))
+	_check("every path has 1 relic event, not all in the same row", relic_events)
 	_check("a map is saved and loaded without changes", saved)
+	# Short maps from the last version: with 5 rows.
+	for i in 60:
+		var rules: Dictionary = _rules.data.map
+		rules.rows = 5
+		var short: Object = maps.create()
+		rules.rows = 9
+		for k in i % 6:
+			short.complete(short.open_stops().pick_random())
+		var old: Dictionary = JSON.parse_string(JSON.stringify(short.to_save()))
+		var run: Object = maps.from_save(old)
+		longer = longer and run != null and run.place == short.place and run.cleared == short.cleared and run.lives == short.lives
+		if i % 6 == 5:
+			longer = longer and run.rows == 5 and run.open_stops() == [run.boss()]
+			continue
+		longer = longer and run.rows == 9 and run.stops.slice(0, 4) == short.stops.slice(0, 4) and run.stops[8] == ["rest", "rest", "rest"] and run.stops.slice(4, 8).all(func(row: Array) -> bool: return "rest" not in row)
+		for row in range(1, 9):
+			for lane in 3:
+				longer = longer and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row))
+				longer = longer and (not run.is_race(Vector2i(lane, row)) or run.track(Vector2i(lane, row)).size() == 10)
+		for step in 10 - run.cleared.size():
+			run.complete(run.open_stops().pick_random())
+		longer = longer and run.place == run.boss()
+	_check("a short map from before gets 4 more rows and keeps everything done", longer)
 	var bad := true
 	var whole: Dictionary = maps.create().to_save()
 	for broken: Variant in [null, 5, {}, {"stops": 1}, whole.merged({"stops": [["run"]]}, true), whole.merged({"ways": [[1, 2]]}, true), whole.merged({"ways": []}, true),
 			whole.merged({"place": [7, 7]}, true), whole.merged({"shifts": [1, 2, 3, 4, 5]}, true)]:
 		bad = bad and maps.from_save(broken) == null
 	_check("a damaged map is replaced by a new one", bad and maps.from_save(whole.merged({"relics": ["nothing", "swift", "swift"]}, true)).relics == ["swift"])
+
+
+func _has_good_relic_events(run: Object) -> bool:
+	var rows := []
+	for lane in 3:
+		var found := range(9).filter(func(row: int) -> bool: return run.stops[row][lane] == "relic")
+		if found.size() != 1:
+			return false
+		rows.append(found[0])
+	return rows.min() != rows.max() and rows.min() > 0 and rows.max() < 8
 
 
 func _check_land() -> void:
@@ -613,6 +646,17 @@ func _check_race(world: Node) -> void:
 	for i in 3:
 		await process_frame
 	_check("Shift and Space start nitro and dash", race.sim.player.is_using_nitro and race.sim.player.is_dashing)
+	var centered := true
+	for yaw: float in [PI / 2.0, -PI / 2.0]:
+		race.rig.yaw = yaw
+		for i in 25:
+			await process_frame
+		var camera := root.get_camera_3d()
+		var me: Node3D = race._runners[0].monster
+		var middle: Vector2 = camera.unproject_position(me.global_position + Vector3(0, race.MIDDLE, 0)) - race.hud._root.size / 2.0
+		centered = centered and absf(middle.x) < 8.0 and absf(middle.y) < 16.0
+	race.rig.yaw = 0.0
+	_check("from both sides the monster is exactly in the middle", centered)
 	var styles := {}
 	var close := true
 	for i in 9000:
@@ -634,6 +678,44 @@ func _check_race(world: Node) -> void:
 	await _until_map_free()
 
 
+func _check_mini_race(world: Node) -> void:
+	var before := JSON.stringify(_game.run.to_save())
+	var stop: Vector2i = _game.run.open_stops()[0]
+	world.go(stop, "")
+	while not world.hud.is_window_open():
+		await process_frame
+	_check("the resting spot offers a rest and 4 mini races", world.hud._window.find_children("*", "Button", true, false).size() == 5)
+	for turn in 2:
+		world.hud.close_window()
+		world.hud._answered.emit("swim")
+		while world.race == null or world.race.hud == null:
+			await process_frame
+		var parts: Array = world.race.sim.track.parts
+		if turn == 0:
+			_check("a mini race has 5 parts of one stat", parts == ["swim", "swim", "swim", "swim", "swim"])
+			world.race.hud.back_wanted.emit()
+			while not world.hud.is_window_open():
+				await process_frame
+			_check("Back returns to the choice", world.race == null and JSON.stringify(_game.run.to_save()) == before)
+	var lives: int = _game.run.lives
+	var races: int = _game.selected.races
+	var heavy: int = _game.dna.dolphin.heavy
+	world.race.hud.close_window()
+	world.race.finished.emit({"rank": 1, "order": world.race.sim.order()})
+	await _until_map_free()
+	_check("1st place wins 1 heavy DNA, no life changes, the spot is used up", _game.dna.dolphin.heavy == heavy + 1 and _game.run.lives == lives
+		and _game.run.place == stop and _game.selected.races == races + 1 and _game.run.open_stops() == [_game.run.boss()])
+	var all := JSON.stringify(_game.dna)
+	_game.run.cleared.erase(stop)
+	_check("4th place wins nothing", _game.finish_mini_race(stop, "swim", 4).is_empty() and JSON.stringify(_game.dna) == all)
+	_game.finish_mini_race(stop, "run", 3)
+	_check("3rd place wins 1 light DNA", JSON.stringify(_game.dna) != all and _game.run.lives == lives)
+	# Back again, for the rest.
+	_game.run = load("res://scripts/map_run.gd").from_save(JSON.parse_string(before))
+	world._build()
+	await _until_map_free()
+
+
 func _check_world_map() -> void:
 	var hidden: Array = [_garden.island, _garden.hud] + _garden._nodes.values()
 	_garden.hud._bar_buttons.world_map.pressed.emit()
@@ -643,7 +725,8 @@ func _check_world_map() -> void:
 		and root.get_camera_3d() == world.rig.camera and _game.run.lives == 3 and _game.run.open_stops().size() == 3)
 
 	# A long way around, always with known stops.
-	_game.run.stops = [["run", "climb", "swim"], ["fly", "chest", "run"], ["relic", "swim", "climb"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
+	_game.run.stops = [["run", "climb", "swim"], ["fly", "chest", "run"], ["relic", "swim", "climb"], ["swim", "fly", "run"],
+		["run", "climb", "swim"], ["fly", "swim", "run"], ["climb", "run", "fly"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
 	_game.run.tracks = {}
 	_game.run._roll_tracks()
 	_game.run.ways.append([Vector2i(1, 0), Vector2i(1, 1)])
@@ -690,8 +773,10 @@ func _check_world_map() -> void:
 	world = _garden.world
 	await _until_map_free()
 	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
-	world.finish_race(_game.run.open_stops()[0], true, "normal")
-	await _until_map_free()
+	for i in 5:
+		world.finish_race(_game.run.open_stops()[0], true, "normal")
+		await _until_map_free()
+	await _check_mini_race(world)
 	world.go(_game.run.open_stops()[0], "")
 	await _until_map_free()
 	_check("the rest gives 1 life back", _game.run.lives == 3 and _game.run.open_stops() == [_game.run.boss()])
@@ -710,7 +795,7 @@ func _check_world_map() -> void:
 	for i in 60:
 		await process_frame
 	var center: Vector2 = root.get_camera_3d().unproject_position(world.monster.global_position)
-	_check("the camera stays with the monster when it spins and zooms", world.rig.distance == world.rig.MAX_DISTANCE and Rect2(Vector2.ZERO, world.hud._root.size).grow(-40.0).has_point(center))
+	_check("the camera stays with the monster when it spins and zooms", world.rig.distance == world.rig.max_distance and Rect2(Vector2.ZERO, world.hud._root.size).grow(-40.0).has_point(center))
 	world.closed.emit()
 	await process_frame
 	_check("back in the garden everything goes on", _garden.world == null and _garden.island.visible and _garden.hud.visible and root.get_camera_3d() == _garden.rig.camera

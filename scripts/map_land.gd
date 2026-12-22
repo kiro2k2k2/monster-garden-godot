@@ -441,10 +441,11 @@ func _build_plants() -> void:
 	var trunks: Array = []
 	var crowns := {"green": [], "dark": [], "pink": [], "apple": []}
 	var taken: Array[Vector3] = []
-	for i in 520:
+	var long := _length() / 72.0  # the numbers were chosen for a shorter island
+	for i in roundi(520 * long):
 		var spot := Vector2(_random.randf_range(-16, 16), _random.randf_range(-_length() - 9.0, 9.0))
 		var size := _random.randf_range(0.5, 0.85)
-		if trunks.size() > 46 or way_distance(spot.x, spot.y) < minf(2.0 + size * 1.4, REACH - 0.1) or shore_distance(spot.x, spot.y) < 4.2:
+		if trunks.size() > 46 * long or way_distance(spot.x, spot.y) < minf(2.0 + size * 1.4, REACH - 0.1) or shore_distance(spot.x, spot.y) < 4.2:
 			continue
 		if taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + size * 1.6):
 			continue
@@ -464,7 +465,7 @@ func _build_plants() -> void:
 	var palms: Array = []
 	var tops: Array = []
 	var rocks: Array = []
-	for i in 400:
+	for i in roundi(400 * long):
 		var spot := Vector2(_random.randf_range(-19, 19), _random.randf_range(-_length() - 12.0, 12.0))
 		var shore := shore_distance(spot.x, spot.y)
 		if shore < -0.8 or shore > 2.3 or taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + 1.5):
@@ -486,9 +487,9 @@ func _build_plants() -> void:
 	_rock(rock, Vector3(1.05, -0.2, 0.4), 0.55)
 	_add_many(rock.build(), rocks)
 
-	_scatter(_tuft().build(MeshPainter.toon(false, 0.12)), 900, 0.8, 1.5)
+	_scatter(_tuft().build(MeshPainter.toon(false, 0.12)), roundi(900 * long), 0.8, 1.5)
 	for petals in PETALS:
-		_scatter(_flower(petals).build(MeshPainter.toon(true, 0.08, 0.0, 0.09, 0.0014)), 90, 0.8, 1.3)
+		_scatter(_flower(petals).build(MeshPainter.toon(true, 0.08, 0.0, 0.09, 0.0014)), roundi(90 * long), 0.8, 1.3)
 
 
 func _scatter(mesh: Mesh, count: int, smallest: float, biggest: float) -> void:
@@ -504,7 +505,7 @@ func _scatter(mesh: Mesh, count: int, smallest: float, biggest: float) -> void:
 ## Clouds over the sea, beside the island, so they never cover the monster.
 func _build_clouds() -> void:
 	var places: Array = []
-	for i in 16:
+	for i in ceili((_length() + 40.0) / 7.0):
 		var side := 1.0 if i % 2 else -1.0
 		places.append(Transform3D(Basis(Vector3.UP, _random.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * _random.randf_range(1.2, 2.4)), Vector3(side * _random.randf_range(24, 40), _random.randf_range(2.5, 5.0), 14.0 - i * 7.0)))
 	_add_many(_cloud(1.0).build(MeshPainter.toon(false, 0.0, 0.45, 0.0)), places)

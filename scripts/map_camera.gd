@@ -1,7 +1,7 @@
 class_name MapCamera
 extends Node3D
 ## Looks down at the monster and always stays with it. It can spin around the
-## monster and zoom, but not fly away. The races will use it too.
+## monster and zoom, but not fly away. The races use it too.
 
 const MIN_DISTANCE := 6.0
 const MAX_DISTANCE := 70.0
@@ -19,7 +19,14 @@ var start_distance := START_DISTANCE
 var pitch := -0.88
 ## How far it looks past the monster, compared with the distance.
 var look_ahead := 0.15
+## This much more when it is far away.
+var look_ahead_far := 0.0
 var fov := 45.0
+## The middle of the picture is this far above the target.
+var height := 0.6
+var max_distance := MAX_DISTANCE
+## Follows without any delay, for a target that already moves smoothly.
+var is_stiff := false
 var camera := Camera3D.new()
 
 var _now_yaw := 0.0
@@ -47,6 +54,11 @@ func _pressed(key: Key, other: Key) -> bool:
 	return Input.is_physical_key_pressed(key) or Input.is_physical_key_pressed(other)
 
 
+## The way it looks right now, while it still turns.
+func shown_yaw() -> float:
+	return _now_yaw
+
+
 ## Goes to the monster at once, without gliding.
 func jump_to_target() -> void:
 	_place(1.0)
@@ -55,14 +67,14 @@ func jump_to_target() -> void:
 func _place(ease: float) -> void:
 	if not target:
 		return
-	_now_point = _now_point.lerp(target.global_position + Vector3(0, 0.6, 0), ease)
+	_now_point = _now_point.lerp(target.global_position + Vector3(0, height, 0), 1.0 if is_stiff else ease)
 	_now_yaw = lerpf(_now_yaw, yaw, ease)
 	_now_distance = lerpf(_now_distance, distance, ease)
 	_now_pitch = lerpf(_now_pitch, pitch, ease * 0.4 if ease < 1.0 else 1.0)
 	camera.fov = lerpf(camera.fov, fov, ease)
 	var back := Basis.from_euler(Vector3(_now_pitch, _now_yaw, 0)) * Vector3.BACK
 	# Far away it looks further ahead, so the whole island fits.
-	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * look_ahead
+	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * (look_ahead + look_ahead_far * smoothstep(START_DISTANCE, 110.0, _now_distance))
 	camera.look_at_from_position(_now_point + ahead + back * _now_distance, _now_point + ahead)
 
 
@@ -87,7 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func zoom(factor: float) -> void:
-	distance = clampf(distance * factor, MIN_DISTANCE, MAX_DISTANCE)
+	distance = clampf(distance * factor, MIN_DISTANCE, max_distance)
 
 
 func reset() -> void:

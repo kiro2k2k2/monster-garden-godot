@@ -39,3 +39,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/defaults/default_clear_color=Color(0.56, 0.84, 0.95, 1)
 ; WebGL has nothing to cache. Without it the browser stores the save faster.
 shader_compiler/shader_cache/enabled.web=false
+
+[shader_globals]
+
+see_through={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

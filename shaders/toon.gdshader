@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode specular_disabled;
 
+#include "see_through.gdshaderinc"
+
 uniform float paint_strength = 0.09;
 uniform float paint_scale = 3.2;
 uniform float rim_strength = 0.3;
@@ -40,6 +42,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && is_in_the_way(VERTEX, VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float n = noise(local_pos * paint_scale * vec3(1.0, 0.6, 1.0) + 11.0);
 	float strokes = smoothstep(0.42, 0.5, n) * 0.6 + smoothstep(0.6, 0.66, n) * 0.4;

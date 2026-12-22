@@ -23,6 +23,8 @@ var _press_at := Vector2.ZERO
 
 
 func _ready() -> void:
+	rig.max_distance = 110.0  # the whole island
+	rig.look_ahead_far = 0.07
 	add_child(rig)
 	hud = HUD.instantiate()
 	add_child(hud)
@@ -166,24 +168,67 @@ func go(stop: Vector2i, difficulty: String) -> void:
 			else:
 				hud.toast(Rules.text("relic_taken", {"name": Rules.item_name(Rules.relics[id])}))
 		"rest":
-			var healed := Game.rest(stop)
-			monster.perform("sleepy")
-			await get_tree().create_timer(MonsterBody.LENGTH.sleepy).timeout
-			Sound.play("chime")
-			hud.toast(Rules.text("rested" if healed else "rested_full"))
-			if healed:
-				for i in 6:
-					Effects.heart(self, monster.body.head_position() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)))
+			await _use_resting_spot(stop)
 	_set_busy(false)
 
 
-## Hides the map until the race is over.
+## Either a rest or a mini race. The monster is already there.
+func _use_resting_spot(stop: Vector2i) -> void:
+	var result := {}
+	while result.is_empty():  # Back returns to the choice
+		var stat := await hud.ask_rest()
+		if stat == "":
+			await _sleep(stop)
+			return
+		var parts: Array[String] = []
+		parts.resize(int(Rules.data.map.mini_race.parts))
+		parts.fill(stat)
+		result = await _show_race(Race.new(parts, stat, stop.y, true))
+		if not result.is_empty():
+			var tired := Game.count_race()
+			var found := Game.finish_mini_race(stop, stat, result.rank)
+			if result.rank <= 3:
+				_celebrate(1.8, [Color("#ffd93a"), Color.WHITE, MapStop.color_of(stat)])
+				await get_tree().create_timer(1.0).timeout
+			await hud.show_found(hud.result_title(result.rank), found, result.order, "mini_race_outside")
+			if tired:
+				_say_tired()
+
+
+func _sleep(stop: Vector2i) -> void:
+	var healed := Game.rest(stop)
+	monster.perform("sleepy")
+	await get_tree().create_timer(MonsterBody.LENGTH.sleepy).timeout
+	Sound.play("chime")
+	hud.toast(Rules.text("rested" if healed else "rested_full"))
+	if healed:
+		for i in 6:
+			Effects.heart(self, monster.body.head_position() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)))
+
+
 func _run_race(stop: Vector2i) -> void:
 	_set_busy(true)
+	var result := await _show_race(Race.new(Game.run.track(stop), Game.run.kind(stop), stop.y))
+	_set_busy(false)
+	if result.is_empty():
+		hud.show_stop(stop)
+		return
+	var tired := Game.count_race()
+	await finish_race(stop, result.rank <= 3, "normal", result)
+	if tired:
+		_say_tired()
+
+
+func _say_tired() -> void:
+	hud.toast(Rules.text("stamina_less", {"name": Game.selected.name, "stamina": Rules.number(Game.selected.stats.stamina)}))
+
+
+## Hides the map until the race is over. The result is empty if the player went back.
+func _show_race(new_race: Race) -> Dictionary:
 	hud.cover(true)
 	for i in 2:
 		await get_tree().process_frame
-	race = Race.new(Game.run.track(stop), Game.run.kind(stop), stop.y)
+	race = new_race
 	add_child(race)
 	race.hud.flash()
 	_rest(true)
@@ -194,14 +239,7 @@ func _run_race(stop: Vector2i) -> void:
 	hud.cover(false)
 	rig.camera.make_current()
 	Sound.play_song(Game.settings.song)
-	_set_busy(false)
-	if result.is_empty():
-		hud.show_stop(stop)
-		return
-	var tired := Game.count_race()
-	await finish_race(stop, result.rank <= 3, "normal", result)
-	if tired:
-		hud.toast(Rules.text("stamina_less", {"name": Game.selected.name, "stamina": Rules.number(Game.selected.stats.stamina)}))
+	return result
 
 
 func _rest(on: bool) -> void:

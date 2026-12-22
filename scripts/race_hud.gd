@@ -281,7 +281,7 @@ func show_race() -> void:
 		part.show()
 
 
-func show_intro() -> void:
+func show_intro(is_mini: bool) -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
 	_track_row(lines, _sim.track.parts)
@@ -312,5 +312,5 @@ func show_intro() -> void:
 		_key_buttons[what] = button
 	_show_keys()
 	var main := _sim.track.parts[0]
-	_open_window(Rules.text("race_title", {"stat": Rules.text("stat_" + main)}), lines, [["back", back_wanted.emit], ["start", start_wanted.emit]], true)
+	_open_window(Rules.text("mini_race_title" if is_mini else "race_title", {"stat": Rules.text("stat_" + main)}), lines, [["back", back_wanted.emit], ["start", start_wanted.emit]], true)
 	_must_answer = true
