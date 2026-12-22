@@ -1,5 +1,6 @@
 // Island ground: sand, grass, earth bank and path with painted edges.
-// Vertex colour: R = grass amount, G = path amount, B = earth amount.
+// Vertex colour: R = grass amount, G = path amount, B = earth amount, A = 0 for the dark
+// path to the boss.
 shader_type spatial;
 render_mode specular_disabled;
 
@@ -10,6 +11,7 @@ uniform vec3 sand_a : source_color = vec3(0.98, 0.87, 0.62);
 uniform vec3 sand_b : source_color = vec3(0.93, 0.76, 0.49);
 uniform vec3 earth : source_color = vec3(0.71, 0.47, 0.32);
 uniform vec3 path : source_color = vec3(0.93, 0.78, 0.53);
+uniform vec3 dark_path : source_color = vec3(0.47, 0.38, 0.58);
 
 varying vec3 world_pos;
 
@@ -48,8 +50,9 @@ void fragment() {
 		smoothstep(0.42, 0.5, COLOR.b + ragged * 0.4));
 	col = mix(col, grass_b * 0.8, smoothstep(0.4, 0.44, COLOR.r + ragged));
 	col = mix(col, grass, smoothstep(0.5, 0.55, COLOR.r + ragged));
-	col = mix(col, path * 0.78, smoothstep(0.38, 0.42, COLOR.g + ragged) * step(0.45, COLOR.r));
-	col = mix(col, path * (0.94 + 0.12 * step(0.55, mid)), smoothstep(0.5, 0.54, COLOR.g + ragged) * step(0.45, COLOR.r));
+	vec3 way = mix(dark_path, path, COLOR.a);
+	col = mix(col, way * 0.78, smoothstep(0.38, 0.42, COLOR.g + ragged) * step(0.45, COLOR.r));
+	col = mix(col, way * (0.94 + 0.12 * step(0.55, mid)), smoothstep(0.5, 0.54, COLOR.g + ragged) * step(0.45, COLOR.r));
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 }

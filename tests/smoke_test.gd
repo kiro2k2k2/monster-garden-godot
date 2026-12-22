@@ -41,6 +41,9 @@ func _run() -> void:
 	await _check_animations()
 	await _check_camera()
 	_check_sound()
+	_check_random_maps()
+	await _check_land()
+	await _check_world_map()
 	await _check_start_over()
 
 	_delete_saves()
@@ -320,7 +323,6 @@ func _check_menus() -> void:
 		await process_frame
 		hud._open_options()
 		hud._open_language()
-		hud._open_map()
 		hud._ask_punish()
 		hud._open_codex()
 		for page: String in load("res://scripts/codex.gd").PAGES:
@@ -391,6 +393,161 @@ func _check_sound() -> void:
 	_game.set_volume("music", 0.5)
 
 
+func _check_random_maps() -> void:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	var saved := true
+	var relic_events := {}
+	for i in 300:
+		var run: Object = maps.create()
+		var flat: Array = run.stops[0] + run.stops[1] + run.stops[2] + run.stops[3]
+		relic_events[flat.count("relic")] = true
+		good = good and run.stops[0].all(func(kind: String) -> bool: return kind in maps.RACE_KINDS) and run.stops[4] == ["rest", "rest", "rest"]
+		for row: Array in run.stops.slice(0, 4):
+			for stat: String in maps.RACE_KINDS:
+				good = good and row.count(stat) < 2
+		for row in 5:
+			for lane in 3:
+				good = good and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row))
+		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+		saved = saved and again != null and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
+	_check("300 random maps follow the rules, every stop can be reached and left", good)
+	_check("there are 1 or 2 relic events", relic_events.size() == 2 and relic_events.has(1) and relic_events.has(2))
+	_check("a map is saved and loaded without changes", saved)
+	var bad := true
+	var whole: Dictionary = maps.create().to_save()
+	for broken: Variant in [null, 5, {}, {"stops": 1}, whole.merged({"stops": [["run"]]}, true), whole.merged({"ways": [[1, 2]]}, true), whole.merged({"ways": []}, true),
+			whole.merged({"place": [7, 7]}, true), whole.merged({"shifts": [1, 2, 3, 4, 5]}, true)]:
+		bad = bad and maps.from_save(broken) == null
+	_check("a damaged map is replaced by a new one", bad and maps.from_save(whole.merged({"relics": ["nothing", "swift", "swift"]}, true)).relics == ["swift"])
+
+
+func _check_land() -> void:
+	var smooth := true
+	var fits := true
+	for i in 6:
+		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create())
+		root.add_child(land)
+		for way: Object in land.ways:
+			var last: Vector3 = way.feet(0.0)
+			var at := 0.0
+			while at < way.length:
+				at += 0.1
+				var now: Vector3 = way.feet(at)
+				smooth = smooth and now.distance_to(last) < 0.45
+				last = now
+			var middle: Vector2 = way.spot((way.begin + way.end) / 2.0)
+			var ground: float = land.height_at(middle.x, middle.y)
+			match way.kind:
+				"swim":
+					fits = fits and ground < way.WATER - 0.4
+				"fly":
+					fits = fits and ground < -2.0
+				_:
+					fits = fits and absf(ground - way.LEVEL) < 0.15
+			fits = fits and way.end - way.begin > 4.0 and land.shore_distance(middle.x, middle.y) > 3.0
+		land.free()
+		await process_frame
+	_check("the monster moves along every way without jumps", smooth)
+	_check("rivers have water, gaps have no floor and paths are flat", fits)
+
+
+func _check_world_map() -> void:
+	var hidden: Array = [_garden.island, _garden.hud] + _garden._nodes.values()
+	_garden.hud._bar_buttons.world_map.pressed.emit()
+	var world: Node = _garden.world
+	await _until_map_free()
+	_check("the World Map button opens the map, the garden rests", world != null and hidden.all(func(node: Node) -> bool: return not node.visible and node.process_mode == Node.PROCESS_MODE_DISABLED)
+		and root.get_camera_3d() == world.rig.camera and _game.run.lives == 3 and _game.run.open_stops().size() == 3)
+
+	# A long way around, always with known stops.
+	_game.run.stops = [["run", "climb", "swim"], ["fly", "chest", "run"], ["relic", "swim", "climb"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
+	_game.run.ways.append([Vector2i(1, 0), Vector2i(1, 1)])
+	_game.run.ways.append([Vector2i(1, 1), Vector2i(0, 2)])
+	world._build()
+	await _until_map_free()
+	var coins: int = _game.coins
+	world.go(Vector2i(2, 3), "")
+	_check("a stop that is too far away can't be started", not world.hud.is_window_open() and not world.busy)
+	world.go(Vector2i(1, 0), "")
+	_check("a race opens the test window", world.hud.is_window_open())
+	world.hud.close_window()
+	world.finish_race(Vector2i(1, 0), true, "normal")
+	await _until_map_free()
+	_check("a won race gives coins and the monster goes to the stop", _game.coins >= coins + 12 and _game.run.place == Vector2i(1, 0) and _at_stop(world, Vector2i(1, 0)))
+	coins = _game.coins
+	world.go(Vector2i(1, 1), "")
+	await _until_map_free()
+	_check("the chest gives 5 to 15 coins", _game.coins >= coins + 5 and _game.coins <= coins + 15 and _at_stop(world, Vector2i(1, 1)))
+	var relics: int = _game.run.relics.size()
+	world.go(Vector2i(0, 2), "")
+	await _until_map_free()
+	_check("the relic event gives the chosen relic", _game.run.relics.size() == relics + 1 and _at_stop(world, Vector2i(0, 2)))
+	var love: float = _game.selected.love
+	var next: Vector2i = _game.run.open_stops()[0]
+	world.finish_race(next, false, "normal")
+	await _until_map_free()
+	_check("losing costs 1 life and 1 love, the monster stays", _game.run.lives == 2 and is_equal_approx(_game.selected.love, maxf(love - 1.0, -100.0)) and _game.run.place == Vector2i(0, 2) and _at_stop(world, Vector2i(0, 2)))
+	world.finish_special(true)
+	await _until_map_free()
+	world.go(world.land.SPECIAL, "")
+	_check("the Special Boss can be tried once", _game.run.special_used and not world.hud.is_window_open())
+
+	# Closing and starting the game keeps the place on the map.
+	var before := JSON.stringify(_game.run.to_save())
+	_rebuild_garden()
+	await process_frame
+	_check("the map, relics and lives are saved", JSON.stringify(_game.run.to_save()) == before)
+	_garden.open_map()
+	world = _garden.world
+	await _until_map_free()
+	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
+	world.finish_race(_game.run.open_stops()[0], true, "normal")
+	await _until_map_free()
+	world.go(_game.run.open_stops()[0], "")
+	await _until_map_free()
+	_check("the rest gives 1 life back", _game.run.lives == 3 and _game.run.open_stops() == [_game.run.boss()])
+	relics = _game.run.relics.size()
+	var eggs: int = _game.eggs.light + _game.eggs.dark
+	world.finish_race(_game.run.boss(), true, "normal")
+	await _until_map_free()
+	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and _game.boss_beaten)
+	_check("then a new map begins with the same relics", _game.run.cleared.is_empty() and _game.run.relics.size() >= relics and relics > 0 and _at_stop(world, Vector2i(1, -1)))
+	for i in 3:
+		world.finish_race(_game.run.open_stops()[0], false, "normal")
+		await _until_map_free()
+	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
+	world.rig.yaw = 2.0
+	world.rig.zoom(100.0)
+	for i in 60:
+		await process_frame
+	var center: Vector2 = root.get_camera_3d().unproject_position(world.monster.global_position)
+	_check("the camera stays with the monster when it spins and zooms", world.rig.distance == world.rig.MAX_DISTANCE and Rect2(Vector2.ZERO, world.hud._root.size).grow(-40.0).has_point(center))
+	world.closed.emit()
+	await process_frame
+	_check("back in the garden everything goes on", _garden.world == null and _garden.island.visible and _garden.hud.visible and root.get_camera_3d() == _garden.rig.camera
+		and _garden.selected_monster().process_mode == Node.PROCESS_MODE_INHERIT)
+
+
+func _at_stop(world: Node, stop: Vector2i) -> bool:
+	var place: Vector2 = world.land.place_of(stop)
+	return place.distance_to(Vector2(world.monster.position.x, world.monster.position.z)) < 0.1
+
+
+## Answers all windows on the map until the monster waits for a new stop.
+func _until_map_free() -> void:
+	for i in 900:
+		await process_frame
+		var world: Node = _garden.world
+		if world.hud._window:
+			for button: Button in world.hud._window.find_children("*", "Button", true, false):
+				button.pressed.emit()
+				break
+		elif not world.busy:
+			return
+	_check("the map is free again after 45 seconds", false)
+
+
 func _check_start_over() -> void:
 	_game.set_option("cheats", false)
 	_garden.hud._show_cheats()
@@ -402,7 +559,7 @@ func _check_start_over() -> void:
 		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
 	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")
 		and (not FileAccess.file_exists(SAVE + ".backup") or JSON.parse_string(FileAccess.get_file_as_string(SAVE + ".backup")).monsters.size() == 1)
-		and _game.settings.song == "lull" and not _game.settings.cheats and not _garden.hud.is_window_open())
+		and _game.settings.song == "lull" and _game.run == null and not _game.settings.cheats and not _garden.hud.is_window_open())
 
 
 func _check_animations() -> void:

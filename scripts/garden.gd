@@ -12,6 +12,8 @@ const MONSTER := preload("res://scenes/monster.tscn")
 var busy := false
 
 var jukebox: Jukebox
+## The world map while it is open. The garden rests meanwhile.
+var world: WorldMap
 
 var _nodes: Dictionary = {}  # MonsterData -> Monster
 var _press_at := Vector2.ZERO
@@ -34,6 +36,7 @@ func _ready() -> void:
 	hud.animation_wanted.connect(func(emote: String) -> void: selected_monster().perform(emote))
 	hud.punish_wanted.connect(punish)
 	hud.start_over_wanted.connect(start_over)
+	hud.map_wanted.connect(open_map)
 	_build_jukebox()  # first, so that no monster appears inside it
 	for data in Game.monsters:
 		_add_node(data)
@@ -58,6 +61,8 @@ func selected_monster() -> Monster:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if world:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_at = event.position
@@ -91,6 +96,33 @@ func start_over() -> void:
 	rig.reset()
 	hud.refresh(busy)
 	hud.toast(Rules.text("fresh_start"))
+
+
+# --- world map ---
+
+func open_map() -> void:
+	if busy or world:
+		return
+	Game.open_map()
+	_rest(true)
+	world = WorldMap.new()
+	world.closed.connect(close_map)
+	add_child(world)
+
+
+func close_map() -> void:
+	world.queue_free()
+	world = null
+	_rest(false)
+	rig.camera.make_current()
+	selected_monster().refresh_look()
+	hud.refresh(busy)
+
+
+func _rest(on: bool) -> void:
+	for node: Node in [island, jukebox, rig, hud] + _nodes.values():
+		node.visible = not on
+		node.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 
 
 # --- jukebox ---

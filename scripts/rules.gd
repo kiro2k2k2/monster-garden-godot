@@ -15,6 +15,8 @@ var animals: Array[String] = []
 var animals_to_wear: Dictionary = {}
 ## Songs of the jukebox by id, see data/songs.json.
 var songs: Dictionary = {}
+## Relics of the world map by id, see data/relics.json.
+var relics: Dictionary = {}
 ## "en" or "de". Game.choose_language() changes and saves it.
 var language := "en"
 
@@ -30,6 +32,8 @@ func _ready() -> void:
 		animals_to_wear[animal.id] = animal
 	for song: Dictionary in _read("res://data/songs.json"):
 		songs[song.id] = song
+	for relic: Dictionary in _read("res://data/relics.json"):
+		relics[relic.id] = relic
 	stats.assign(data.stats.order)
 	animals.assign(data.dna.animals.keys())
 
@@ -40,7 +44,12 @@ func text(key: String, values: Dictionary = {}) -> String:
 
 
 func item_name(item: Dictionary) -> String:
-	return item.name[language]
+	return in_language(item.name)
+
+
+## For texts in data files: {"en": ..., "de": ...}.
+func in_language(words: Dictionary) -> String:
+	return words[language]
 
 
 ## 1.0 is shown as "1" and 1.5 as "1.5".
@@ -130,6 +139,31 @@ func price(id: String) -> int:
 	if brushes.has(id):
 		return int(data.shop.brush_price)
 	return int(fruits[id].price)
+
+
+# --- world map ---
+
+## A random entry. "chances" is a dictionary: what -> how likely.
+func pick(chances: Dictionary) -> String:
+	var all := 0.0
+	for chance: float in chances.values():
+		all += chance
+	var dice := randf() * all
+	for what: String in chances:
+		dice -= chances[what]
+		if dice < 0.0:
+			return what
+	return chances.keys().back()
+
+
+## A random relic that isn't in "without", or "" if there is none of this rarity.
+func random_relic(rarity: String, without: Array) -> String:
+	var list := relics.keys().filter(func(id: String) -> bool: return relics[id].rarity == rarity and id not in without)
+	return "" if list.is_empty() else String(list.pick_random())
+
+
+func dna_for(stat: String) -> String:
+	return data.dna.animals.find_key(stat)
 
 
 func _read(path: String) -> Variant:

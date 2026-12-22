@@ -611,10 +611,6 @@
     "en": "World Map",
     "de": "Weltkarte"
   },
-  "world_map_soon": {
-    "en": "The world map is not ready yet. It opens together with the first races.\n\nHere you will pick your path, choose a race and win DNA.",
-    "de": "Die Weltkarte ist noch nicht fertig. Sie öffnet zusammen mit den ersten Rennen.\n\nHier wirst du deinen Weg wählen, dir ein Rennen aussuchen und DNA gewinnen."
-  },
   "options": {
     "en": "Options",
     "de": "Optionen"
@@ -768,8 +764,8 @@
     "de": "Weltkarte"
   },
   "tutorial_map": {
-    "en": "Here you will start your races. Pick your path, choose a race and win DNA. The map opens soon, together with the first races. Enjoy the game!",
-    "de": "Hier wirst du deine Rennen starten. Wähle deinen Weg, such dir ein Rennen aus und gewinne DNA. Die Karte öffnet bald, zusammen mit den ersten Rennen. Viel Spaß beim Spielen!"
+    "en": "Here you start your races. Pick your path across Noob Island, win DNA and find relics. The races themselves are still test buttons. Enjoy the game!",
+    "de": "Hier startest du deine Rennen. Wähle deinen Weg über die Anfänger Insel, gewinne DNA und finde Relikte. Die Rennen selbst sind noch Test Knöpfe. Viel Spaß beim Spielen!"
   },
   "codex": {
     "en": "Codex",
@@ -886,5 +882,233 @@
   "codex_soul_text": {
     "en": "{stats}: {step} points per part, up to {parts} parts",
     "de": "{stats}: {step} Punkte pro Teil, bis zu {parts} Teile"
+  },
+  "noob_island": {
+    "en": "Noob Island",
+    "de": "Anfänger Insel"
+  },
+  "map_back": {
+    "en": "Back to the garden",
+    "de": "Zurück zum Garten"
+  },
+  "map_restart": {
+    "en": "Restart world",
+    "de": "Welt neu starten"
+  },
+  "map_restart_text": {
+    "en": "This throws away your current path, lives and relics and builds a brand new map. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock.",
+    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand."
+  },
+  "map_help": {
+    "en": "Drag: spin the camera\nWheel: zoom",
+    "de": "Ziehen: Kamera drehen\nRad: Zoomen"
+  },
+  "map_other": {
+    "en": "Other path",
+    "de": "Anderer Weg"
+  },
+  "map_continue": {
+    "en": "Continue",
+    "de": "Weiter"
+  },
+  "map_chest": {
+    "en": "Treasure chest",
+    "de": "Schatztruhe"
+  },
+  "map_relic": {
+    "en": "Relic event",
+    "de": "Relikt Event"
+  },
+  "map_rest": {
+    "en": "Resting spot",
+    "de": "Schlafplatz"
+  },
+  "map_boss": {
+    "en": "Boss",
+    "de": "Boss"
+  },
+  "map_special": {
+    "en": "Special Boss",
+    "de": "Spezial Boss"
+  },
+  "special_boss": {
+    "en": "Special Boss",
+    "de": "Spezial Boss"
+  },
+  "symbols": {
+    "en": "Symbols",
+    "de": "Symbole"
+  },
+  "relics": {
+    "en": "Relics",
+    "de": "Relikte"
+  },
+  "relics_none": {
+    "en": "None yet. Find them in chests and relic events.",
+    "de": "Noch keine. Finde sie in Truhen und Relikt Events."
+  },
+  "pick_path": {
+    "en": "Pick your path",
+    "de": "Wähle deinen Weg"
+  },
+  "lane_left": {
+    "en": "left",
+    "de": "links"
+  },
+  "lane_middle": {
+    "en": "middle",
+    "de": "Mitte"
+  },
+  "lane_right": {
+    "en": "right",
+    "de": "rechts"
+  },
+  "go": {
+    "en": "Go!",
+    "de": "Los!"
+  },
+  "locked": {
+    "en": "Locked",
+    "de": "Gesperrt"
+  },
+  "choose": {
+    "en": "Choose",
+    "de": "Wählen"
+  },
+  "race_title": {
+    "en": "{stat} race",
+    "de": "Rennen: {stat}"
+  },
+  "race_text": {
+    "en": "Most of the track is {stat}, the rest is random. Places 1 to 3 win DNA and coins, and sometimes a relic. A lower place costs 1 life.",
+    "de": "Der größte Teil der Strecke ist {stat}, der Rest ist zufällig. Platz 1 bis 3 gewinnt DNA und Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+  },
+  "map_chest_text": {
+    "en": "{min} to {max} coins and a small chance of a common relic.",
+    "de": "{min} bis {max} Gold und eine kleine Chance auf ein gewöhnliches Relikt."
+  },
+  "map_relic_text": {
+    "en": "Choose 1 of 3 relics. Mostly green (common), sometimes blue (rare) and very rarely purple (epic). Relics last this run only.",
+    "de": "Wähle 1 von 3 Relikten. Meist grün (gewöhnlich), manchmal blau (selten) und sehr selten lila (episch). Relikte halten nur diesen Lauf."
+  },
+  "map_rest_text": {
+    "en": "The last rest before the boss. Regain 1 life.",
+    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück."
+  },
+  "map_boss_text": {
+    "en": "A tough race over all 4 terrains against 5 rivals. The first win on Normal gives a light or dark egg. Harder versions give more coins and more often an egg.",
+    "de": "Ein hartes Rennen über alle 4 Geländearten gegen 5 Rivalen. Der erste Sieg auf Normal gibt ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
+  },
+  "map_special_text": {
+    "en": "One against one with a strong holy or dark champion. You win a light or dark egg and coins. Only one try per map, and losing costs no life.",
+    "de": "Eins gegen eins gegen einen starken heiligen oder dunklen Champion. Du gewinnst ein helles oder dunkles Ei und Gold. Nur ein Versuch pro Karte, und eine Niederlage kostet kein Leben."
+  },
+  "boss_normal": {
+    "en": "Normal",
+    "de": "Normal"
+  },
+  "boss_hard": {
+    "en": "Hard",
+    "de": "Schwer"
+  },
+  "boss_vhard": {
+    "en": "Very hard",
+    "de": "Sehr schwer"
+  },
+  "boss_extreme": {
+    "en": "Extreme",
+    "de": "Extrem"
+  },
+  "race_test": {
+    "en": "The races come next. Until then these test buttons decide how it ends.",
+    "de": "Die Rennen kommen als Nächstes. Bis dahin entscheiden diese Test Knöpfe, wie es ausgeht."
+  },
+  "test_win": {
+    "en": "Win",
+    "de": "Gewinnen"
+  },
+  "test_lose": {
+    "en": "Lose",
+    "de": "Verlieren"
+  },
+  "race_won": {
+    "en": "You won!",
+    "de": "Gewonnen!"
+  },
+  "race_lost": {
+    "en": "You lost a life. {lives} left.",
+    "de": "Du hast ein Leben verloren. Noch {lives}."
+  },
+  "special_won": {
+    "en": "Special Boss defeated!",
+    "de": "Spezial Boss besiegt!"
+  },
+  "special_lost": {
+    "en": "The Special Boss was faster. That costs no life.",
+    "de": "Der Spezial Boss war schneller. Das kostet kein Leben."
+  },
+  "special_used": {
+    "en": "Already tried",
+    "de": "Schon versucht"
+  },
+  "rested": {
+    "en": "You rested and regained 1 life.",
+    "de": "Du hast gerastet und 1 Leben zurückbekommen."
+  },
+  "rested_full": {
+    "en": "You rested. Lives are already full.",
+    "de": "Du hast gerastet. Die Leben sind schon voll."
+  },
+  "relic_choose": {
+    "en": "Choose 1 relic. It lasts for this run.",
+    "de": "Wähle 1 Relikt. Es hält diesen Lauf."
+  },
+  "relic_taken": {
+    "en": "You took: {name}",
+    "de": "Du hast genommen: {name}"
+  },
+  "rarity_green": {
+    "en": "common",
+    "de": "gewöhnlich"
+  },
+  "rarity_blue": {
+    "en": "rare",
+    "de": "selten"
+  },
+  "rarity_purple": {
+    "en": "epic",
+    "de": "episch"
+  },
+  "map_over": {
+    "en": "Out of lives",
+    "de": "Keine Leben mehr"
+  },
+  "map_over_text": {
+    "en": "Your run ended. You keep your monsters, DNA, coins, eggs and fruit, but your relics are gone.",
+    "de": "Dein Lauf ist zu Ende. Du behältst deine Monster, DNA, Gold, Eier und Früchte, aber deine Relikte sind weg."
+  },
+  "map_start_over": {
+    "en": "Start Over",
+    "de": "Neu beginnen"
+  },
+  "map_cleared": {
+    "en": "Noob Island cleared!",
+    "de": "Anfänger Insel geschafft!"
+  },
+  "map_cleared_text": {
+    "en": "You beat the boss. The next world comes later. Until then a new random Noob Island waits for you. You keep your lives and relics.",
+    "de": "Du hast den Boss besiegt. Die nächste Welt kommt später. Bis dahin wartet eine neue zufällige Anfänger Insel auf dich. Du behältst deine Leben und Relikte."
+  },
+  "map_next": {
+    "en": "New map",
+    "de": "Neue Karte"
+  },
+  "codex_relics": {
+    "en": "Relics",
+    "de": "Relikte"
+  },
+  "codex_relics_note": {
+    "en": "Relics come from chests, relic events and won races on the world map. They last until your lives are gone. Their bonuses count in races.",
+    "de": "Relikte kommen aus Truhen, Relikt Events und gewonnenen Rennen auf der Weltkarte. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen."
   }
 }

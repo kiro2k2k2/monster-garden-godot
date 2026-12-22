@@ -24,6 +24,10 @@ static func create(id: String) -> Node3D:
 		return _single(_dna(id.trim_prefix("dna_")))
 	if id.begins_with("brush"):
 		return _single(_brush(Rules.brushes[id].hue))
+	if id.begins_with("stop_"):
+		return _single(MapModels.stop_sign(id.trim_prefix("stop_")))
+	if id.begins_with("relic_"):
+		return _single(MapModels.relic(id.trim_prefix("relic_")))
 	match id:
 		"coin":
 			return _single(_coin())

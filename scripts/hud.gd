@@ -1,5 +1,5 @@
 class_name Hud
-extends CanvasLayer
+extends Menu
 ## All menus over the garden. Shows what Game knows, and asks the garden to act.
 
 signal hatch_wanted(egg: String)
@@ -9,8 +9,7 @@ signal release_wanted(monster: MonsterData)
 signal animation_wanted(emote: String)
 signal punish_wanted
 signal start_over_wanted
-## True when a window opens, false when it closes.
-signal window_opened(open: bool)
+signal map_wanted
 
 const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
@@ -22,10 +21,6 @@ const SOUL_CELL := 42
 
 var _busy := false
 var _tab := "eggs"
-var _toast_tween: Tween
-var _window: Control
-## The first question about the language can't be skipped.
-var _must_answer := false
 var _tutorial: Tutorial
 var _shop_open := false
 var _souls_open := false
@@ -51,13 +46,7 @@ var _dash_label: Label
 var _items: HBoxContainer
 var _items_box: PanelContainer
 var _tab_buttons: Dictionary = {}
-var _toast: PanelContainer
-var _toast_label: Label
-var _flash: ColorRect
 var _shop_grid: Control
-
-@onready var _root: Control = $Root
-
 
 func _build() -> void:
 	_build_top()
@@ -70,10 +59,8 @@ func _build() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if event.physical_keycode == KEY_ESCAPE and is_window_open():
-		if not _must_answer:
-			close_window()
-	elif event.physical_keycode == KEY_H and not is_window_open():
+	super(event)
+	if event.physical_keycode == KEY_H and not is_window_open():
 		_root.visible = not _root.visible
 
 
@@ -108,10 +95,7 @@ func _end_tutorial() -> void:
 
 ## Builds all menus: at the start, and again for another language.
 func rebuild() -> void:
-	close_window()
-	if _toast_tween:
-		_toast_tween.kill()
-	_clear(_root)
+	_clear_all()
 	_bar_buttons.clear()
 	_tab_buttons.clear()
 	_stat_rows.clear()
@@ -143,21 +127,6 @@ func spot(place: String) -> Rect2:
 	return _bar_buttons[place].get_global_rect()
 
 
-## Words that float up and fade away.
-func float_text(message: String, at: Vector2, color: Color) -> void:
-	var label := _label(message, "TitleLabel")
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", AlignBar.LINE)
-	label.add_theme_constant_override("outline_size", 10)
-	label.add_theme_font_size_override("font_size", 30)
-	_root.add_child(label)
-	label.reset_size()
-	label.position = at - label.size / 2.0
-	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 60.0, 1.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(1.2)
-	tween.tween_callback(label.queue_free)
-
 func refresh(busy: bool) -> void:
 	_busy = busy
 	_coins_label.text = Rules.text("coins", {"count": Game.coins})
@@ -171,21 +140,6 @@ func refresh(busy: bool) -> void:
 	if not Game.save_works and not _warned:
 		_warned = true
 		toast(Rules.text("save_failed"))
-
-
-func toast(message: String) -> void:
-	_toast_label.text = message
-	if _toast_tween:
-		_toast_tween.kill()
-	_toast_tween = create_tween()
-	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.15)
-	_toast_tween.tween_interval(2.8)
-	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
-
-
-func flash() -> void:
-	_flash.color.a = 0.6
-	create_tween().tween_property(_flash, "color:a", 0.0, 0.6)
 
 
 ## Thrown food starts here.
@@ -218,7 +172,7 @@ func _build_top() -> void:
 	row.add_child(_icon("coin", 26))
 	_coins_label = _label("", "")
 	row.add_child(_coins_label)
-	for entry: Array in [["world_map", _open_map], ["shop", _open_shop], ["soul_link", _open_souls], ["codex", _open_codex], ["options", _open_options], ["help", _open_help], ["test", _open_test]]:
+	for entry: Array in [["world_map", _ask_map], ["shop", _open_shop], ["soul_link", _open_souls], ["codex", _open_codex], ["options", _open_options], ["help", _open_help], ["test", _open_test]]:
 		var button := _button(entry[0], entry[1], "Plain" if entry[0] == "test" else "")
 		bar.add_child(button)
 		_bar_buttons[entry[0]] = button
@@ -366,36 +320,6 @@ func _build_monster_panel() -> void:
 	_naughty.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_naughty.custom_minimum_size = Vector2(150, 40)
 	place.add_child(_naughty)
-
-
-## Name, bar, value and bonus in one line.
-func _stat_row(parent: Control, color: Color) -> Array:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
-	var title := _label("", "")
-	title.add_theme_font_size_override("font_size", 16)
-	title.custom_minimum_size.x = 84
-	row.add_child(title)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.custom_minimum_size.y = 15
-	bar.step = 0.01
-	var fill: StyleBoxFlat = _root.theme.get_stylebox("fill", "ProgressBar").duplicate()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("fill", fill)
-	row.add_child(bar)
-	var value := _label("", "")
-	value.add_theme_font_size_override("font_size", 16)
-	value.custom_minimum_size.x = 34
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(value)
-	var boost := _label("", "SmallLabel")
-	boost.add_theme_color_override("font_color", Color("#2f8f5b"))
-	boost.custom_minimum_size.x = 30
-	row.add_child(boost)
-	return [title, bar, value, boost]
 
 
 func _fill_monster_panel() -> void:
@@ -594,11 +518,6 @@ func _ask_rename() -> void:
 	_open_window(Rules.text("rename_title", {"name": monster.name}), lines, [["cancel", Callable()], ["confirm", rename]])
 	field.grab_focus()
 	field.select_all()
-
-
-## The map comes with the races.
-func _open_map() -> void:
-	_open_window(Rules.text("world_map"), _paragraph(Rules.text("world_map_soon")), [["close", Callable()]])
 
 
 func _open_codex() -> void:
@@ -873,122 +792,12 @@ func _soul_need(id: String) -> String:
 	return "%s %d" % [" + ".join(names), int(animal.step)]
 
 
-## Each action is [text key, what to do]. The window closes by itself.
-func _open_window(title: String, content: Control, actions: Array, at_side := false) -> void:
-	close_window()
-	var shade := ColorRect.new()
-	shade.color = Color(0.15, 0.1, 0.25, 0.0 if at_side else 0.4)
-	_root.add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_window = shade
-	var center := CenterContainer.new()
-	shade.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var box := PanelContainer.new()
-	center.add_child(box)
-	# The mouse wheel at the end of a list must not zoom the camera.
-	box.mouse_force_pass_scroll_events = false
-	if at_side:
-		# The garden stays usable, for example to turn the camera.
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		center.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 14)
-	var lines := VBoxContainer.new()
-	lines.add_theme_constant_override("separation", 10)
-	box.add_child(lines)
-	lines.add_child(_label(title, "TitleLabel"))
-	lines.add_child(content)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	lines.add_child(row)
-	for entry: Array in actions:
-		var action: Callable = entry[1]
-		row.add_child(_button(entry[0], func() -> void:
-			close_window()
-			if action.is_valid():
-				action.call(), "" if entry == actions.back() else "Plain"))
-	# The toast stays readable over the window.
-	_root.move_child(_toast.get_parent(), -1)
-	window_opened.emit(true)
+func _ask_map() -> void:
+	if not _busy:
+		map_wanted.emit()
 
 
 func close_window() -> void:
-	if _window:
-		_window.queue_free()
-		_window = null
-		_must_answer = false
-		_shop_open = false
-		_souls_open = false
-		window_opened.emit(false)
-
-
-# --- small helpers ---
-
-func _build_toast() -> void:
-	_flash = ColorRect.new()
-	_flash.color = Color(1, 1, 1, 0)
-	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_flash)
-	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var place := CenterContainer.new()
-	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(place)
-	place.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	place.offset_top = 66
-	place.offset_bottom = 120
-	_toast = PanelContainer.new()
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.modulate.a = 0.0
-	place.add_child(_toast)
-	_toast_label = _label("", "")
-	_toast.add_child(_toast_label)
-
-
-func _panel(corner: Control.LayoutPreset, smallest: Vector2) -> PanelContainer:
-	var box := PanelContainer.new()
-	box.custom_minimum_size = smallest
-	_root.add_child(box)
-	box.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 14)
-	return box
-
-
-func _label(text: String, style: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.theme_type_variation = style
-	return label
-
-
-func _paragraph(text: String) -> Label:
-	var label := _label(text, "")
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 440
-	return label
-
-
-func _button(key: String, action: Callable, style := "") -> Button:
-	var button := Button.new()
-	button.text = Rules.text(key) if key != "" else ""
-	button.theme_type_variation = style
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(Sound.play.bind("click", -14.0))
-	if action.is_valid():
-		button.pressed.connect(action)
-	return button
-
-
-func _icon(id: String, size: float) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = load("res://assets/icons/%s.png" % id)
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(size, size)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return icon
-
-
-func _clear(node: Node) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
+	super()
+	_shop_open = false
+	_souls_open = false

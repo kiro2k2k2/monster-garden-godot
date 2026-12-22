@@ -2,7 +2,7 @@ class_name Codex
 extends VBoxContainer
 ## The pages of the Codex. All numbers come from the rules, so they always fit the game.
 
-const PAGES: Array[String] = ["fruit", "love", "eggs", "align", "dna", "souls"]
+const PAGES: Array[String] = ["fruit", "love", "eggs", "align", "dna", "souls", "relics"]
 const ICON := 44.0
 
 static var _last_page := "fruit"
@@ -55,6 +55,8 @@ func open(page: String) -> void:
 			_dna()
 		"souls":
 			_souls()
+		"relics":
+			_relics()
 
 
 func _fruit() -> void:
@@ -122,6 +124,14 @@ func _souls() -> void:
 		_entry(grid, "dna_" + id, Rules.item_name(animal), Rules.text("codex_soul_text", {"stats": _stats(animal.needs), "step": int(animal.step), "parts": animal.parts.size()}))
 
 
+func _relics() -> void:
+	_note("codex_relics_note")
+	var grid := _grid()
+	for id: String in Rules.relics:
+		var relic: Dictionary = Rules.relics[id]
+		_entry(grid, "relic_" + id, Rules.item_name(relic), Rules.in_language(relic.text), Rules.text("rarity_" + relic.rarity), MapHud.RARITY[relic.rarity])
+
+
 func _stats(ids: Array) -> String:
 	if ids.size() == 4:
 		return Rules.text("soul_all_stats")
@@ -142,7 +152,7 @@ func _note(key: String, values := {}) -> void:
 	_page.add_child(_wrapped(Rules.text(key, values), ""))
 
 
-func _entry(parent: Control, icon: String, title: String, text: String, note := "") -> void:
+func _entry(parent: Control, icon: String, title: String, text: String, note := "", note_color := Color(0, 0, 0, 0)) -> void:
 	var card := PanelContainer.new()
 	card.theme_type_variation = "ItemCard"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -163,7 +173,10 @@ func _entry(parent: Control, icon: String, title: String, text: String, note := 
 	lines.add_child(head)
 	head.add_child(_hud._label(title, ""))
 	if note != "":
-		head.add_child(_hud._label(note, "SmallLabel"))
+		var small := _hud._label(note, "SmallLabel")
+		if note_color.a > 0.0:
+			small.add_theme_color_override("font_color", note_color)
+		head.add_child(small)
 	lines.add_child(_wrapped(text, "SmallLabel"))
 
 

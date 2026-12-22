@@ -24,6 +24,10 @@ var stock: Dictionary = {}
 ## Volumes from 0 to 1, the chosen song, the language ("" = not chosen yet), and if
 ## the tester tools are shown, the tutorial was seen and its gift was given.
 var settings: Dictionary = {}
+## The try at the world map, or null before the first visit.
+var run: MapRun
+## The Noob Island boss was beaten on Normal once.
+var boss_beaten := false
 ## Text key of a message about loading, or empty.
 var load_message := ""
 var save_works := true
@@ -80,7 +84,8 @@ func save() -> void:
 	for monster in monsters:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
-		"coins": coins, "eggs": eggs, "fruits": fruits, "brushes": brushes, "dna": dna, "stock": stock, "settings": settings}, "\t")
+		"coins": coins, "eggs": eggs, "fruits": fruits, "brushes": brushes, "dna": dna, "stock": stock, "settings": settings,
+		"run": run.to_save() if run else null, "boss_beaten": boss_beaten}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
 	save_works = file != null and file.store_string(text)
@@ -156,6 +161,8 @@ func _use(saved: Variant) -> bool:
 		stock = saved.stock
 	else:
 		stock = Rules.roll_stock()
+	run = MapRun.from_save(saved.get("run"))
+	boss_beaten = saved.get("boss_beaten") == true
 	var saved_settings: Variant = saved.get("settings")
 	if saved_settings is Dictionary:
 		for volume: String in ["music", "sounds"]:
@@ -180,6 +187,8 @@ func _empty() -> void:
 	fruits = {}
 	brushes = {}
 	stock = {}
+	run = null
+	boss_beaten = false
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
 		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false}
 	Rules.language = "en"
@@ -453,6 +462,123 @@ func buy(id: String) -> bool:
 func restock() -> void:
 	stock = Rules.roll_stock()
 	_done()
+
+
+# --- world map ---
+# The functions change everything at once and save. The map shows it afterwards.
+
+## Starts a new random map. Lives and relics stay after a won boss.
+func new_map(keep := false) -> void:
+	run = MapRun.create(run if keep else null)
+	stock = Rules.roll_stock()
+	_done()
+
+
+## Makes sure there is a map that can be played.
+func open_map() -> void:
+	if run == null or run.is_over():
+		run = MapRun.create(run if run and run.lives > 0 else null)
+		_done()
+
+
+func open_chest(stop: Vector2i) -> Dictionary:
+	var rule: Dictionary = Rules.data.map.chest
+	var found := {"coins": randi_range(int(rule.coins[0]), int(rule.coins[1]))}
+	if randf() < rule.relic_chance:
+		found.relic = Rules.random_relic("green", run.relics)
+	run.complete(stop)
+	return _receive(found)
+
+
+## What the relics add to a stat.
+func relic_bonus(stat: String) -> float:
+	var bonus := 0.0
+	for id in run.relics:
+		bonus += Rules.relics[id].effect.get(stat, 0)
+	return bonus
+
+
+## Up to three relics to choose from.
+func roll_relics() -> Array[String]:
+	var rule: Dictionary = Rules.data.map.relic_event
+	var list: Array[String] = []
+	for i in 60:
+		if list.size() < int(rule.choices):
+			var id := Rules.random_relic(Rules.pick({"green": rule.green, "blue": rule.blue, "purple": rule.purple}), run.relics + list)
+			if id != "":
+				list.append(id)
+	return list
+
+
+## With an empty id there were no relics left, so there are coins instead.
+func take_relic(stop: Vector2i, id: String) -> Dictionary:
+	run.complete(stop)
+	return _receive({"relic": id} if id != "" else {"coins": int(Rules.data.map.relic_event.coins_if_none_left)})
+
+
+## Returns true if the monster got a life back.
+func rest(stop: Vector2i) -> bool:
+	var tired := run.lives < int(Rules.data.map.lives)
+	run.lives += int(tired)
+	run.complete(stop)
+	_done()
+	return tired
+
+
+## Places 1 to 3 bring rewards. "difficulty" is only for the boss.
+func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
+	var rule: Dictionary = Rules.data.map.race
+	var kind := run.kind(stop)
+	var is_boss := kind == "boss"
+	var found := {"coins": int(rule.coins[rank - 1]) * (int(Rules.data.map.boss[difficulty].coins) if is_boss else 1), "dna": []}
+	if randf() < rule.bonus_chance:
+		found.coins += randi_range(int(rule.bonus_coins[0]), int(rule.bonus_coins[1]))
+	var chances := {"run": 1.0, "climb": 1.0, "swim": 1.0, "fly": 1.0}
+	if not is_boss:
+		chances[kind] = 2.0
+	for i in 4 - rank:
+		found.dna.append([Rules.dna_for(Rules.pick(chances)), Rules.pick(rule.dna_quality)])
+	if randf() < rule.relic_chance[rank - 1]:
+		found.relic = Rules.random_relic(Rules.pick({"green": rule.green, "blue": rule.blue, "purple": rule.purple}), run.relics)
+	if is_boss:
+		found.dna.append(["injector", "light"])
+		if difficulty == "normal" and not boss_beaten:
+			boss_beaten = true
+			found.egg = ["light", "dark"].pick_random()
+		elif randf() < Rules.data.map.boss[difficulty].egg:
+			found.egg = Rules.EGGS.pick_random()
+	run.complete(stop)
+	return _receive(found)
+
+
+## Costs a life and some love.
+func lose_race() -> void:
+	var rule: Dictionary = Rules.data.map
+	run.lives -= 1
+	selected.love = Rules.add_love(selected.love, -rule.lost_love - (rule.lost_love_all_lives if run.lives <= 0 else 0.0))
+	_done()
+
+
+## The Special Boss can be tried once per map. Losing costs nothing.
+func finish_special(won: bool) -> Dictionary:
+	run.special_used = true
+	var coins: Array = Rules.data.map.special.coins
+	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": ["light", "dark"].pick_random()} if won else {})
+
+
+## Puts the things where they belong. "found" can have coins, dna, egg and relic.
+func _receive(found: Dictionary) -> Dictionary:
+	coins += int(found.get("coins", 0))
+	for item: Array in found.get("dna", []):
+		dna[item[0]][item[1]] += 1
+	if found.has("egg"):
+		eggs[found.egg] += 1
+	if found.get("relic", "") == "":
+		found.erase("relic")
+	else:
+		run.relics.append(found.relic)
+	_done()
+	return found
 
 
 # --- test gifts, until races give rewards ---

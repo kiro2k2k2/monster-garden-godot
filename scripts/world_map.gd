@@ -1,0 +1,265 @@
+class_name WorldMap
+extends Node3D
+## The world map: shows the land, moves the selected monster from stop to stop and
+## asks Game what it finds there. Races and bosses are test buttons until Phase 3.
+
+signal closed
+
+const MONSTER := preload("res://scenes/monster.tscn")
+const HUD := preload("res://scenes/map_hud.tscn")
+const CLICK_RADIUS := 1.9
+const PLACE_IN_FRONT := 0.06  # height of the stone place
+
+## True while the monster is on its way or finds something.
+var busy := true
+var land: MapLand
+var monster: Monster
+var rig := MapCamera.new()
+var hud: MapHud
+
+var _press_at := Vector2.ZERO
+
+
+func _ready() -> void:
+	add_child(rig)
+	hud = HUD.instantiate()
+	add_child(hud)
+	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
+	hud.back_wanted.connect(func() -> void:
+		if not busy:
+			closed.emit())
+	hud.restart_wanted.connect(new_map.bind(false))
+	hud.go_wanted.connect(go)
+	hud.race_finished.connect(finish_race)
+	hud.special_finished.connect(finish_special)
+	monster = MONSTER.instantiate()
+	add_child(monster)
+	monster.setup(Game.selected, null)
+	Game.changed.connect(_refresh)
+	_build()
+
+
+## The random land takes a moment to build, so a cover hides it.
+func _build() -> void:
+	busy = true
+	hud.cover(true)
+	for i in 2:
+		await get_tree().process_frame
+	if land:
+		land.free()
+	land = MapLand.new(Game.run)
+	add_child(land)
+	var at := land.place_of(Game.run.place)
+	monster.home_turn = 0.0
+	monster.appear_at(Vector3(at.x, MapWay.LEVEL + PLACE_IN_FRONT, at.y), true)
+	rig.target = monster
+	rig.reset()
+	rig.jump_to_target()
+	rig.camera.make_current()
+	hud.cover(false)
+	busy = false
+	_refresh()
+
+
+func _refresh() -> void:
+	if not land:
+		return
+	var open := Game.run.open_stops()
+	for stop: Vector2i in land.stops:
+		var state := MapStop.State.LOCKED
+		if stop == MapLand.SPECIAL:
+			state = MapStop.State.DONE if Game.run.special_used else MapStop.State.OPEN
+		elif stop == Game.run.place or stop in Game.run.cleared:
+			state = MapStop.State.DONE
+		elif stop in open and not busy:
+			state = MapStop.State.OPEN
+		land.stops[stop].show_state(state)
+	hud.refresh(busy)
+
+
+func _set_busy(on: bool) -> void:
+	busy = on
+	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if busy or event is not InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		_press_at = event.position
+	elif event.position.distance_to(_press_at) < 6.0:
+		var from := rig.camera.project_ray_origin(event.position)
+		var way := rig.camera.project_ray_normal(event.position)
+		if _hits(from, way, monster.global_position + Vector3(0, 0.8, 0), 0.85):
+			monster.greet()
+			return
+		for stop: Vector2i in land.stops:
+			if _hits(from, way, land.stops[stop].global_position + Vector3(0, 0.7, 0), CLICK_RADIUS):
+				if stop != Game.run.place:
+					hud.show_stop(stop)
+				return
+
+
+func _hits(from: Vector3, way: Vector3, middle: Vector3, radius: float) -> bool:
+	return (from + way * (middle - from).dot(way)).distance_to(middle) < radius
+
+
+# --- stops ---
+
+## Go! was pressed. A race comes before the way, everything else after it.
+func go(stop: Vector2i, difficulty: String) -> void:
+	if busy:
+		return
+	if stop == MapLand.SPECIAL:
+		if not Game.run.special_used:
+			hud.ask_special()
+		return
+	if stop not in Game.run.open_stops():
+		return
+	var kind := Game.run.kind(stop)
+	if Game.run.is_race(stop) or kind == "boss":
+		hud.ask_race(stop, difficulty)
+		return
+	_set_busy(true)
+	await _travel(stop)
+	match kind:
+		"chest":
+			var found := Game.open_chest(stop)
+			_celebrate(1.6, [Color("#ffd93a"), Color.WHITE, Color("#c88aff")])
+			await get_tree().create_timer(0.7).timeout
+			await hud.show_found(Rules.text("map_chest"), found)
+		"relic":
+			var list := Game.roll_relics()
+			var id := "" if list.is_empty() else await hud.choose_relic(list)
+			var found := Game.take_relic(stop, id)
+			_celebrate(1.4, [Color("#8ff5ea"), Color.WHITE])
+			if id == "":
+				await hud.show_found(Rules.text("map_relic"), found)
+			else:
+				hud.toast(Rules.text("relic_taken", {"name": Rules.item_name(Rules.relics[id])}))
+		"rest":
+			var healed := Game.rest(stop)
+			monster.perform("sleepy")
+			await get_tree().create_timer(MonsterBody.LENGTH.sleepy).timeout
+			Sound.play("chime")
+			hud.toast(Rules.text("rested" if healed else "rested_full"))
+			if healed:
+				for i in 6:
+					Effects.heart(self, monster.body.head_position() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)))
+	_set_busy(false)
+
+
+func finish_race(stop: Vector2i, won: bool, difficulty: String) -> void:
+	if busy:
+		return
+	_set_busy(true)
+	if won:
+		var found := Game.win_race(stop, 1, difficulty)
+		_celebrate(1.8, [Color("#ffd93a"), Color.WHITE, MapStop.color_of(Game.run.kind(stop))])
+		await get_tree().create_timer(1.0).timeout
+		await hud.show_found(Rules.text("race_won"), found)
+		await _travel(stop)
+		if stop == Game.run.boss():
+			_celebrate(3.0, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")])
+			await get_tree().create_timer(1.2).timeout
+			await hud.tell("map_cleared", "map_cleared_text", "map_next")
+			new_map(true)
+			return
+	else:
+		Game.lose_race()
+		await _be_sad()
+		if Game.run.lives <= 0:
+			await hud.tell("map_over", "map_over_text", "map_start_over")
+			new_map(false)
+			return
+		hud.toast(Rules.text("race_lost", {"lives": Game.run.lives}))
+	_set_busy(false)
+
+
+func finish_special(won: bool) -> void:
+	if busy:
+		return
+	_set_busy(true)
+	var found := Game.finish_special(won)
+	if won:
+		_celebrate(1.8, [Color("#d9b8ff"), Color("#ffd93a"), Color.WHITE])
+		await get_tree().create_timer(1.0).timeout
+		await hud.show_found(Rules.text("special_won"), found)
+	else:
+		monster.perform("shy")
+		hud.toast(Rules.text("special_lost"))
+	_set_busy(false)
+
+
+func new_map(keep: bool) -> void:
+	Game.new_map(keep)
+	_build()
+
+
+# --- the monster ---
+
+func _celebrate(seconds: float, colors: Array[Color]) -> void:
+	monster.celebrate(seconds)
+	Sound.play("hatch")
+	Effects.burst(self, monster.position + Vector3(0, 1.2, 0), colors, 34, 2.0)
+
+
+func _be_sad() -> void:
+	monster.fall_down()
+	Sound.play("dark")
+	for i in 5:
+		Effects.heart(self, monster.position + Vector3(randf_range(-0.7, 0.7), randf_range(1.4, 1.9), randf_range(-0.3, 0.3)), 1.0, true)
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(MonsterBody.LENGTH.slapped - 1.5).timeout
+
+
+## Runs, climbs, swims or flies to the next stop.
+func _travel(stop: Vector2i) -> void:
+	var way := land.way_to_from(stop, _standing_at())
+	var style := way.style()
+	monster.start_travel(style)
+	var distance := 0.0
+	var wait := 0.0
+	var was_in := false
+	while distance < way.length:
+		await get_tree().process_frame
+		var delta := get_process_delta_time()
+		var amount := way.amount(distance)
+		distance = minf(distance + lerpf(MapWay.SPEED.run, MapWay.SPEED[style], amount) * delta, way.length)
+		var before := monster.position
+		monster.position = way.feet(distance)
+		monster.position.y += PLACE_IN_FRONT * (1.0 - amount)
+		var ahead := way.direction(distance)
+		monster.rotation.y = lerp_angle(monster.rotation.y, atan2(ahead.x, ahead.y), 1.0 - exp(-9.0 * delta))
+		monster.body.travel_amount = amount
+		wait -= delta
+		if style == "swim" and (amount > 0.5) != was_in:
+			was_in = not was_in
+			_splash(16, 1.5)
+		if amount > 0.6 and wait <= 0.0:
+			wait = 0.13
+			match style:
+				"swim":
+					_splash(3, 0.8)
+				"climb":
+					Effects.puff(self, before + Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.3, 0.3)), Color("#d8c0a0"), Vector3(0, 0.4, 0), 0.6, 1.6)
+				"fly":
+					Effects.puff(self, before + Vector3(randf_range(-0.7, 0.7), 0.3, randf_range(-0.3, 0.3)), Color.WHITE, Vector3(-ahead.x, -0.3, -ahead.y), 0.8, 1.6)
+				"run":
+					Effects.puff(self, before + Vector3(randf_range(-0.2, 0.2), 0.05, 0), Color("#f0dcb0"), Vector3(-ahead.x, 0.5, -ahead.y) * 0.8, 0.5, 1.8)
+	monster.home_turn = rig.yaw
+	monster.arrive()
+
+
+## Where the monster is now: the place may already be the next one after a won race.
+func _standing_at() -> Vector2i:
+	for stop: Vector2i in land.stops:
+		if stop != MapLand.SPECIAL and land.place_of(stop).distance_to(Vector2(monster.position.x, monster.position.z)) < 0.5:
+			return stop
+	return Game.run.place
+
+
+func _splash(count: int, power: float) -> void:
+	for i in count:
+		Effects.puff(self, Vector3(monster.position.x, MapWay.WATER, monster.position.z) + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)),
+			[Color.WHITE, Color("#a8f0f8")].pick_random(), Vector3(randf_range(-0.8, 0.8), randf_range(0.8, 1.8), randf_range(-0.8, 0.8)) * power, 0.55, 1.7)

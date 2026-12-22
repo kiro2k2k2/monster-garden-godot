@@ -1,0 +1,217 @@
+class_name Menu
+extends CanvasLayer
+## Windows, messages and small building blocks for all menus. The scene needs a
+## Control named Root.
+
+## True when a window opens, false when it closes.
+signal window_opened(open: bool)
+
+var _window: Control
+## Some questions can't be skipped.
+var _must_answer := false
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_tween: Tween
+var _flash: ColorRect
+
+@onready var _root: Control = $Root
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and event.physical_keycode == KEY_ESCAPE and _window and not _must_answer:
+		close_window()
+
+
+func is_window_open() -> bool:
+	return _window != null
+
+
+func _clear_all() -> void:
+	close_window()
+	if _toast_tween:
+		_toast_tween.kill()
+	_clear(_root)
+
+
+# --- messages ---
+
+func toast(message: String) -> void:
+	_toast_label.text = message
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.15)
+	_toast_tween.tween_interval(2.8)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+func flash() -> void:
+	_flash.color.a = 0.6
+	create_tween().tween_property(_flash, "color:a", 0.0, 0.6)
+
+
+## Words that float up and fade away.
+func float_text(message: String, at: Vector2, color: Color) -> void:
+	var label := _label(message, "TitleLabel")
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", AlignBar.LINE)
+	label.add_theme_constant_override("outline_size", 10)
+	label.add_theme_font_size_override("font_size", 30)
+	_root.add_child(label)
+	label.reset_size()
+	label.position = at - label.size / 2.0
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 60.0, 1.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(1.2)
+	tween.tween_callback(label.queue_free)
+
+
+# --- windows ---
+
+## Each action is [text key, what to do]. The window closes by itself.
+func _open_window(title: String, content: Control, actions: Array, at_side := false) -> void:
+	close_window()
+	var shade := ColorRect.new()
+	shade.color = Color(0.15, 0.1, 0.25, 0.0 if at_side else 0.4)
+	_root.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_window = shade
+	var center := CenterContainer.new()
+	shade.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := PanelContainer.new()
+	center.add_child(box)
+	# The mouse wheel at the end of a list must not zoom the camera.
+	box.mouse_force_pass_scroll_events = false
+	if at_side:
+		# The garden stays usable, for example to turn the camera.
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 14)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 10)
+	box.add_child(lines)
+	lines.add_child(_label(title, "TitleLabel"))
+	lines.add_child(content)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	lines.add_child(row)
+	for entry: Array in actions:
+		var action: Callable = entry[1]
+		row.add_child(_button(entry[0], func() -> void:
+			close_window()
+			if action.is_valid():
+				action.call(), "" if entry == actions.back() else "Plain"))
+	# The toast stays readable over the window.
+	_root.move_child(_toast.get_parent(), -1)
+	window_opened.emit(true)
+
+
+func close_window() -> void:
+	if _window:
+		_window.queue_free()
+		_window = null
+		_must_answer = false
+		window_opened.emit(false)
+
+
+# --- small helpers ---
+
+func _build_toast() -> void:
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_flash)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var place := CenterContainer.new()
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(place)
+	place.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	place.offset_top = 66
+	place.offset_bottom = 120
+	_toast = PanelContainer.new()
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.modulate.a = 0.0
+	place.add_child(_toast)
+	_toast_label = _label("", "")
+	_toast.add_child(_toast_label)
+
+
+func _panel(corner: Control.LayoutPreset, smallest: Vector2) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.custom_minimum_size = smallest
+	_root.add_child(box)
+	box.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 14)
+	return box
+
+
+func _label(text: String, style: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = style
+	return label
+
+
+func _paragraph(text: String) -> Label:
+	var label := _label(text, "")
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 440
+	return label
+
+
+func _button(key: String, action: Callable, style := "") -> Button:
+	var button := Button.new()
+	button.text = Rules.text(key) if key != "" else ""
+	button.theme_type_variation = style
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(Sound.play.bind("click", -14.0))
+	if action.is_valid():
+		button.pressed.connect(action)
+	return button
+
+
+func _icon(id: String, size: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/icons/%s.png" % id)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+## Name, bar, value and bonus in one line.
+func _stat_row(parent: Control, color: Color) -> Array:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var title := _label("", "")
+	title.add_theme_font_size_override("font_size", 16)
+	title.custom_minimum_size.x = 84
+	row.add_child(title)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.custom_minimum_size.y = 15
+	bar.step = 0.01
+	var fill: StyleBoxFlat = _root.theme.get_stylebox("fill", "ProgressBar").duplicate()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+	var value := _label("", "")
+	value.add_theme_font_size_override("font_size", 16)
+	value.custom_minimum_size.x = 34
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	var boost := _label("", "SmallLabel")
+	boost.add_theme_color_override("font_color", Color("#2f8f5b"))
+	boost.custom_minimum_size.x = 30
+	row.add_child(boost)
+	return [title, bar, value, boost]

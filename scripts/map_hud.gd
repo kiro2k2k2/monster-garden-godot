@@ -1,0 +1,412 @@
+class_name MapHud
+extends Menu
+## Menus over the world map: lives, relics, symbols, stats and the chosen stop.
+
+signal back_wanted
+signal restart_wanted
+signal go_wanted(stop: Vector2i, difficulty: String)
+## The test buttons for races and bosses.
+signal race_finished(stop: Vector2i, won: bool, difficulty: String)
+signal special_finished(won: bool)
+signal _answered(answer: String)
+
+const NOWHERE := Vector2i(-99, -99)
+const LEFT_WIDTH := 206
+const RIGHT_WIDTH := 246
+const DIFFICULTIES: Array[String] = ["normal", "hard", "vhard", "extreme"]
+const RARITY := {"green": Color("#2f9f58"), "blue": Color("#2f78cc"), "purple": Color("#8a48d8")}
+
+var _busy := true
+## The stop in the box at the bottom, or NOWHERE.
+var _chosen := NOWHERE
+var _hearts: HBoxContainer
+var _coins: Label
+var _relics: GridContainer
+var _no_relics: Label
+var _stats: Dictionary = {}  # stat -> [name, bar, value, bonus]
+var _name_label: Label
+var _love_label: Label
+var _box: PanelContainer
+var _special: Button
+var _buttons: Array[Button] = []
+var _cover: Control
+var _cover_tween: Tween
+
+
+func _ready() -> void:
+	_build_top()
+	_build_left()
+	_build_right()
+	_box = PanelContainer.new()
+	_root.add_child(_box)
+	_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_toast()
+	_build_cover()
+
+
+func _build_top() -> void:
+	var bar := HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 10)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
+	bar.offset_left = LEFT_WIDTH + 22
+	bar.offset_right = -(RIGHT_WIDTH + 22)
+	bar.add_child(_top_button("map_back", back_wanted.emit))
+	var sign := PanelContainer.new()
+	bar.add_child(sign)
+	sign.add_child(_label(Rules.text("noob_island"), "TitleLabel"))
+	_special = _top_button("special_boss", show_stop.bind(MapLand.SPECIAL))
+	bar.add_child(_special)
+
+
+func _top_button(key: String, action: Callable) -> Button:
+	var button := _button(key, action, "Plain")
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_buttons.append(button)
+	return button
+
+
+func _build_left() -> void:
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 5)
+	_panel(Control.PRESET_TOP_LEFT, Vector2(LEFT_WIDTH, 0)).add_child(lines)
+	_hearts = HBoxContainer.new()
+	_hearts.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(_hearts)
+	for i in int(Rules.data.map.lives):
+		_hearts.add_child(_icon("heart", 42))
+	var purse := HBoxContainer.new()
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(purse)
+	purse.add_child(_icon("coin", 24))
+	_coins = _label("", "")
+	purse.add_child(_coins)
+	lines.add_child(HSeparator.new())
+	lines.add_child(_label(Rules.text("relics"), ""))
+	_no_relics = _label(Rules.text("relics_none"), "SmallLabel")
+	_no_relics.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(_no_relics)
+	_relics = GridContainer.new()
+	_relics.columns = 4
+	lines.add_child(_relics)
+	lines.add_child(HSeparator.new())
+	lines.add_child(_label(Rules.text("symbols"), ""))
+	var symbols := GridContainer.new()
+	symbols.columns = 2
+	symbols.add_theme_constant_override("v_separation", 0)
+	lines.add_child(symbols)
+	for kind: String in MapRun.RACE_KINDS + MapRun.OTHER_KINDS + ["special"]:
+		symbols.add_child(_icon("stop_" + kind, 26))
+		symbols.add_child(_label(_short_name(kind), "SmallLabel"))
+
+
+func _build_right() -> void:
+	var place := VBoxContainer.new()
+	place.add_theme_constant_override("separation", 12)
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.custom_minimum_size.x = RIGHT_WIDTH
+	_root.add_child(place)
+	place.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	place.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var box := PanelContainer.new()
+	place.add_child(box)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 3)
+	box.add_child(lines)
+	_name_label = _label("", "TitleLabel")
+	_name_label.clip_text = true
+	lines.add_child(_name_label)
+	for stat in Rules.stats:
+		var row := _stat_row(lines, Color(Rules.data.stats.colors[stat]))
+		row[0].text = Rules.text("stat_" + stat)
+		_stats[stat] = row
+	_love_label = _label("", "SmallLabel")
+	lines.add_child(_love_label)
+	var restart := _top_button("map_restart", _ask_restart)
+	restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	restart.custom_minimum_size = Vector2(150, 40)
+	place.add_child(restart)
+	var help := _label(Rules.text("map_help"), "SmallLabel")
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.add_theme_color_override("font_color", Color.WHITE)
+	help.add_theme_color_override("font_outline_color", AlignBar.LINE)
+	help.add_theme_constant_override("outline_size", 7)
+	place.add_child(help)
+
+
+# --- what Game knows ---
+
+func refresh(busy: bool) -> void:
+	_busy = busy
+	var run := Game.run
+	for i in _hearts.get_child_count():
+		(_hearts.get_child(i) as Control).modulate = Color.WHITE if i < run.lives else Color(0.25, 0.2, 0.35, 0.45)
+	_coins.text = Rules.text("coins", {"count": Game.coins})
+	_clear(_relics)
+	_no_relics.visible = run.relics.is_empty()
+	_relics.visible = not run.relics.is_empty()
+	for id in run.relics:
+		var icon := _icon("relic_" + id, 40)
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.tooltip_text = "%s (%s)\n%s" % [Rules.item_name(Rules.relics[id]), Rules.text("rarity_" + Rules.relics[id].rarity), Rules.in_language(Rules.relics[id].text)]
+		_relics.add_child(icon)
+	_fill_stats()
+	for button in _buttons:
+		button.disabled = busy
+	_special.disabled = busy or run.special_used
+	if _chosen != NOWHERE and _chosen != MapLand.SPECIAL and _chosen in run.cleared:
+		_chosen = NOWHERE
+	_fill_box()
+
+
+func _fill_stats() -> void:
+	var monster := Game.selected
+	_name_label.text = monster.name
+	var most: float = Rules.stats.map(func(stat: String) -> float: return monster.stats[stat]).max()
+	for stat in Rules.stats:
+		var row: Array = _stats[stat]
+		var value: float = monster.stats[stat]
+		row[1].max_value = Rules.data.stats.stamina_max if stat == "stamina" else maxf(10.0, ceilf(most * 1.2 / 5.0) * 5.0)
+		row[1].value = value
+		row[2].text = Rules.number(value)
+		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + Game.relic_bonus(stat)
+		row[3].text = "+" + Rules.number(boost) if boost > 0.0 else ""
+	_love_label.text = "%s %d" % [Rules.text("love" if monster.love >= 0.0 else "hate"), roundi(monster.love)]
+
+
+# --- choosing a stop ---
+
+func show_stop(stop: Vector2i) -> void:
+	if _busy:
+		return
+	Sound.play("click", -14.0)
+	_chosen = stop
+	_fill_box()
+
+
+func _fill_box() -> void:
+	_clear(_box)
+	_box.visible = not _busy
+	if _busy:
+		return
+	var lines := VBoxContainer.new()
+	_box.add_child(lines)
+	if _chosen == NOWHERE:
+		_fill_choices(lines)
+	else:
+		_fill_stop(lines)
+	_box.reset_size.call_deferred()
+
+
+## One button for every stop that the monster can reach.
+func _fill_choices(lines: Control) -> void:
+	var title := _label(Rules.text("pick_path"), "")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lines.add_child(title)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(row)
+	var open := Game.run.open_stops()
+	open.sort()
+	for stop in open:
+		var button := _button("", show_stop.bind(stop), "Plain")
+		button.custom_minimum_size = Vector2(152 if Game.run.is_race(stop) else 190, 58)
+		row.add_child(button)
+		var inside := HBoxContainer.new()
+		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(inside)
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inside.add_child(_icon("stop_" + Game.run.kind(stop), 40))
+		var words := VBoxContainer.new()
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_theme_constant_override("separation", -6)
+		inside.add_child(words)
+		words.add_child(_label(_short_name(Game.run.kind(stop)), ""))
+		if open.size() > 1:
+			words.add_child(_label(Rules.text(["lane_left", "lane_middle", "lane_right"][stop.x]), "SmallLabel"))
+
+
+func _fill_stop(lines: Control) -> void:
+	var run := Game.run
+	var is_special := _chosen == MapLand.SPECIAL
+	var kind := "special" if is_special else run.kind(_chosen)
+	var is_open := not run.special_used if is_special else _chosen in run.open_stops()
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	lines.add_child(top)
+	var icon := _icon("stop_" + kind, 72)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(icon)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	top.add_child(words)
+	words.add_child(_label(_long_name(kind), "TitleLabel"))
+	var rule: Dictionary = Rules.data.map
+	var text := _paragraph(Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind, {"stat": Rules.text("stat_" + kind) if kind in MapRun.RACE_KINDS else "",
+		"min": int(rule.chest.coins[0]), "max": int(rule.chest.coins[1])}))
+	text.theme_type_variation = "SmallLabel"
+	text.custom_minimum_size.x = 430
+	words.add_child(text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	lines.add_child(row)
+	row.add_child(_button("map_other", _choose_nothing, "Plain"))
+	if not is_open:
+		var locked := _button("special_used" if is_special else "locked", Callable())
+		locked.disabled = true
+		row.add_child(locked)
+	elif kind == "boss":
+		for difficulty in DIFFICULTIES:
+			row.add_child(_button("boss_" + difficulty, go_wanted.emit.bind(_chosen, difficulty)))
+	else:
+		var go := _button("go", go_wanted.emit.bind(_chosen, ""))
+		go.custom_minimum_size.x = 110
+		row.add_child(go)
+
+
+func _choose_nothing() -> void:
+	_chosen = NOWHERE
+	_fill_box()
+
+
+func _short_name(kind: String) -> String:
+	return Rules.text("stat_" + kind) if kind in MapRun.RACE_KINDS else Rules.text("map_" + kind)
+
+
+func _long_name(kind: String) -> String:
+	return Rules.text("race_title", {"stat": Rules.text("stat_" + kind)}) if kind in MapRun.RACE_KINDS else Rules.text("map_" + kind)
+
+
+# --- windows ---
+
+## Until there are real races, two buttons decide how it ends.
+func ask_race(stop: Vector2i, difficulty: String) -> void:
+	var title := _long_name(Game.run.kind(stop))
+	if difficulty != "":
+		title += " · " + Rules.text("boss_" + difficulty)
+	else:
+		difficulty = "normal"
+	_open_window(title, _paragraph(Rules.text("race_test")), [["cancel", Callable()],
+		["test_lose", race_finished.emit.bind(stop, false, difficulty)], ["test_win", race_finished.emit.bind(stop, true, difficulty)]])
+
+
+func ask_special() -> void:
+	_open_window(Rules.text("special_boss"), _paragraph(Rules.text("race_test")), [["cancel", Callable()],
+		["test_lose", special_finished.emit.bind(false)], ["test_win", special_finished.emit.bind(true)]])
+
+
+func _ask_restart() -> void:
+	_open_window(Rules.text("map_restart"), _paragraph(Rules.text("map_restart_text")), [["cancel", Callable()], ["map_restart", restart_wanted.emit]])
+
+
+## A message that has to be answered. Waits for the button.
+func tell(title: String, text: String, button: String) -> void:
+	_open_window(Rules.text(title), _paragraph(Rules.text(text)), [[button, _answered.emit.bind("")]])
+	_must_answer = true
+	await _answered
+
+
+## Shows everything that Game gave, see Game._receive().
+func show_found(title: String, found: Dictionary) -> void:
+	var list := VBoxContainer.new()
+	list.custom_minimum_size.x = 340
+	_found_row(list, "coin", Rules.text("coins", {"count": found.coins}))
+	var counts := {}
+	for item: Array in found.get("dna", []):
+		counts[item] = counts.get(item, 0) + 1
+	for item: Array in counts:
+		var note := "" if item[0] == "injector" else " (%s)" % Rules.text("quality_" + item[1])
+		_found_row(list, "dna_" + item[0], "%s%s  ×%d" % [Rules.text("dna_" + item[0]), note, counts[item]])
+	if found.has("egg"):
+		_found_row(list, "egg_" + found.egg, Rules.text("egg_" + found.egg))
+	if found.has("relic"):
+		_relic_card(list, found.relic)
+	Sound.play("coin")
+	_open_window(title, list, [["map_continue", _answered.emit.bind("")]])
+	_must_answer = true
+	await _answered
+
+
+func _found_row(parent: Control, icon: String, text: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	parent.add_child(row)
+	row.add_child(_icon(icon, 44))
+	row.add_child(_label(text, ""))
+
+
+## Returns the id of the chosen relic.
+func choose_relic(list: Array[String]) -> String:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for id in list:
+		var lines := _relic_card(row, id)
+		var choose := _button("choose", func() -> void:
+			close_window()
+			_answered.emit(id))
+		choose.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		choose.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+		lines.add_child(choose)
+	Sound.play("chime")
+	var all := VBoxContainer.new()
+	all.add_child(_label(Rules.text("relic_choose"), ""))
+	all.add_child(row)
+	_open_window(Rules.text("map_relic"), all, [])
+	_must_answer = true
+	return await _answered
+
+
+func _relic_card(parent: Control, id: String) -> VBoxContainer:
+	var relic: Dictionary = Rules.relics[id]
+	var card := PanelContainer.new()
+	card.theme_type_variation = "ItemCard"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var lines := VBoxContainer.new()
+	lines.custom_minimum_size.x = 200
+	card.add_child(lines)
+	var icon := _icon("relic_" + id, 84)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lines.add_child(icon)
+	var rarity := _label(Rules.text("rarity_" + relic.rarity), "SmallLabel")
+	rarity.add_theme_color_override("font_color", RARITY[relic.rarity])
+	for label: Label in [_label(Rules.item_name(relic), ""), rarity, _label(Rules.in_language(relic.text), "SmallLabel")]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lines.add_child(label)
+	return lines
+
+
+# --- cover while a new map is built ---
+
+func _build_cover() -> void:
+	var sky := ColorRect.new()
+	sky.color = Color("#4db4e8")
+	_root.add_child(sky)
+	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	sky.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sign := PanelContainer.new()
+	center.add_child(sign)
+	sign.add_child(_label(Rules.text("noob_island"), "TitleLabel"))
+	_cover = sky
+
+
+func cover(on: bool) -> void:
+	if _cover_tween:
+		_cover_tween.kill()
+	_root.move_child(_cover, -1)
+	_chosen = NOWHERE
+	if on:
+		_cover.modulate.a = 1.0
+		_cover.show()
+	else:
+		_cover_tween = create_tween()
+		_cover_tween.tween_property(_cover, "modulate:a", 0.0, 0.5).set_delay(0.15)
+		_cover_tween.tween_callback(_cover.hide)

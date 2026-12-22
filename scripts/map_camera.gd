@@ -1,0 +1,87 @@
+class_name MapCamera
+extends Node3D
+## Looks down at the monster and always stays with it. It can spin around the
+## monster and zoom, but not fly away. The races will use it too.
+
+const PITCH := -0.88
+const MIN_DISTANCE := 6.0
+const MAX_DISTANCE := 70.0
+const START_DISTANCE := 15.0
+const SMOOTH := 7.0
+const KEY_SPEED := 1.8
+
+var target: Node3D
+## False while a window with text or buttons is open.
+var keys_enabled := true
+var yaw := 0.0
+var distance := START_DISTANCE
+var camera := Camera3D.new()
+
+var _now_yaw := 0.0
+var _now_distance := START_DISTANCE
+var _now_point := Vector3.ZERO
+var _dragging := false
+
+
+func _ready() -> void:
+	camera.fov = 45.0
+	camera.near = 0.3
+	camera.far = 260.0
+	add_child(camera)
+
+
+func _process(delta: float) -> void:
+	if keys_enabled:
+		var turn := int(_pressed(KEY_E, KEY_RIGHT)) - int(_pressed(KEY_Q, KEY_LEFT))
+		yaw += turn * KEY_SPEED * delta
+	_place(1.0 - exp(-SMOOTH * delta))
+
+
+func _pressed(key: Key, other: Key) -> bool:
+	return Input.is_physical_key_pressed(key) or Input.is_physical_key_pressed(other)
+
+
+## Goes to the monster at once, without gliding.
+func jump_to_target() -> void:
+	_place(1.0)
+
+
+func _place(ease: float) -> void:
+	if not target:
+		return
+	_now_point = _now_point.lerp(target.global_position + Vector3(0, 0.6, 0), ease)
+	_now_yaw = lerpf(_now_yaw, yaw, ease)
+	_now_distance = lerpf(_now_distance, distance, ease)
+	var back := Basis.from_euler(Vector3(PITCH, _now_yaw, 0)) * Vector3.BACK
+	# Far away it looks further ahead, so the whole island fits.
+	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * 0.1
+	camera.look_at_from_position(_now_point + ahead + back * _now_distance, _now_point + ahead)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				zoom(0.88)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				zoom(1.0 / 0.88)
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+				_dragging = event.pressed
+				if event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
+					reset()
+	elif event is InputEventMouseMotion and _dragging:
+		if event.button_mask == 0:
+			_dragging = false  # button was released outside the window
+			return
+		yaw -= event.relative.x * 0.006
+	elif event is InputEventMagnifyGesture:
+		zoom(1.0 / event.factor)
+
+
+func zoom(factor: float) -> void:
+	distance = clampf(distance * factor, MIN_DISTANCE, MAX_DISTANCE)
+
+
+func reset() -> void:
+	yaw = _now_yaw + wrapf(-_now_yaw, -PI, PI)
+	distance = START_DISTANCE

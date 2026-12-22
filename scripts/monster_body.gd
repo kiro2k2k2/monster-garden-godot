@@ -24,6 +24,10 @@ var walk := 0.0
 var joy := 0.0
 ## True while it is chewing.
 var munching := false
+## How it moves between two places: "run", "climb", "swim" or "fly".
+var travel := "run"
+## 0 = not travelling, 1 = the full travel pose.
+var travel_amount := 0.0
 ## Opens the mouth, 0 to 1.
 var mouth_open := 0.0
 
@@ -97,6 +101,7 @@ var _emote := ""
 var _halo_height := 0.0
 var _ear_turns: Array[float] = []
 var _emote_time := 0.0
+var _travel_time := 0.0
 var _blink := 2.0
 
 
@@ -108,7 +113,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var steps := floori(_step / PI + 0.5)
-	_step += delta * 9.0 * walk
+	_step += delta * 9.0 * walk * (1.0 + 0.7 * travel_amount)
 	if walk > 0.4 and floori(_step / PI + 0.5) != steps:
 		stepped.emit()
 	var swing := sin(_step) * walk
@@ -312,6 +317,44 @@ func _process(delta: float) -> void:
 			_emote = ""
 	_fly = move_toward(_fly, fly, delta * 5.0)
 
+	var stroke := _travel_time * 9.0
+	if travel_amount > 0.0:
+		_travel_time += delta
+		var on := travel_amount
+		match travel:
+			"run":
+				turn.x += 0.30 * on
+				head_turn.x -= 0.22 * on
+				jump += absf(cos(_step)) * 0.16 * on
+				arm_front += Vector2(swing, -swing) * 0.75 * on
+				open = maxf(open, 0.3 * on)
+			"climb":
+				# Reaches up with one hand after the other.
+				var pull := sin(stroke)
+				turn.x -= 0.12 * on
+				turn.z = pull * 0.12 * on
+				jump += absf(pull) * 0.07 * on
+				arm_front -= Vector2(1.95 + 0.75 * pull, 1.95 - 0.75 * pull) * on
+				leg_lift += Vector2(maxf(0.0, -pull), maxf(0.0, pull)) * 0.95 * on
+				head_turn.x -= 0.25 * on
+			"swim":
+				# Lies in the water. The arms go around, the feet kick.
+				turn.x += 1.12 * on
+				turn.z = sin(stroke * 0.7) * 0.16 * on
+				jump += 0.06 * sin(stroke * 0.7) * on
+				arm_front -= Vector2(fposmod(stroke * 0.7, TAU), fposmod(stroke * 0.7 + PI, TAU)) * on
+				arm_up += Vector2.ONE * 0.25 * on
+				leg_lift += Vector2(sin(stroke * 2.0), -sin(stroke * 2.0)) * 0.45 * on
+				head_turn.x -= 0.85 * on
+			"fly":
+				# Flaps with both arms.
+				turn.x += 0.95 * on
+				turn.z = sin(stroke * 0.25) * 0.14 * on
+				jump += 0.10 * sin(stroke * 1.6) * on
+				arm_up += Vector2.ONE * (1.15 - 0.55 * sin(stroke * 1.6)) * on
+				leg_lift -= Vector2(0.25 + 0.12 * sin(stroke), 0.25 - 0.12 * sin(stroke)) * on
+				head_turn.x -= 0.72 * on
+				open = maxf(open, 0.45 * on)
 	if joy > 0.0:
 		var beat := sin(_time * 11.0) * joy
 		jump += absf(sin(_time * 7.0)) * 0.16 * joy
@@ -354,7 +397,7 @@ func _process(delta: float) -> void:
 		_parts.animal.ears[i].rotation.z = _ear_turns[i] - sway * 0.6 + side * (0.03 * breath + (twitch if i == 1 else 0.0)) + 0.35 * jump * -side
 	for i in _parts.animal.wings.size():
 		var side := -1.0 if i == 0 else 1.0
-		var beat := 0.12 * sin(_time * 2.6) + clampf((jump + _fly) * 2.0 + joy, 0.0, 1.0) * 0.45 * sin(_time * 19.0)
+		var beat := 0.12 * sin(_time * 2.6) + clampf((jump + _fly) * 2.0 + joy + (travel_amount if travel == "fly" else 0.0), 0.0, 1.0) * 0.45 * sin(_time * 19.0)
 		_parts.animal.wings[i].rotation = Vector3(0, side * (0.35 + beat * 0.5), side * beat)
 
 	_blink -= delta

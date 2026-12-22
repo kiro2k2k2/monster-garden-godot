@@ -1,9 +1,9 @@
 class_name Monster
 extends Node3D
-## One monster in the garden. The selected one stands in the middle. The others
-## wander around, a little smaller, and play.
+## One monster. In the garden the selected one stands in the middle, the others
+## wander around, a little smaller, and play. On the world map WorldMap moves it.
 
-enum Mood { IDLE, WALK, WAIT_FOR_FOOD, CHEW, CELEBRATE }
+enum Mood { IDLE, WALK, WAIT_FOR_FOOD, CHEW, CELEBRATE, TRAVEL }
 
 const SPEED := 1.0
 const TURN_SPEED := 5.0
@@ -96,6 +96,8 @@ func _process(delta: float) -> void:
 			joy = 1.0
 			if _mood_time > _mood_length:
 				_set_mood(Mood.IDLE)
+		Mood.TRAVEL:
+			walking = 1.0 if body.travel == "run" else 1.0 - body.travel_amount
 	body.walk = move_toward(body.walk, walking, delta * 5.0)
 	body.joy = move_toward(body.joy, joy, delta * 5.0)
 	_float_hearts(delta)
@@ -138,11 +140,23 @@ func _resize(to: Vector3, seconds: float, style: Tween.TransitionType) -> void:
 	_size_tween.tween_property(self, "scale", to, seconds).set_trans(style).set_ease(Tween.EASE_OUT)
 
 
+## Moves its body like this until it arrives, see MonsterBody.travel. Someone else
+## changes the position.
+func start_travel(style: String) -> void:
+	_set_mood(Mood.TRAVEL)
+	body.travel = style
+
+
+func arrive() -> void:
+	body.travel_amount = 0.0
+	_set_mood(Mood.IDLE)
+
+
 # --- tricks and food ---
 
 ## Does a trick when the player clicks the monster. Never the same one twice in a row.
 func greet() -> void:
-	if is_eating() or body.playing() in MonsterBody.EMOTES:
+	if is_eating() or _mood == Mood.TRAVEL or body.playing() in MonsterBody.EMOTES:
 		return
 	var tricks := MonsterBody.EMOTES.filter(func(emote: String) -> bool: return emote != _last_emote)
 	_last_emote = tricks.pick_random()
@@ -214,7 +228,7 @@ func _set_mood(mood: Mood) -> void:
 	_mood_length = randf_range(1.5, 4.0)
 	body.munching = false
 	_greeting = false
-	if mood in [Mood.WAIT_FOR_FOOD, Mood.CHEW, Mood.WALK]:
+	if mood in [Mood.WAIT_FOR_FOOD, Mood.CHEW, Mood.WALK, Mood.TRAVEL]:
 		body.stop()
 
 

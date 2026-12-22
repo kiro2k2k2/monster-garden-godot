@@ -71,13 +71,17 @@ func _run() -> void:
 	var ids: Array = rules.fruits.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove"]
 	for animal: String in ["injector"] + rules.animals_to_wear.keys():
 		ids.append("dna_" + animal)
+	for kind: String in ["run", "climb", "swim", "fly", "chest", "relic", "rest", "boss", "special"]:
+		ids.append("stop_" + kind)
+	for relic: String in rules.relics:
+		ids.append("relic_" + relic)
 	if not OS.get_cmdline_user_args().is_empty():
 		ids = Array(OS.get_cmdline_user_args())
 	for id: String in ids:
 		var model: Node3D = models.create(id)
 		view.add_child(model)
 		model.rotation.y = -0.35 if id != "coin" else 0.3
-		if id in ["hand", "glove", "heart", "heart_broken", "horns"]:
+		if id in ["hand", "glove", "heart", "heart_broken", "horns"] or id.begins_with("relic_") or id.begins_with("stop_") and id != "stop_chest":
 			model.rotation.y = 0.0
 		var box := AABB()
 		for part: Node in [model] + model.get_children():
