@@ -323,7 +323,16 @@ func _show_chosen_row() -> void:
 # --- selected monster ---
 
 func _build_monster_panel() -> void:
-	var box := _panel(Control.PRESET_TOP_RIGHT, Vector2(PANEL_WIDTH, 0))
+	# The panel, and below it the Naughty! button on its own.
+	var place := VBoxContainer.new()
+	place.add_theme_constant_override("separation", 12)
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.custom_minimum_size.x = PANEL_WIDTH
+	_root.add_child(place)
+	place.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	place.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var box := PanelContainer.new()
+	place.add_child(box)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 3)
 	box.add_child(lines)
@@ -354,7 +363,9 @@ func _build_monster_panel() -> void:
 	_dash_label = _label("", "SmallLabel")
 	lines.add_child(_dash_label)
 	_naughty = _button("naughty", _ask_punish)
-	lines.add_child(_naughty)
+	_naughty.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_naughty.custom_minimum_size = Vector2(150, 40)
+	place.add_child(_naughty)
 
 
 ## Name, bar, value and bonus in one line.
@@ -938,7 +949,6 @@ func _panel(corner: Control.LayoutPreset, smallest: Vector2) -> PanelContainer:
 	box.custom_minimum_size = smallest
 	_root.add_child(box)
 	box.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 14)
-	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN if corner == Control.PRESET_TOP_RIGHT else Control.GROW_DIRECTION_END
 	return box
 
 
