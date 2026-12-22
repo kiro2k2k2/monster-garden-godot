@@ -5,3 +5,4 @@
 | Godot Engine | Juan Linietsky, Ariel Manzur and the Godot contributors | MIT, https://godotengine.org/license |
 | Font "Fredoka" | The Fredoka Project Authors | SIL Open Font License 1.1, see `assets/fonts/OFL.txt` |
 | Models, shaders, icon and sounds | Made for this game | - |
+| Music | Notes from the first Monster Garden (own work), rendered by `tools/make_music.py` | - |

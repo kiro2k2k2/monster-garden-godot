@@ -5,10 +5,13 @@ extends Node3D
 
 const CLICK_RADIUS := 0.85  # size of a monster for mouse clicks
 const THROW_SIZE := 1.0  # height of a thrown picture in the garden
+const JUKEBOX := Vector2(-3.1, -0.9)
 const MONSTER := preload("res://scenes/monster.tscn")
 
 ## True while something is hatching, eating or changing places.
 var busy := false
+
+var jukebox: Jukebox
 
 var _nodes: Dictionary = {}  # MonsterData -> Monster
 var _press_at := Vector2.ZERO
@@ -30,6 +33,9 @@ func _ready() -> void:
 	hud.animation_wanted.connect(func(emote: String) -> void: selected_monster().perform(emote))
 	for data in Game.monsters:
 		_add_node(data)
+	_build_jukebox()
+	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
+	Sound.play_song(Game.settings.song)
 	hud.refresh(busy)
 	Game.changed.connect(_on_changed)
 	if Game.load_message != "":
@@ -55,7 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var monster := _monster_at(event.position)
 			if monster:
 				monster.greet()
-				Sound.play("hop")
+			elif _hits_jukebox(event.position):
+				next_song()
 	elif event is InputEventKey and event.pressed and not event.echo and not hud.is_window_open():
 		match event.physical_keycode:
 			KEY_F:
@@ -65,6 +72,29 @@ func _unhandled_input(event: InputEvent) -> void:
 						break
 			KEY_SPACE:
 				rig.set_following(not rig.following)
+
+
+# --- jukebox ---
+
+func _build_jukebox() -> void:
+	jukebox = Jukebox.new()
+	jukebox.position = island.ground_point(JUKEBOX.x, JUKEBOX.y)
+	jukebox.rotation.y = CameraRig.START_YAW + 0.45
+	add_child(jukebox)
+	island.obstacles.append(Vector3(JUKEBOX.x, JUKEBOX.y, 0.85))
+
+
+func next_song() -> void:
+	Game.next_song()
+	jukebox.next_song()
+	hud.toast(Rules.text("now_playing" if Game.settings.music > 0.0 else "now_playing_silent", {"song": Rules.item_name(Rules.songs[Game.settings.song])}))
+
+
+func _hits_jukebox(screen: Vector2) -> bool:
+	var from := rig.camera.project_ray_origin(screen)
+	var middle := jukebox.to_global(Jukebox.MIDDLE)
+	var along := (middle - from).dot(rig.camera.project_ray_normal(screen))
+	return along > 0.0 and (from + rig.camera.project_ray_normal(screen) * along).distance_to(middle) < Jukebox.CLICK_RADIUS
 
 
 # --- choosing and releasing ---
@@ -100,7 +130,7 @@ func release(data: MonsterData) -> void:
 func _swap(old: Monster, new: Monster) -> void:
 	for monster: Monster in [old, new]:
 		if monster:
-			_poof(monster)
+			_poof(monster, false)
 	if old:
 		old.vanish()
 	await new.vanish()
@@ -347,9 +377,10 @@ func _set_busy(on: bool) -> void:
 	hud.refresh(busy)
 
 
-func _poof(monster: Monster) -> void:
+func _poof(monster: Monster, loud := true) -> void:
 	Effects.burst(self, monster.global_position + Vector3(0, 0.7, 0), [Color.WHITE, Color("#ffe27a"), Color("#a8e6e2")], 14)
-	Sound.play("poof")
+	if loud:
+		Sound.play("poof")
 
 
 func _monster_at(screen: Vector2) -> Monster:

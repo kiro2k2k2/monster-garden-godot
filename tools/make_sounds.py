@@ -33,7 +33,6 @@ def mix(parts):
 random.seed(4)
 OUT.mkdir(parents=True, exist_ok=True)
 save("chime", mix([(i * 0.09, tone(f, f, 0.55, 0.3, 3)) for i, f in enumerate([659, 784, 988, 1319])]))
-save("hop", tone(320, 640, 0.16, 0.5))
 save("throw", tone(500, 760, 0.12, 0.45))
 
 

@@ -38,6 +38,7 @@ func _run() -> void:
 	await _check_walking()
 	await _check_animations()
 	await _check_camera()
+	_check_sound()
 
 	_delete_saves()
 	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
@@ -177,13 +178,17 @@ func _check_animals() -> void:
 	var built := true
 	for animal: String in _rules.animals_to_wear:
 		_game.wear_all(data, animal)
-		built = built and data.worn(animal) == 5
-	_check("5 parts of every animal can be worn", built)
+		built = built and data.worn(animal) == _rules.animals_to_wear[animal].parts.size()
+	_check("all parts of every animal can be worn, 6 with wings", built)
 	_check("there are 15 animals, and All includes the wings", _rules.animals_to_wear.size() == 15 and data.equip.get("wings") == "dragon")
 	var colors: Dictionary = _garden.selected_monster().body._parts.animal._colors
 	_check("the parts have the colour of the monster", colors.skin == _garden.selected_monster().body._parts._skin)
 	_game.wear_all(data, "eagle")
 	_check("the model shows it", _garden.selected_monster().body._parts.animal.ears.size() == 2)
+	data.stats.fly = 50.0
+	_check("50 points give 5 eagle parts, 60 give 6", data.souls("eagle") == 5)
+	data.stats.fly = 60.0
+	_check("a full eagle wears 6 parts", data.souls("eagle") == 6 and data.worn("eagle") == 6)
 	_check("eagle wings go on instead of another part", _game.wear(data, "wings", "eagle") and _game.wear(data, "arms", "gorilla") and _game.wear(data, "wings", "eagle") and _garden.selected_monster().body._parts.animal.wings.size() == 2)
 	_check("the parts are saved", load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save()))).equip == data.equip)
 	_game.test_reset_stats()
@@ -240,6 +245,8 @@ func _check_menus() -> void:
 		await process_frame
 		hud._open_test()
 		hud._open_souls()
+		await process_frame
+		hud._open_sound()
 		_game.changed.emit()
 		hud._open_help()
 		hud._ask_rename()
@@ -280,6 +287,26 @@ func _check_damaged_saves() -> void:
 
 
 # --- garden ---
+
+func _check_sound() -> void:
+	var sound: Node = root.get_node("Sound")
+	var body: Node = _garden.selected_monster().body
+	var complete := true
+	for emote: String in body.IDLES + body.EMOTES:
+		complete = complete and sound.move(emote) != null and absf(sound.move(emote).get_length() - body.LENGTH[emote]) < 0.05
+	_check("every animation has a sound of the same length", complete)
+	var played: Array[String] = []
+	for i in 4:
+		played.append(sound.song)
+		_garden.next_song()
+	_check("the jukebox plays 4 songs in turn", played == _rules.songs.keys() and sound.song == played[0])
+	_game.set_volume("music", 0.0)
+	_check("the music can be turned off", AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
+	_game.choose_song("lull")
+	_game.start()
+	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull"})
+	_game.set_volume("music", 0.5)
+
 
 func _check_animations() -> void:
 	var node: Node = _garden.selected_monster()

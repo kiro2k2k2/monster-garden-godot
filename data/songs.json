@@ -1,0 +1,6 @@
+[
+	{ "id": "stroll", "file": "stroll", "bpm": 88, "name": { "en": "Sunny Stroll", "de": "Sonniger Spaziergang" } },
+	{ "id": "breeze", "file": "breeze", "bpm": 96, "name": { "en": "Pond Breeze", "de": "Teichbrise" } },
+	{ "id": "lull", "file": "lull", "bpm": 74, "name": { "en": "Hammock Nap", "de": "Hängematten-Nickerchen" } },
+	{ "id": "bounce", "file": "bounce", "bpm": 112, "name": { "en": "Picnic Bounce", "de": "Picknick-Hüpfer" } }
+]

@@ -13,6 +13,8 @@ var stats: Array[String] = []
 var animals: Array[String] = []
 ## Soul Link animals by id, see data/animals.json.
 var animals_to_wear: Dictionary = {}
+## Songs of the jukebox by id, see data/songs.json.
+var songs: Dictionary = {}
 ## "en" or "de". A language switch in the game comes in a later phase.
 var language := "en"
 
@@ -26,6 +28,8 @@ func _ready() -> void:
 		brushes[brush.id] = brush
 	for animal: Dictionary in _read("res://data/animals.json"):
 		animals_to_wear[animal.id] = animal
+	for song: Dictionary in _read("res://data/songs.json"):
+		songs[song.id] = song
 	stats.assign(data.stats.order)
 	animals.assign(data.dna.animals.keys())
 

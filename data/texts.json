@@ -419,21 +419,45 @@
     "en": "Free camera",
     "de": "Freie Kamera"
   },
+  "sound": {
+    "en": "Sound",
+    "de": "Ton"
+  },
+  "volume_music": {
+    "en": "Music",
+    "de": "Musik"
+  },
+  "volume_sounds": {
+    "en": "Sounds",
+    "de": "Geräusche"
+  },
+  "songs": {
+    "en": "Songs in the jukebox",
+    "de": "Lieder in der Jukebox"
+  },
+  "now_playing": {
+    "en": "Now playing: {song}",
+    "de": "Jetzt läuft: {song}"
+  },
+  "now_playing_silent": {
+    "en": "Now playing: {song} (the music is turned down)",
+    "de": "Jetzt läuft: {song} (die Musik ist aus)"
+  },
   "help": {
     "en": "Help",
     "de": "Hilfe"
   },
   "help_text": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nH: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nH: alle Menüs aus- oder einblenden"
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nH: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nH: alle Menüs aus- oder einblenden"
   },
   "soul_link": {
     "en": "Soul Link",
     "de": "Seelenverbindung"
   },
   "soul_note": {
-    "en": "Mix animal parts as you like. Every 10 points unlock one more part, up to 5 per animal. Mixed animals need the points in all their stats, the dragon needs 20 for each part.",
-    "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei, bis zu 5 pro Tier. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil."
+    "en": "Mix animal parts as you like. Every 10 points unlock one more part: up to 5 per animal, or 6 with wings. Mixed animals need the points in all their stats, the dragon needs 20 for each part.",
+    "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei: bis zu 5 pro Tier, oder 6 mit Flügeln. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil."
   },
   "soul_all": {
     "en": "All",
@@ -487,9 +511,9 @@
     "en": "All stats to 50",
     "de": "Alle Werte auf 50"
   },
-  "test_dragon": {
-    "en": "All stats to 100 (dragon)",
-    "de": "Alle Werte auf 100 (Drache)"
+  "test_all_parts": {
+    "en": "All stats to 120 (every part)",
+    "de": "Alle Werte auf 120 (alle Teile)"
   },
   "test_reset": {
     "en": "Reset stats to 1",

@@ -21,6 +21,8 @@ var brushes: Dictionary = {}
 ## "rabbit" -> {"light": 2, "medium": 0, "heavy": 1}. The injector only uses "light".
 var dna: Dictionary = {}
 var stock: Dictionary = {}
+## Volumes from 0 to 1 and the chosen song.
+var settings: Dictionary = {}
 ## Text key of a message about loading, or empty.
 var load_message := ""
 var save_works := true
@@ -64,7 +66,7 @@ func save() -> void:
 	for monster in monsters:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
-		"coins": coins, "eggs": eggs, "fruits": fruits, "brushes": brushes, "dna": dna, "stock": stock}, "\t")
+		"coins": coins, "eggs": eggs, "fruits": fruits, "brushes": brushes, "dna": dna, "stock": stock, "settings": settings}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
 	save_works = file != null and file.store_string(text)
@@ -140,6 +142,13 @@ func _use(saved: Variant) -> bool:
 		stock = saved.stock
 	else:
 		stock = Rules.roll_stock()
+	var saved_settings: Variant = saved.get("settings")
+	if saved_settings is Dictionary:
+		for volume: String in ["music", "sounds"]:
+			if saved_settings.get(volume) is float:
+				settings[volume] = clampf(saved_settings[volume], 0.0, 1.0)
+		if Rules.songs.has(saved_settings.get("song")):
+			settings.song = saved_settings.song
 	return true
 
 
@@ -151,6 +160,7 @@ func _empty() -> void:
 	fruits = {}
 	brushes = {}
 	stock = {}
+	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0]}
 	dna = {}
 	for animal in Rules.animals:
 		dna[animal] = {"light": 0, "medium": 0, "heavy": 0}
@@ -300,7 +310,7 @@ func give_dna(monster: MonsterData, animal: String, quality: String) -> String:
 	var unlocked := PackedStringArray()
 	for id: String in old_souls:
 		if monster.souls(id) > old_souls[id]:
-			unlocked.append("%s %d/5" % [Rules.item_name(Rules.animals_to_wear[id]), monster.souls(id)])
+			unlocked.append("%s %d/%d" % [Rules.item_name(Rules.animals_to_wear[id]), monster.souls(id), Rules.animals_to_wear[id].parts.size()])
 	if not unlocked.is_empty():
 		return Rules.text("soul_unlocked", {"name": monster.name, "parts": ", ".join(unlocked)})
 	return Rules.text("ate_dna", {"name": monster.name, "dna": Rules.text("dna_" + animal), "amount": Rules.number(amount), "stat": Rules.text("stat_" + stat)})
@@ -322,7 +332,7 @@ func wear(monster: MonsterData, slot: String, animal: String) -> bool:
 
 ## As many parts of one animal as the monster has souls for.
 func wear_all(monster: MonsterData, animal: String) -> void:
-	# Wings first, because 5 souls are not enough for all 6 parts.
+	# Wings first, in case the points are not enough for all parts.
 	for slot: String in ["wings"] + AnimalParts.SLOTS:
 		if monster.can_wear(slot, animal):
 			monster.equip[slot] = animal
@@ -332,6 +342,24 @@ func wear_all(monster: MonsterData, animal: String) -> void:
 func take_all_off(monster: MonsterData) -> void:
 	monster.equip.clear()
 	_done()
+
+
+# --- settings ---
+
+func set_volume(kind: String, volume: float) -> void:
+	settings[kind] = clampf(volume, 0.0, 1.0)
+	Sound.set_volumes(settings.music, settings.sounds)
+
+
+func choose_song(id: String) -> void:
+	settings.song = id
+	Sound.play_song(id)
+	_done()
+
+
+func next_song() -> void:
+	var ids: Array = Rules.songs.keys()
+	choose_song(ids[(ids.find(settings.song) + 1) % ids.size()])
 
 
 # --- shop ---
@@ -382,9 +410,9 @@ func gift_dna() -> void:
 	_done()
 
 
-func test_max_stats(for_dragon := false) -> void:
+func test_max_stats(for_all_parts := false) -> void:
 	for stat in Rules.stats:
-		selected.stats[stat] = float(Rules.data.stats.stamina_max) if stat == "stamina" else float(Rules.data.test_gifts["dragon_stat" if for_dragon else "max_stat"])
+		selected.stats[stat] = float(Rules.data.stats.stamina_max) if stat == "stamina" else float(Rules.data.test_gifts["all_parts_stat" if for_all_parts else "max_stat"])
 	_done()
 
 

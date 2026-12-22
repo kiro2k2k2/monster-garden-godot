@@ -8,6 +8,9 @@ enum Mood { IDLE, WALK, WAIT_FOR_FOOD, CHEW, CELEBRATE }
 const SPEED := 1.0
 const TURN_SPEED := 5.0
 const WANDER_SIZE := 0.72
+## Higher and lower voices sound like different monsters. Other sounds must fit the
+## timing of the animation.
+const VOICES: Array[String] = ["yawn", "evillaugh", "hop", "wave", "cheer", "laugh", "sleepy", "shy", "flex"]
 const PLAY_EMOTES: Array[String] = ["dance", "dance", "cheer", "spin", "laugh", "backflip"]
 
 ## Set by the garden before the monster is used.
@@ -35,10 +38,15 @@ var _size_tween: Tween
 
 @onready var body: MonsterBody = $Body
 @onready var _aura := Aura.new()
+@onready var _voice := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	add_child(_aura)
+	_voice.bus = "Sounds"
+	add_child(_voice)
+	body.emote_started.connect(_make_sound)
+	body.stepped.connect(func() -> void: Sound.step(-15.0 + _quieter()))
 
 
 func setup(monster_data: MonsterData, garden_island: Island) -> void:
@@ -161,6 +169,24 @@ func celebrate(seconds: float) -> void:
 func calm_down() -> void:
 	body.mouth_open = 0.0
 	_set_mood(Mood.IDLE)
+
+
+# --- sounds ---
+
+func _make_sound(emote: String) -> void:
+	_voice.stop()
+	_voice.stream = Sound.move(emote)
+	if _voice.stream:
+		_voice.pitch_scale = 0.9 + 0.22 * fposmod(data.seed_number * 0.618, 1.0) if emote in VOICES else 1.0
+		_voice.volume_db = -7.0 + _quieter()
+		_voice.play()
+
+
+## Decibels to take away: monsters far away and the ones in the background.
+func _quieter() -> float:
+	var camera := get_viewport().get_camera_3d()
+	var far := camera.global_position.distance_to(global_position) if camera else 10.0
+	return -clampf((far - 6.0) * 0.8, 0.0, 26.0) - (0.0 if selected else 6.0)
 
 
 # --- behaviour ---

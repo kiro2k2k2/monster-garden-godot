@@ -6,6 +6,11 @@ extends Node3D
 ## the variables and functions in the "Interface" part.
 
 # --- Interface ---
+## An animation begins, or "" when it was cut off.
+signal emote_started(emote: String)
+## A foot touches the ground while walking.
+signal stepped
+
 ## Tricks when the player clicks the monster. The browser game has the same names.
 const EMOTES: Array[String] = ["hop", "wave", "spin", "dance", "cheer", "laugh", "sleepy", "shy", "flex", "backflip"]
 ## Longer things it does by itself. rules.json says which alignment does which.
@@ -31,7 +36,7 @@ func show_look(look: MonsterLook) -> void:
 	add_child(_props)
 	_parts = MonsterBuilder.new()
 	_parts.build(self, look)
-	_emote = ""
+	stop()
 	_ear_turns.clear()
 	for ear in _parts.animal.ears:
 		_ear_turns.append(ear.rotation.z)
@@ -42,10 +47,12 @@ func play(emote: String) -> void:
 	_emote = emote
 	_emote_time = 0.0
 	_landed = false
+	emote_started.emit(emote)
 
 
 func stop() -> void:
 	_emote = ""
+	emote_started.emit("")
 
 
 func is_playing() -> bool:
@@ -93,7 +100,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	var steps := floori(_step / PI + 0.5)
 	_step += delta * 9.0 * walk
+	if walk > 0.4 and floori(_step / PI + 0.5) != steps:
+		stepped.emit()
 	var swing := sin(_step) * walk
 	var breath := sin(_time * 2.2)
 

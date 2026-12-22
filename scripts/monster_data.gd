@@ -47,13 +47,14 @@ func look() -> MonsterLook:
 
 # --- Soul Link ---
 
-## How many parts of this animal the monster may wear, 0 to 5. Every 10 points in
-## all stats the animal needs give one.
+## How many parts of this animal the monster may wear. Every 10 points in all stats
+## the animal needs give one, up to all its parts: 5, or 6 for animals with wings.
 func souls(animal: String) -> int:
-	var count := 5
-	for stat: String in Rules.animals_to_wear[animal].needs:
-		count = mini(count, int((stats[stat] + 0.0001) / Rules.animals_to_wear[animal].step))
-	return maxi(count, 0)
+	var rule: Dictionary = Rules.animals_to_wear[animal]
+	var count: int = rule.parts.size()
+	for stat: String in rule.needs:
+		count = mini(count, int((stats[stat] + 0.0001) / rule.step))
+	return count
 
 
 func worn(animal: String) -> int:

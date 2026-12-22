@@ -126,6 +126,7 @@ func _build_top() -> void:
 	row.add_child(_coins_label)
 	bar.add_child(_button("shop", _open_shop))
 	bar.add_child(_button("soul_link", _open_souls))
+	bar.add_child(_button("sound", _open_sound))
 	bar.add_child(_button("help", _open_help))
 	bar.add_child(_button("test", _open_test, "Plain"))
 
@@ -469,6 +470,47 @@ func _ask_rename() -> void:
 	field.select_all()
 
 
+## Volumes and the songs of the jukebox.
+func _open_sound() -> void:
+	var lines := VBoxContainer.new()
+	lines.custom_minimum_size.x = 380
+	for kind: String in ["music", "sounds"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		lines.add_child(row)
+		var title := _label(Rules.text("volume_" + kind), "")
+		title.custom_minimum_size.x = 90
+		row.add_child(title)
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = Game.settings[kind]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size.y = 34
+		slider.focus_mode = Control.FOCUS_NONE
+		row.add_child(slider)
+		var percent := _label("%d %%" % roundi(slider.value * 100.0), "SmallLabel")
+		percent.custom_minimum_size.x = 48
+		row.add_child(percent)
+		slider.value_changed.connect(func(value: float) -> void:
+			Game.set_volume(kind, value)
+			percent.text = "%d %%" % roundi(value * 100.0))
+		slider.drag_ended.connect(func(_changed: bool) -> void:
+			Game.save()
+			if kind == "sounds":
+				Sound.play("chime"))
+	lines.add_child(_label(Rules.text("songs"), "SmallLabel"))
+	var songs := ButtonGroup.new()
+	for id: String in Rules.songs:
+		var button := _button("", Game.choose_song.bind(id), "Plain")
+		button.text = Rules.item_name(Rules.songs[id])
+		button.toggle_mode = true
+		button.button_group = songs
+		button.button_pressed = id == Game.settings.song
+		lines.add_child(button)
+	_open_window(Rules.text("sound"), lines, [["close", Callable()]])
+
+
 func _open_help() -> void:
 	_open_window(Rules.text("help"), _paragraph(Rules.text("help_text")), [["close", Callable()]])
 
@@ -476,7 +518,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_dragon", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
