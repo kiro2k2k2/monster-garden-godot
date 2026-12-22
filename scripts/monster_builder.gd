@@ -147,7 +147,7 @@ func _build_head() -> void:
 	painter.ball(Vector3.ZERO, _head_size, _skin, _skin_light, Basis.IDENTITY, 28)
 	if look.muzzle:
 		painter.ball(_muzzle_at, _muzzle_size, _cream, _cream_light, Basis.IDENTITY, 24)
-	if look.back == "spikes" and look.top not in ["mohawk", "mushroom"]:
+	if look.back == "spikes" and look.top not in ["mohawk", "mushrooms"]:
 		painter.ball(Vector3(0, _head_size.y * 0.72, -_head_size.z * 0.62), Vector3(0.08, 0.16, 0.12), _accent, _accent_light, Basis(Vector3.RIGHT, -0.7), 12)
 	var marks := MeshPainter.new()
 	_paint_pattern(marks, Vector3.ZERO, _head_size, true)
@@ -186,10 +186,8 @@ func _build_eyes() -> void:
 	for side in places:
 		var size := look.eye_size * (1.55 if look.one_eye else 1.0)
 		var at := Vector2(side * look.eye_gap * look.head.x, look.eye_height + (0.05 if look.one_eye else 0.0))
-		if look.pattern == "eye_patch" and side >= 0.0:
-			var patch := MeshPainter.new()
-			_on_face(patch, at, Vector3(0.18, 0.2, 0.02) * size, _skin_dark)
-			_add_marks(patch, head)
+		if look.pattern == "eye_bags":
+			_build_eye_bag(at, size)
 		var eye := _pivot(head, _front(at.x, at.y) - Vector3(0, 0, 0.012))
 		eye.rotation = _face_turn(at.x, at.y)
 		_build_eye(eye, size, side)
@@ -202,10 +200,7 @@ func _build_eye(eye: Node3D, size: float, side: float) -> void:
 	var iris_hue := look.iris_hue + (0.45 if look.odd_eyes and side > 0.0 else 0.0)
 	var iris := MonsterLook.from_hsl(iris_hue, 0.85, 0.55)
 	var iris_light := MonsterLook.from_hsl(iris_hue + 0.04, 0.95, 0.74)
-	var r: Vector2 = {
-		"round": Vector2(0.115, 0.118), "oval": Vector2(0.098, 0.138), "wide": Vector2(0.138, 0.108),
-		"sleepy": Vector2(0.122, 0.12), "sparkle": Vector2(0.13, 0.152), "dot": Vector2(0.066, 0.074), "cat": Vector2(0.122, 0.128),
-	}[look.eyes] * size
+	var r := _eye_radius(size)
 	var flat := MeshPainter.toon(false, 0.0, 0.0, 0.0)
 	var ball := MeshPainter.new()
 	if look.eyes == "cat":
@@ -229,10 +224,33 @@ func _build_eye(eye: Node3D, size: float, side: float) -> void:
 		shine.ball(Vector3(-r.x * 0.36, -r.y * 0.42, 0.05), Vector3(r.x * 0.13, r.y * 0.11, 0.018), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
 	shine.add_to(eye, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.7, 0.0))
 
-	if look.eyes == "sleepy":
+	if look.eyes == "sleepy" or look.pattern == "eye_bags":
 		var lid := MeshPainter.new()
 		lid.ball(Vector3(0, r.y * 0.62, 0.012), Vector3(r.x * 1.16, r.y * 0.62, 0.085), _skin_dark.lerp(_skin, 0.5), _skin_light, Basis.IDENTITY, 16)
 		lid.add_to(eye)
+
+
+func _eye_radius(size: float) -> Vector2:
+	return {
+		"round": Vector2(0.115, 0.118), "oval": Vector2(0.098, 0.138), "wide": Vector2(0.138, 0.108),
+		"sleepy": Vector2(0.122, 0.12), "sparkle": Vector2(0.13, 0.152), "dot": Vector2(0.066, 0.074), "cat": Vector2(0.122, 0.128),
+	}[look.eyes] * size
+
+
+## One soft, puffy bag that hugs the lower edge of the eye.
+func _build_eye_bag(at: Vector2, size: float) -> void:
+	var r := _eye_radius(size)
+	var marks := MeshPainter.new()
+	var tint := _skin.lerp(_skin_dark, 0.35)
+	var points := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 15:
+		var t := i / 7.0 - 1.0
+		var a := t * 1.05
+		points.append(_front(at.x + sin(a) * (r.x + 0.012), at.y - cos(a) * (r.y + 0.016)))
+		radii.append(0.034 * size * sqrt(maxf(0.0, 1.0 - t * t)) + 0.001)
+	marks.tube(points, radii, tint, tint, 10)
+	_add_marks(marks, head)
 
 
 func _build_brow(at: Vector2, size: float, side: float) -> void:
@@ -355,13 +373,9 @@ func _build_top() -> void:
 				var a := 0.75 - 0.42 * i
 				var way := Vector3(0, cos(a), sin(a))
 				painter.ball(way * _head_size - Vector3(0, _head_size.y, 0), Vector3(0.055, 0.2 - 0.025 * absf(i - 1.5), 0.1), _accent, _accent_light, Basis(Quaternion(Vector3.UP, (way + Vector3(0, 0.3, -0.25)).normalized())), 12)
-		"mushroom":
-			var profile := PackedVector2Array([Vector2(0.12, 0.02), Vector2(0.40, -0.13), Vector2(0.48, -0.1), Vector2(0.49, -0.02), Vector2(0.44, 0.1), Vector2(0.33, 0.21), Vector2(0.18, 0.28), Vector2(0, 0.3)])
-			painter.lathe(Vector3(0, -0.03, -0.02), profile, PackedColorArray([_cream, _accent, _accent, _accent, _accent, _accent_light, _accent_light, _accent_light]), Basis(Vector3.RIGHT, -0.12), 28)
-			for i in 5:
-				var a := TAU * i / 5 + 0.9
-				var out := Vector3(cos(a), 0.75, sin(a)).normalized()
-				painter.ball(Vector3(cos(a) * 0.42, 0.14 + 0.05 * sin(a), sin(a) * 0.42), Vector3(0.085, 0.025, 0.085), Color(1, 0.97, 0.9), CLEAR, Basis(Quaternion(Vector3.UP, out)), 10)
+		"mushrooms":
+			for spot: Vector4 in [Vector4(-0.14, -0.04, 0.06, 1.05), Vector4(0.08, -0.03, 0.16, 0.7), Vector4(0.12, -0.03, -0.1, 0.9), Vector4(0.29, -0.1, 0.06, 0.6)]:
+				_tiny_mushroom(painter, Vector3(spot.x, spot.y, spot.z), spot.w)
 		"feelers":
 			for side: float in [-1.0, 1.0]:
 				painter.tube(PackedVector3Array([Vector3(side * 0.12, -0.06, 0.05), Vector3(side * 0.16, 0.14, 0.05), Vector3(side * 0.26, 0.29, 0.1)]), PackedFloat32Array([0.035, 0.026, 0.024]), _skin, _skin, 8)
@@ -384,6 +398,19 @@ func _build_top() -> void:
 		"none":
 			return
 	painter.add_to(wobble, Vector3.ZERO, MeshPainter.toon(true, sway))
+
+
+func _tiny_mushroom(painter: MeshPainter, at: Vector3, size: float) -> void:
+	var lean := Basis(Vector3.BACK, -at.x * 1.3)
+	painter.tube(PackedVector3Array([at, at + lean * Vector3(0, 0.09, 0) * size, at + lean * Vector3(0, 0.17, 0) * size]),
+		PackedFloat32Array([0.045 * size, 0.036 * size, 0.034 * size]), _cream, _cream_light, 8)
+	painter.lathe(at + lean * Vector3(0, 0.13, 0) * size, PackedVector2Array([Vector2(0.03, 0.02) * size, Vector2(0.115, -0.01) * size, Vector2(0.125, 0.02) * size,
+		Vector2(0.1, 0.075) * size, Vector2(0.055, 0.112) * size, Vector2(0, 0.122) * size]),
+		PackedColorArray([_cream, _accent, _accent, _accent, _accent_light, _accent_light]), lean, 14)
+	for i in 4:
+		var a := TAU * i / 4 + 0.75
+		var out := lean * Vector3(cos(a), 0.9, sin(a)).normalized()
+		painter.ball(at + lean * Vector3(cos(a) * 0.085, 0.215, sin(a) * 0.085) * size, Vector3(0.026, 0.009, 0.026) * size, Color(1, 0.97, 0.9), CLEAR, Basis(Quaternion(Vector3.UP, out)), 8)
 
 
 # --- helpers ---
