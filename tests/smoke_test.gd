@@ -173,8 +173,9 @@ func _check_animals() -> void:
 		_game.wear_all(data, animal)
 		built = built and data.worn(animal) == 5
 	_check("5 parts of every animal can be worn", built)
+	_check("All puts the eagle wings on", data.equip.get("wings") == "eagle")
 	_check("the model shows it", _garden.selected_monster().body._parts.animal.ears.size() == 2)
-	_check("eagle wings go on instead of another part", _game.wear(data, "arms", "gorilla") and _game.wear(data, "wings", "eagle") and _garden.selected_monster().body._parts.animal.wings.size() == 2)
+	_check("eagle wings go on instead of another part", _game.wear(data, "wings", "eagle") and _game.wear(data, "arms", "gorilla") and _game.wear(data, "wings", "eagle") and _garden.selected_monster().body._parts.animal.wings.size() == 2)
 	_check("the parts are saved", load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save()))).equip == data.equip)
 	_game.test_reset_stats()
 	_check("resetting the stats takes the parts off", data.equip.is_empty())

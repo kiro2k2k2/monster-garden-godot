@@ -318,7 +318,8 @@ func wear(monster: MonsterData, slot: String, animal: String) -> bool:
 
 ## As many parts of one animal as the monster has souls for.
 func wear_all(monster: MonsterData, animal: String) -> void:
-	for slot in AnimalParts.SLOTS:
+	# Wings first, because 5 souls are not enough for all 6 parts.
+	for slot: String in ["wings"] + AnimalParts.SLOTS:
 		if monster.can_wear(slot, animal):
 			monster.equip[slot] = animal
 	_done()
