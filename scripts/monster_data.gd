@@ -14,6 +14,8 @@ var calm_eggs := 0
 var beast_level := 0
 ## Colour brush id, or empty for its own colour.
 var brush := ""
+## Races so far. Stamina gets less now and then.
+var races := 0
 ## Worn animal parts: slot -> animal, for example "ears" -> "rabbit".
 var equip: Dictionary = {}
 
@@ -83,7 +85,7 @@ func lose_form() -> void:
 
 func to_save() -> Dictionary:
 	return {"seed": seed_number, "name": name, "born": born, "align": align, "love": love,
-		"stats": stats.duplicate(), "calm_eggs": calm_eggs, "beast_level": beast_level, "brush": brush, "equip": equip.duplicate()}
+		"stats": stats.duplicate(), "calm_eggs": calm_eggs, "beast_level": beast_level, "brush": brush, "equip": equip.duplicate(), "races": races}
 
 
 ## Returns null if the saved monster can't be used.
@@ -104,6 +106,7 @@ static func from_save(saved: Variant) -> MonsterData:
 	monster.beast_level = clampi(int(_number(saved.get("beast_level"), 0.0)), 0, 2)
 	if monster.beast_level > 0 and Rules.alignment_label(monster.align).id != "neutral":
 		monster.lose_form()  # from a save before this rule
+	monster.races = maxi(0, int(_number(saved.get("races"), 0.0)))
 	monster.brush = saved.get("brush", "") if Rules.brushes.has(saved.get("brush", "")) else ""
 	var saved_equip: Variant = saved.get("equip")
 	if saved_equip is Dictionary:

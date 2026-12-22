@@ -215,3 +215,33 @@ func _stat_row(parent: Control, color: Color) -> Array:
 	boost.custom_minimum_size.x = 30
 	row.add_child(boost)
 	return [title, bar, value, boost]
+
+
+## The parts of a race track in order. An empty part is still a secret.
+func _track_row(parent: Control, parts: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	parent.add_child(row)
+	for part: String in parts:
+		var tile := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = MapStop.color_of(part).lightened(0.45) if part != "" else Color("#e4dcea")
+		style.border_color = AlignBar.LINE
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(7)
+		tile.add_theme_stylebox_override("panel", style)
+		tile.custom_minimum_size = Vector2(38, 32)
+		row.add_child(tile)
+		var sign: Control = _icon("stop_" + part, 26) if part != "" else _label("?", "")
+		if sign is Label:
+			sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tile.add_child(sign)
+		sign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+
+
+## "1st" or "1."
+func place_name(place: int) -> String:
+	if Rules.language == "de":
+		return "%d." % place
+	return str(place) + ["st", "nd", "rd"][place - 1] if place <= 3 else "%dth" % place

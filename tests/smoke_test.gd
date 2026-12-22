@@ -47,6 +47,7 @@ func _run() -> void:
 	await _check_land()
 	await _check_intro()
 	_check_tracks()
+	_check_race_rules()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -392,7 +393,7 @@ func _check_sound() -> void:
 	_check("the music can be turned off", AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
 	_game.choose_song("lull")
 	_game.start()
-	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull",
+	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull", "key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE,
 		"language": "en", "cheats": true, "tutorial_done": true, "tutorial_gift": true})
 	_game.set_volume("music", 0.5)
 
@@ -493,6 +494,136 @@ func _check_tracks() -> void:
 	_check("races have 6 parts of their stat and 4 others, saved with the map, also for older saves", fits)
 
 
+func _new_race(relics: Array[String], stats: float, main := "run", parts: Array[String] = []) -> RefCounted:
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	for stat in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = stats
+	if parts.is_empty():
+		for i in 10:
+			parts.append(main)
+	return load("res://scripts/race_sim.gd").new(parts, monster, relics, main, 0)
+
+
+## Runs a race without pictures. Returns the place of the player.
+func _finish_race(sim: RefCounted, plays: bool) -> int:
+	for i in 40000:
+		if sim.is_over():
+			break
+		if plays:
+			sim.dash()
+		sim.step(0.02, plays)
+	return sim.rank(sim.player)
+
+
+func _check_race_rules() -> void:
+	var none: Array[String] = []
+	var sim := _new_race(none, 9.0)
+	_check("a race has 5 rivals and 3 seconds of nitro at 1 stamina", sim.racers.size() == 6 and is_equal_approx(sim.nitro, 3.0) and is_equal_approx(sim.dash_cooldown, 6.0))
+	sim.step(0.02, false)
+	_check("speed is 2 + 1.1 × the root of the stat", is_equal_approx(sim.player.speed, 5.3))
+	sim.dash()
+	sim.step(0.02, true)
+	_check("nitro gives 30% and dash 10%, together 40%", is_equal_approx(sim.player.speed, 5.3 * 1.4) and not sim.can_dash())
+	for i in 200:
+		sim.step(0.02, true)
+	_check("the nitro tank gets empty and stays empty", sim.nitro == 0.0 and is_equal_approx(sim.player.speed, 5.3))
+	for i in 100:
+		sim.step(0.02, true)
+	_check("dash is ready again after 6 seconds", sim.can_dash())
+
+	var good := 0
+	var idle := 0
+	var over := true
+	for i in 60:
+		var kind: String = ["run", "climb", "swim", "fly"][i % 4]
+		var race := _new_race(none, 12.0, kind)
+		good += int(_finish_race(race, true) <= 3)
+		over = over and race.is_over() and race.racers.all(func(racer: RefCounted) -> bool: return racer.time > 10.0)
+		idle += int(_finish_race(_new_race(none, 12.0, kind), false) <= 3)
+	print("   top 3 in %d of 60 races with nitro and dash, %d of 60 without" % [good, idle])
+	_check("nitro and dash help to win, and every race ends", over and good > idle and good >= 30)
+
+	var worn: Array[String] = ["lungs", "quick", "crest", "cloud", "shadow"]
+	sim = _new_race(worn, 9.0, "climb")
+	sim.player.data.stats.run = 19.0
+	sim.step(0.02, false)
+	_check("relics: nitro +3 s, dash 1 s sooner, +6 stats, climbing with the run stat", is_equal_approx(sim.nitro_max, 6.0) and is_equal_approx(sim.dash_cooldown, 5.0) and is_equal_approx(sim.player.speed, 7.5))
+	worn = ["cloud", "gust", "thunder"]
+	sim = _new_race(worn, 16.0, "fly")
+	sim.nitro = 1.0
+	sim.dash()
+	sim.step(1.0, false)
+	_check("relics: faster dash and nitro back while flying, thunder at the start", is_equal_approx(sim.nitro, 1.5) and is_equal_approx(sim.player.speed, (2.0 + 1.1 * sqrt(16.0 * 1.15)) * 1.2))
+	worn = ["storm", "beans", "robo"]
+	var parts: Array[String] = ["run", "climb"]
+	sim = _new_race(worn, 16.0, "run", parts)
+	sim.dash()
+	_check("relics: every dash slows all rivals", sim.racers.slice(1).all(func(racer: RefCounted) -> bool: return is_equal_approx(racer.slow_until, 2.0)))
+	sim.player.distance = 29.9
+	for i in 4:
+		sim.step(0.02, false)
+	_check("relics: dash is ready again at a climbing part", sim.player.part == 1 and sim.can_dash())
+	sim.player.distance = 20.0
+	for racer in sim.racers.slice(1):
+		racer.distance = 0.0
+	for i in 250:
+		sim.step(0.02, false)
+	_check("relics: a gas cloud slows the rivals behind every 5 seconds", sim.racers.slice(1).any(func(racer: RefCounted) -> bool: return racer.slow_until > 5.0))
+
+	var track = load("res://scripts/race_track.gd").new(parts)
+	_check("a wall goes straight up", is_equal_approx(track.place(47.0).y, 10.0) and track.is_on_wall(47.0) and is_equal_approx(track.levels[2], 16.0) and is_equal_approx(track.place(60.0).x, 44.0))
+
+
+## One real race with the monsters on the track, against slow rivals.
+func _check_race(world: Node) -> void:
+	world.go(Vector2i(1, 0), "")
+	for i in 10:
+		await process_frame
+	var race: Node = world.race
+	_check("Start opens the race and hides the map", race != null and race.hud.is_window_open() and not world.land.visible and race.sim.track.parts == _game.run.track(Vector2i(1, 0)))
+	race.hud._asks_key = "dash"
+	race.hud._take_key(KEY_D)
+	_check("the keys can be changed", int(_game.settings.key_dash) == KEY_D and race.hud._dash[3].text.contains("D"))
+	_game.set_key("dash", KEY_SPACE)
+	var before := JSON.stringify(_game.run.to_save())
+	race.hud.back_wanted.emit()
+	for i in 4:
+		await process_frame
+	_check("Back returns to the map and costs nothing", world.race == null and not world.busy and world.land.visible and JSON.stringify(_game.run.to_save()) == before and _game.selected.races == 0)
+
+	world.hud.close_window()
+	world.go(Vector2i(1, 0), "")
+	for i in 10:
+		await process_frame
+	race = world.race
+	for racer in race.sim.racers.slice(1):
+		for stat in racer.base:
+			racer.base[stat] = 2.5
+	race.hud.start_wanted.emit()
+	race.hud.close_window()
+	_game.selected.stats.stamina = 3.0
+	_game.selected.races = 9
+	var styles := {}
+	var close := true
+	for i in 9000:
+		await process_frame
+		if world.race == null:
+			break
+		race.dash()
+		race.sim.player.distance += 0.12 if race.state == 2 and not race.sim.player.is_finished else 0.0
+		styles[race._runners[0].style] = true
+		close = close and race._runners[0].monster.position.distance_to(race._target(race._runners[0])) < 6.0
+	_check("the race ends, the monster stays on the track and shows every movement", world.race == null and close and styles.size() >= 2)
+	await _until_map_free()
+	_check("the winner gets coins and goes to the stop", _game.run.place == Vector2i(1, 0) and _at_stop(world, Vector2i(1, 0)) and _game.run.lives == 3)
+	_check("the 10th race takes 1 stamina", _game.selected.races == 10 and is_equal_approx(_game.selected.stats.stamina, 2.0))
+	# Back to the start for the next checks.
+	_game.run.place = Vector2i(1, -1)
+	_game.run.cleared.clear()
+	world._build()
+	await _until_map_free()
+
+
 func _check_world_map() -> void:
 	var hidden: Array = [_garden.island, _garden.hud] + _garden._nodes.values()
 	_garden.hud._bar_buttons.world_map.pressed.emit()
@@ -517,9 +648,8 @@ func _check_world_map() -> void:
 	_check("and given up again", world.hud.chosen() == NOWHERE)
 	world.go(Vector2i(2, 3), "")
 	_check("a stop that is too far away can't be started", not world.hud.is_window_open() and not world.busy)
-	world.go(Vector2i(1, 0), "")
-	_check("a race opens the test window", world.hud.is_window_open())
-	world.hud.close_window()
+	await _check_race(world)
+	coins = _game.coins
 	world.finish_race(Vector2i(1, 0), true, "normal")
 	await _until_map_free()
 	_check("a won race gives coins and the monster goes to the stop", _game.coins >= coins + 12 and _game.run.place == Vector2i(1, 0) and _at_stop(world, Vector2i(1, 0)))

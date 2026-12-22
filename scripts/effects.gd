@@ -58,6 +58,24 @@ static func puff(parent: Node, at: Vector3, color: Color, push: Vector3, seconds
 	tween.tween_callback(node.queue_free)
 
 
+static var _streak_mesh: ArrayMesh
+
+
+## A thin white line that flies past, for speed.
+static func streak(parent: Node, at: Vector3, push: Vector3, seconds: float) -> void:
+	if not _streak_mesh:
+		_streak_mesh = MeshPainter.new().ball(Vector3.ZERO, Vector3(0.028, 0.028, 0.75), Color.WHITE, Color.WHITE, Basis.IDENTITY, 6).build(MeshPainter.toon(false, 0.0, 0.6, 0.0))
+	var node := MeshInstance3D.new()
+	node.mesh = _streak_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.look_at_from_position(at, at + push, Vector3.UP if absf(push.normalized().y) < 0.9 else Vector3.BACK)
+	var tween := node.create_tween()
+	tween.tween_property(node, "position", at + push * seconds, seconds)
+	tween.parallel().tween_property(node, "scale", Vector3.ONE * 0.05, seconds * 0.4).set_delay(seconds * 0.6)
+	tween.tween_callback(node.queue_free)
+
+
 static func _dot(color: Color) -> ArrayMesh:
 	if not _spark_meshes.has(color):
 		_spark_meshes[color] = MeshPainter.new().ball(Vector3.ZERO, Vector3.ONE * 0.05, color, Color(0, 0, 0, 0), Basis.IDENTITY, 8) \

@@ -1,7 +1,7 @@
 class_name WorldMap
 extends Node3D
 ## The world map: shows the land, moves the selected monster from stop to stop and
-## asks Game what it finds there. Races and bosses are test buttons until Phase 3.
+## asks Game what it finds there. The bosses are still test buttons.
 
 signal closed
 
@@ -16,6 +16,8 @@ var land: MapLand
 var monster: Monster
 var rig := MapCamera.new()
 var hud: MapHud
+## The race that runs now, or null.
+var race: Race
 
 var _press_at := Vector2.ZERO
 
@@ -140,7 +142,10 @@ func go(stop: Vector2i, difficulty: String) -> void:
 	if stop not in Game.run.open_stops():
 		return
 	var kind := Game.run.kind(stop)
-	if Game.run.is_race(stop) or kind == "boss":
+	if Game.run.is_race(stop):
+		_run_race(stop)
+		return
+	if kind == "boss":
 		hud.ask_race(stop, difficulty)
 		return
 	_set_busy(true)
@@ -172,15 +177,50 @@ func go(stop: Vector2i, difficulty: String) -> void:
 	_set_busy(false)
 
 
-func finish_race(stop: Vector2i, won: bool, difficulty: String) -> void:
+## Hides the map until the race is over.
+func _run_race(stop: Vector2i) -> void:
+	_set_busy(true)
+	hud.cover(true)
+	for i in 2:
+		await get_tree().process_frame
+	race = Race.new(Game.run.track(stop), Game.run.kind(stop), stop.y)
+	add_child(race)
+	race.hud.flash()
+	_rest(true)
+	var result: Dictionary = await race.finished
+	race.queue_free()
+	race = null
+	_rest(false)
+	hud.cover(false)
+	rig.camera.make_current()
+	Sound.play_song(Game.settings.song)
+	_set_busy(false)
+	if result.is_empty():
+		hud.show_stop(stop)
+		return
+	var tired := Game.count_race()
+	await finish_race(stop, result.rank <= 3, "normal", result)
+	if tired:
+		hud.toast(Rules.text("stamina_less", {"name": Game.selected.name, "stamina": Rules.number(Game.selected.stats.stamina)}))
+
+
+func _rest(on: bool) -> void:
+	for node: Node in [land, monster, rig, hud]:
+		node.visible = not on
+		node.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
+
+
+## "result" comes from a Race. The test buttons of the boss have none.
+func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) -> void:
 	if busy:
 		return
 	_set_busy(true)
+	var rank: int = result.get("rank", 1)
 	if won:
-		var found := Game.win_race(stop, 1, difficulty)
+		var found := Game.win_race(stop, rank, difficulty)
 		_celebrate(1.8, [Color("#ffd93a"), Color.WHITE, MapStop.color_of(Game.run.kind(stop))])
 		await get_tree().create_timer(1.0).timeout
-		await hud.show_found(Rules.text("race_won"), found)
+		await hud.show_found(Rules.text("race_won") if result.is_empty() else hud.result_title(rank), found, result.get("order", []))
 		await _travel(stop)
 		if stop == Game.run.boss():
 			_celebrate(3.0, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")])
@@ -190,6 +230,8 @@ func finish_race(stop: Vector2i, won: bool, difficulty: String) -> void:
 			return
 	else:
 		Game.lose_race()
+		if not result.is_empty():
+			await hud.show_found(hud.result_title(rank), {}, result.order)
 		await _be_sad()
 		if Game.run.lives <= 0:
 			await hud.tell("map_over", "map_over_text", "map_start_over")

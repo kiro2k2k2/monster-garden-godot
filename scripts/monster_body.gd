@@ -28,6 +28,14 @@ var munching := false
 var travel := "run"
 ## 0 = not travelling, 1 = the full travel pose.
 var travel_amount := 0.0
+## How fast it moves its legs and arms while travelling.
+var pace := 1.0
+## Races: 1 = the dash pose with small flames on the feet.
+var dash := 0.0
+## Races: 1 = a long flame behind it.
+var nitro := 0.0
+## Races: 1 = lightning all around.
+var thunder := 0.0
 ## Opens the mouth, 0 to 1.
 var mouth_open := 0.0
 
@@ -113,7 +121,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var steps := floori(_step / PI + 0.5)
-	_step += delta * 9.0 * walk * (1.0 + 0.7 * travel_amount)
+	_step += delta * 9.0 * walk * (1.0 + 0.7 * travel_amount) * pace
 	if walk > 0.4 and floori(_step / PI + 0.5) != steps:
 		stepped.emit()
 	var swing := sin(_step) * walk
@@ -319,7 +327,7 @@ func _process(delta: float) -> void:
 
 	var stroke := _travel_time * 9.0
 	if travel_amount > 0.0:
-		_travel_time += delta
+		_travel_time += delta * pace
 		var on := travel_amount
 		match travel:
 			"run":
@@ -355,6 +363,15 @@ func _process(delta: float) -> void:
 				leg_lift -= Vector2(0.25 + 0.12 * sin(stroke), 0.25 - 0.12 * sin(stroke)) * on
 				head_turn.x -= 0.72 * on
 				open = maxf(open, 0.45 * on)
+		if dash > 0.0 and travel in ["run", "fly"]:
+			# Leans far forward with both arms stretched back, like a ninja.
+			if travel == "run":
+				turn.x += 0.62 * dash
+				head_turn.x -= 0.46 * dash
+			var shake := 0.08 * sin(_time * 34.0)
+			arm_size = lerpf(arm_size, 1.25, dash)
+			arm_front = arm_front.lerp(Vector2(1.75 + shake, 1.75 - shake), dash)
+			arm_up = arm_up.lerp(Vector2.ONE * 0.42, dash)
 	if joy > 0.0:
 		var beat := sin(_time * 11.0) * joy
 		jump += absf(sin(_time * 7.0)) * 0.16 * joy
@@ -415,6 +432,7 @@ func _process(delta: float) -> void:
 ## Shows the things of the running animation. The pose must be ready before.
 func _show_props(delta: float) -> void:
 	_props.hide_all()
+	_show_race_props(delta)
 	var s := _emote_time
 	match _emote:
 		"slapped":
@@ -458,6 +476,26 @@ func _show_props(delta: float) -> void:
 			_props.show_staff(place, _pulse(s, 0.0, 0.3, 4.3, 0.3))
 			if s < 3.1:
 				_sparkle(delta * 16.0, place * Vector3([-1.0, 1.0].pick_random(), 0, 0), Vector3.ONE * 0.1, [Color("#ffe27a"), Color.WHITE], Vector3(0, 0.2, 0), 0.4)
+
+
+func _show_race_props(delta: float) -> void:
+	if nitro > 0.02:
+		# Behind the monster, or below it on a wall. Its place doesn't follow the pose.
+		var place := Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.62, -0.55))
+		if travel == "climb":
+			place = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.12, -0.05))
+		elif travel in ["swim", "fly"]:
+			place.origin = Vector3(0, 0.75, -0.85)
+		_props.show_nitro(transform.affine_inverse() * place, nitro, _time)
+	if dash > 0.02:
+		var feet: Array[Transform3D] = []
+		for leg: Node3D in _parts.legs:
+			feet.append(leg.transform * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, -0.14, -0.06)))
+		_props.show_foot_flames(feet, dash, _time)
+		_sparkle(delta * 16.0, feet.pick_random().origin, Vector3.ONE * 0.1, [Color("#ff9a2a"), Color("#ffe24a")], Vector3(0, 0.9, -2.0), 0.45, 0.9)
+	if thunder > 0.02:
+		_props.show_thunder(thunder)
+		_sparkle(delta * 22.0, Vector3(0, 0.9, 0), Vector3(1.6, 1.8, 1.4), [Color("#fff27a"), Color("#9fe8ff")], Vector3(0, 1.4, 0), 0.35)
 
 
 func _laser_power() -> float:

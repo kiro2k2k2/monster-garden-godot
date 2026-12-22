@@ -1,0 +1,229 @@
+class_name RaceSim
+extends RefCounted
+## The rules of a race: how fast everyone is, nitro, dash, rivals and relics. It has
+## no pictures, so tests can run it quickly. All numbers come from the browser game.
+
+## "dash", "section", "finished", "gas", "storm" or "recharged", and who.
+signal happened(what: String, racer: Racer)
+
+class Racer:
+	var data: MonsterData
+	var is_player := false
+	## How far it has come. Negative before the start line.
+	var distance := 0.0
+	var speed := 0.0
+	var part := 0
+	var is_dashing := false
+	var is_using_nitro := false
+	var dash_until := 0.0
+	var slow_until := 0.0
+	var is_finished := false
+	var time := 0.0
+	# Only rivals:
+	var base: Dictionary = {}  # speed for each stat
+	var next_dash := 0.0
+	var nitro_from := 0.0
+	var wave := 0.0
+
+var track: RaceTrack
+var racers: Array[Racer] = []
+var player: Racer
+## Seconds since GO.
+var time := 0.0
+var nitro := 0.0
+var nitro_max := 0.0
+var dash_cooldown := 6.0
+var dash_ready := 0.0
+## What the relics do, effect -> strength.
+var effects: Dictionary = {}
+
+var _rule: Dictionary = Rules.data.race
+var _next_gas := 0.0
+
+
+## "main" is the stat of the race and "row" its row on the map: later rivals are stronger.
+func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int) -> void:
+	track = RaceTrack.new(parts)
+	for id in relics:
+		var effect: Dictionary = Rules.relics[id].effect
+		for what: String in effect:
+			effects[what] = effects.get(what, 0.0) + effect[what]
+	player = Racer.new()
+	player.data = monster
+	player.is_player = true
+	racers.append(player)
+	nitro_max = _rule.nitro.seconds + clampf(monster.stats.stamina - 1.0, 0.0, _rule.nitro.most_from_stamina) + effects.get("nitro", 0.0)
+	nitro = nitro_max
+	dash_cooldown = maxf(_rule.dash.shortest_cooldown, Rules.dash_cooldown(monster.love) - effects.get("dashcd", 0.0))
+	_next_gas = _rule.relics.gas_every
+	_add_rivals(main, row)
+	# Everybody starts in a random order, a bit apart.
+	var order := range(racers.size())
+	order.shuffle()
+	for i in racers.size():
+		racers[i].distance = -order[i] * _rule.start_gap
+
+
+func _add_rivals(main: String, row: int) -> void:
+	var rule: Dictionary = _rule.rivals
+	var average := 0.0
+	for stat in MapRun.RACE_KINDS:
+		average += player.data.stats[stat] / 4.0
+	var names: Array = rule.names.duplicate()
+	names.shuffle()
+	for i in int(rule.count):
+		var racer := Racer.new()
+		var strength: float = average * (rule.strength + rule.stronger_per_row * row + randf_range(-0.5, 0.5) * rule.spread)
+		for stat in MapRun.RACE_KINDS:
+			racer.base[stat] = speed_of(strength * (rule.main_stat if stat == main else rule.other_stats) * (1.0 + randf_range(-0.5, 0.5) * rule.luck))
+		racer.next_dash = randf_range(rule.first_dash[0], rule.first_dash[1])
+		racer.nitro_from = randf_range(rule.nitro_start[0], rule.nitro_start[1])
+		racer.wave = randf() * TAU
+		racer.data = MonsterData.hatch("basic")
+		racer.data.name = names[i]
+		racer.data.align = randf_range(-15.0, 15.0)
+		_dress(racer.data)
+		racers.append(racer)
+
+
+## Rivals wear random parts of two animals.
+func _dress(monster: MonsterData) -> void:
+	var rule: Dictionary = _rule.rivals
+	var animals := [Rules.animals_to_wear.keys().pick_random(), Rules.animals_to_wear.keys().pick_random()]
+	for slot in AnimalParts.SLOTS:
+		var animal: String = animals[0 if randf() < rule.first_animal else 1]
+		if randf() < rule.part_chance and slot in Rules.animals_to_wear[animal].parts:
+			monster.equip[slot] = animal
+
+
+func speed_of(value: float) -> float:
+	return _rule.speed.base + _rule.speed.factor * sqrt(maxf(0.0, value))
+
+
+## A stat of the player with everything that counts in this race.
+func stat_value(stat: String) -> float:
+	var from := "run" if stat == "climb" and effects.has("wall") else stat
+	return player.data.stats[from] + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
+
+
+func is_thunder_on() -> bool:
+	return effects.has("thunder") and time < _rule.relics.thunder_seconds
+
+
+## Average speed of the rivals on this ground.
+func rival_speed(stat: String) -> float:
+	var sum := 0.0
+	for racer in racers:
+		if not racer.is_player:
+			sum += racer.base[stat]
+	return sum / maxf(1.0, racers.size() - 1)
+
+
+func can_dash() -> bool:
+	return not player.is_finished and time >= dash_ready
+
+
+func dash() -> bool:
+	if not can_dash():
+		return false
+	player.dash_until = time + _rule.dash.seconds
+	dash_ready = time + dash_cooldown
+	happened.emit("dash", player)
+	if effects.has("storm"):
+		for racer in racers:
+			if not racer.is_player:
+				racer.slow_until = maxf(racer.slow_until, time + _rule.relics.storm_seconds)
+		happened.emit("storm", player)
+	return true
+
+
+func step(delta: float, wants_nitro: bool) -> void:
+	time += delta
+	if effects.has("beans") and not player.is_finished:
+		_next_gas -= delta
+		if _next_gas <= 0.0:
+			_next_gas = _rule.relics.gas_every
+			for racer in racers:
+				if racer.distance < player.distance:
+					racer.slow_until = maxf(racer.slow_until, time + _rule.relics.gas_seconds)
+			happened.emit("gas", player)
+	for racer in racers:
+		if racer.is_finished:
+			racer.speed *= pow(0.25, delta)
+			racer.distance += racer.speed * delta
+			continue
+		var kind := track.parts[track.part_at(racer.distance)]
+		if racer.is_player:
+			_move_player(kind, delta, wants_nitro)
+		else:
+			_move_rival(racer, kind)
+		racer.distance += racer.speed * delta
+		if racer.distance >= track.length:
+			racer.is_finished = true
+			racer.is_dashing = false
+			racer.is_using_nitro = false
+			racer.time = time - (racer.distance - track.length) / racer.speed
+			happened.emit("finished", racer)
+
+
+func _move_player(kind: String, delta: float, wants_nitro: bool) -> void:
+	var part := track.part_at(player.distance)
+	if part != player.part:
+		player.part = part
+		if effects.has("robo") and kind == "climb" and dash_ready > time:
+			dash_ready = time
+			happened.emit("recharged", player)
+		happened.emit("section", player)
+	player.is_dashing = time < player.dash_until
+	player.is_using_nitro = wants_nitro and nitro > 0.0
+	if player.is_using_nitro:
+		nitro = maxf(0.0, nitro - delta)
+	var boost := 1.0
+	if player.is_dashing:
+		boost += _rule.dash.boost + (_rule.relics.cloud_dash if effects.has("cloud") and kind == "fly" else 0.0)
+	if player.is_using_nitro:
+		boost += _rule.nitro.boost
+	player.speed = speed_of(stat_value(kind) * (1.0 + _rule.relics.thunder_boost if is_thunder_on() else 1.0)) * boost
+	if effects.has("gust") and kind == "fly":
+		nitro = minf(nitro_max, nitro + _rule.relics.gust * delta)
+
+
+func _move_rival(racer: Racer, kind: String) -> void:
+	var rule: Dictionary = _rule.rivals
+	if time >= racer.next_dash:
+		racer.dash_until = time + _rule.dash.seconds
+		racer.next_dash = time + rule.dash_every
+	racer.part = track.part_at(racer.distance)
+	racer.is_dashing = time < racer.dash_until
+	racer.is_using_nitro = time >= racer.nitro_from and time < racer.nitro_from + rule.nitro_seconds
+	racer.speed = racer.base[kind] * (1.0 + (_rule.dash.boost if racer.is_dashing else 0.0) + (_rule.nitro.boost if racer.is_using_nitro else 0.0)) \
+		* (1.0 + rule.wave * sin(time * 0.9 + racer.wave))
+	if time < racer.slow_until:
+		racer.speed *= 1.0 - _rule.relics.slow
+
+
+## Everybody from first to last.
+func order() -> Array[Racer]:
+	var list := racers.duplicate()
+	list.sort_custom(func(a: Racer, b: Racer) -> bool:
+		if a.is_finished != b.is_finished:
+			return a.is_finished
+		return a.time < b.time if a.is_finished else a.distance > b.distance)
+	return list
+
+
+## 1 for the first.
+func rank(racer: Racer) -> int:
+	return order().find(racer) + 1
+
+
+func is_over() -> bool:
+	return racers.all(func(racer: Racer) -> bool: return racer.is_finished)
+
+
+## Nobody has to wait for very slow racers. Their time is guessed.
+func finish_all() -> void:
+	for racer in racers:
+		if not racer.is_finished:
+			racer.is_finished = true
+			racer.time = time + (track.length - racer.distance) / maxf(1.0, racer.speed)

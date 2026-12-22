@@ -376,8 +376,8 @@
     "de": "Testerwerkzeuge"
   },
   "test_note": {
-    "en": "Races come in Phase 3. Until then, take what you need here.",
-    "de": "Rennen kommen in Phase 3. Bis dahin nimm dir hier, was du brauchst."
+    "en": "Take what you need for testing here.",
+    "de": "Nimm dir hier, was du zum Testen brauchst."
   },
   "test_coins": {
     "en": "+50 coins",
@@ -764,8 +764,8 @@
     "de": "Weltkarte"
   },
   "tutorial_map": {
-    "en": "Here you start your races. Pick your path across Noob Island, win DNA and find relics. The races themselves are still test buttons. Enjoy the game!",
-    "de": "Hier startest du deine Rennen. Wähle deinen Weg über die Anfänger Insel, gewinne DNA und finde Relikte. Die Rennen selbst sind noch Test Knöpfe. Viel Spaß beim Spielen!"
+    "en": "Here you start your races. Pick your path across Noob Island, win DNA and find relics. Enjoy the game!",
+    "de": "Hier startest du deine Rennen. Wähle deinen Weg über die Anfänger Insel, gewinne DNA und finde Relikte. Viel Spaß beim Spielen!"
   },
   "codex": {
     "en": "Codex",
@@ -1004,8 +1004,8 @@
     "de": "Extrem"
   },
   "race_test": {
-    "en": "The races come next. Until then these test buttons decide how it ends.",
-    "de": "Die Rennen kommen als Nächstes. Bis dahin entscheiden diese Test Knöpfe, wie es ausgeht."
+    "en": "The boss race comes next. Until then these test buttons decide how it ends.",
+    "de": "Das Bossrennen kommt als Nächstes. Bis dahin entscheiden diese Test Knöpfe, wie es ausgeht."
   },
   "test_win": {
     "en": "Win",
@@ -1118,5 +1118,117 @@
   "intro_skip": {
     "en": "Click: skip",
     "de": "Klick: überspringen"
+  },
+  "race_start_sign": {
+    "en": "START",
+    "de": "START"
+  },
+  "race_finish_sign": {
+    "en": "FINISH",
+    "de": "ZIEL"
+  },
+  "race_go": {
+    "en": "GO!",
+    "de": "LOS!"
+  },
+  "race_nitro": {
+    "en": "NITRO · hold {key}",
+    "de": "NITRO · {key} halten"
+  },
+  "race_dash": {
+    "en": "DASH · {key}",
+    "de": "DASH · {key}"
+  },
+  "race_ready": {
+    "en": "Ready",
+    "de": "Bereit"
+  },
+  "race_speed": {
+    "en": "Speed {speed}",
+    "de": "Tempo {speed}"
+  },
+  "race_your_stat": {
+    "en": "Your {stat}: {value}",
+    "de": "Dein Wert {stat}: {value}"
+  },
+  "race_waiting": {
+    "en": "Ready to race",
+    "de": "Bereit zum Rennen"
+  },
+  "race_done": {
+    "en": "Finished",
+    "de": "Im Ziel"
+  },
+  "race_hard": {
+    "en": "Struggling!",
+    "de": "Hat es schwer!"
+  },
+  "race_easy": {
+    "en": "Racing ahead!",
+    "de": "Zieht davon!"
+  },
+  "race_even": {
+    "en": "Keeping pace",
+    "de": "Hält mit"
+  },
+  "race_section_run": {
+    "en": "Run!",
+    "de": "Laufen!"
+  },
+  "race_section_climb": {
+    "en": "Climb the wall!",
+    "de": "Kletterwand!"
+  },
+  "race_section_swim": {
+    "en": "Swim!",
+    "de": "Schwimmen!"
+  },
+  "race_section_fly": {
+    "en": "Fly!",
+    "de": "Fliegen!"
+  },
+  "race_finished": {
+    "en": "{place} place!",
+    "de": "{place} Platz!"
+  },
+  "race_result": {
+    "en": "You finished {place} of 6",
+    "de": "{place} Platz von 6"
+  },
+  "race_outside": {
+    "en": "Outside the top 3, so you lose 1 life and 1 love. The stop stays open, so you can try again.",
+    "de": "Nicht unter den ersten 3, also verlierst du 1 Leben und 1 Liebe. Der Stopp bleibt offen, du kannst es noch einmal versuchen."
+  },
+  "race_help": {
+    "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too.",
+    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch."
+  },
+  "key_change_nitro": {
+    "en": "Nitro key: {key}",
+    "de": "Nitro Taste: {key}"
+  },
+  "key_change_dash": {
+    "en": "Dash key: {key}",
+    "de": "Dash Taste: {key}"
+  },
+  "key_press": {
+    "en": "Press a key…",
+    "de": "Drück eine Taste…"
+  },
+  "key_space": {
+    "en": "Space",
+    "de": "Leertaste"
+  },
+  "key_shift": {
+    "en": "Shift",
+    "de": "Umschalt"
+  },
+  "stamina_less": {
+    "en": "{name} lost 1 stamina and has {stamina} now. That happens every 10 races.",
+    "de": "{name} hat 1 Ausdauer verloren und jetzt noch {stamina}. Das passiert alle 10 Rennen."
+  },
+  "back": {
+    "en": "Back",
+    "de": "Zurück"
   }
 }

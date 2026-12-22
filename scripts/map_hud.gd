@@ -6,7 +6,7 @@ signal back_wanted
 signal restart_wanted
 signal stop_chosen(stop: Vector2i)
 signal go_wanted(stop: Vector2i, difficulty: String)
-## The test buttons for races and bosses.
+## The test buttons for bosses.
 signal race_finished(stop: Vector2i, won: bool, difficulty: String)
 signal special_finished(won: bool)
 signal _answered(answer: String)
@@ -268,26 +268,7 @@ func _fill_track(lines: Control, track: Array[String], main: String) -> void:
 		names.append(Rules.text("parts_random", {"count": random}))
 	var all := ", ".join(names.slice(0, -1)) + " %s " % Rules.text("and") + names[-1] if names.size() > 1 else names[0]
 	lines.add_child(_label(Rules.text("race_parts", {"count": track.size(), "parts": all}), ""))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	lines.add_child(row)
-	for part in track:
-		var is_known := known.has(part)
-		var tile := Panel.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = MapStop.color_of(part).lightened(0.45) if is_known else Color("#e4dcea")
-		style.border_color = AlignBar.LINE
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(7)
-		tile.add_theme_stylebox_override("panel", style)
-		tile.custom_minimum_size = Vector2(38, 32)
-		row.add_child(tile)
-		var sign: Control = _icon("stop_" + part, 26) if is_known else _label("?", "")
-		if sign is Label:
-			sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tile.add_child(sign)
-		sign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	_track_row(lines, track.map(func(part: String) -> String: return part if known.has(part) else ""))
 
 
 func _short_name(kind: String) -> String:
@@ -300,7 +281,7 @@ func _long_name(kind: String) -> String:
 
 # --- windows ---
 
-## Until there are real races, two buttons decide how it ends.
+## Until there are real boss races, two buttons decide how it ends.
 func ask_race(stop: Vector2i, difficulty: String) -> void:
 	var title := _long_name(Game.run.kind(stop))
 	if difficulty != "":
@@ -327,11 +308,26 @@ func tell(title: String, text: String, button: String) -> void:
 	await _answered
 
 
-## Shows everything that Game gave, see Game._receive().
-func show_found(title: String, found: Dictionary) -> void:
+func result_title(rank: int) -> String:
+	return Rules.text("race_result", {"place": place_name(rank)})
+
+
+## Shows everything that Game gave, see Game._receive(). After a race also who came in
+## when, and without a reward that it cost a life.
+func show_found(title: String, found: Dictionary, order: Array = []) -> void:
 	var list := VBoxContainer.new()
 	list.custom_minimum_size.x = 340
-	_found_row(list, "coin", Rules.text("coins", {"count": found.coins}))
+	var all := HBoxContainer.new()
+	all.add_theme_constant_override("separation", 24)
+	if not order.is_empty():
+		all.add_child(_order_table(order))
+	all.add_child(list)
+	if found.is_empty():
+		var lost := _paragraph(Rules.text("race_outside"))
+		lost.custom_minimum_size.x = 300
+		list.add_child(lost)
+	else:
+		_found_row(list, "coin", Rules.text("coins", {"count": found.coins}))
 	var counts := {}
 	for item: Array in found.get("dna", []):
 		counts[item] = counts.get(item, 0) + 1
@@ -342,10 +338,27 @@ func show_found(title: String, found: Dictionary) -> void:
 		_found_row(list, "egg_" + found.egg, Rules.text("egg_" + found.egg))
 	if found.has("relic"):
 		_relic_card(list, found.relic)
-	Sound.play("coin")
-	_open_window(title, list, [["map_continue", _answered.emit.bind("")]])
+	if not found.is_empty():
+		Sound.play("coin")
+	_open_window(title, all, [["map_continue", _answered.emit.bind("")]])
 	_must_answer = true
 	await _answered
+
+
+func _order_table(order: Array) -> Control:
+	var table := GridContainer.new()
+	table.columns = 3
+	table.add_theme_constant_override("h_separation", 16)
+	for i in order.size():
+		var racer: RaceSim.Racer = order[i]
+		var entries: Array[Label] = [_label("%d." % (i + 1), ""), _label(racer.data.name, ""), _label("%.1f s" % racer.time, "")]
+		entries[1].custom_minimum_size.x = 110
+		entries[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		for label in entries:
+			if racer.is_player:
+				label.add_theme_color_override("font_color", Color("#d8501a"))
+			table.add_child(label)
+	return table
 
 
 func _found_row(parent: Control, icon: String, text: String) -> void:

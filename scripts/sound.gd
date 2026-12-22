@@ -1,7 +1,8 @@
 extends Node
 ## Music, short sound effects by name (Sound.play("munch")) and monster sounds.
 
-const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof", "swish", "slap"]
+const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof", "swish", "slap",
+	"race_climb", "race_swim", "race_fly", "race_nitro", "race_dash", "race_peep", "race_go", "race_zap"]
 const STEPS := 3
 ## Seconds, see tools/make_intro_music.py.
 const INTRO_LOOP := 11.25
@@ -36,6 +37,10 @@ func play(sound: String, volume_db := -8.0) -> void:
 	_play_once(_sounds[sound], volume_db, 1.0)
 
 
+func play_pitched(sound: String, volume_db: float, pitch: float) -> void:
+	_play_once(_sounds[sound], volume_db, pitch)
+
+
 ## A soft footstep.
 func step(volume_db: float) -> void:
 	_play_once(_steps.pick_random(), volume_db, randf_range(0.9, 1.15))
@@ -49,11 +54,19 @@ func move(emote: String) -> AudioStream:
 ## The music of the intro. Its first part plays only once.
 func play_intro() -> void:
 	song = ""
-	var stream: AudioStreamOggVorbis = load("res://assets/music/intro.ogg")
-	stream.loop = true
-	stream.loop_offset = INTRO_LOOP
-	_music.stream = stream
-	_music.play()
+	_play_music("intro", true, INTRO_LOOP)
+
+
+## The song of the races. It isn't in the jukebox.
+func play_race() -> void:
+	song = ""
+	_play_music("race", true)
+
+
+## "win" or "lose". The song stops for it.
+func play_jingle(id: String) -> void:
+	song = ""
+	_play_music(id, false)
 
 
 func song_position() -> float:
@@ -69,8 +82,13 @@ func play_song(id: String) -> void:
 	if id == song and _music.playing:
 		return
 	song = id
-	var stream: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % Rules.songs[id].file)
-	stream.loop = true
+	_play_music(Rules.songs[id].file, true)
+
+
+func _play_music(file: String, loops: bool, loop_from := 0.0) -> void:
+	var stream: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % file)
+	stream.loop = loops
+	stream.loop_offset = loop_from
 	_music.stream = stream
 	_music.play()
 

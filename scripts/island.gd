@@ -174,14 +174,14 @@ func _build_water() -> void:
 		rings.append(radius)
 		radius += 0.35
 	rings.append_array([32.0, 50.0, 90.0, 170.0])
-	_add_water(Vector3.ZERO, rings, 0.0, 2.2, 0.05, 160)
+	_add_round_water(Vector3.ZERO, rings, 0.0, 2.2, 0.05, 160)
 	rings = PackedFloat32Array()
 	for i in 14:
 		rings.append(0.01 + i * 0.25)
-	_add_water(Vector3(POND.x, POND_LEVEL, POND.y), rings, POND_LEVEL, 0.8, 0.09, 48)
+	_add_round_water(Vector3(POND.x, POND_LEVEL, POND.y), rings, POND_LEVEL, 0.8, 0.09, 48)
 
 
-func _add_water(center: Vector3, rings: PackedFloat32Array, level: float, full_depth: float,
+func _add_round_water(center: Vector3, rings: PackedFloat32Array, level: float, full_depth: float,
 		foam: float, detail: int) -> void:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()

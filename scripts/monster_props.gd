@@ -18,10 +18,13 @@ var _cloud: MeshInstance3D
 var _staff: MeshInstance3D
 var _dizzy: Node3D
 var _stars: Node3D
+var _nitro: MeshInstance3D
+var _foot_flames: Array[MeshInstance3D] = []
+var _thunder: Node3D
 
 
 func hide_all() -> void:
-	for thing: Node3D in [_flame, _laser, _sunbeam, _cloud, _staff, _dizzy]:
+	for thing: Node3D in [_flame, _laser, _sunbeam, _cloud, _staff, _dizzy, _nitro, _thunder] + _foot_flames:
 		if thing:
 			thing.visible = false
 
@@ -38,6 +41,58 @@ func show_flame(at: Vector3, size: float, time: float, lean: float) -> void:
 	_flame.visible = size > 0.02
 	_flame.transform = Transform3D(Basis.from_euler(Vector3(lean * 0.6, time * 3.0, 0)).scaled_local(
 		Vector3(1.0 + sin(time * 25.0) * 0.08, 1.0 + sin(time * 31.0) * 0.18, 1.0 + sin(time * 25.0) * 0.08) * maxf(size, 0.02)), at)
+
+
+## A long orange and yellow flame that goes up from "place".
+func show_nitro(place: Transform3D, power: float, time: float) -> void:
+	if not _nitro:
+		_nitro = _add(_jet(2.5, 0.42), _glow_material())
+	_nitro.visible = true
+	var flicker := 1.0 + 0.16 * sin(time * 50.0) + randf_range(-0.08, 0.08)
+	_nitro.transform = place.scaled_local(Vector3(power, power * flicker, power))
+
+
+## Small flames that begin at both feet.
+func show_foot_flames(feet: Array[Transform3D], power: float, time: float) -> void:
+	while _foot_flames.size() < feet.size():
+		_foot_flames.append(_add(_jet(0.75, 0.15), _glow_material()))
+	for i in feet.size():
+		_foot_flames[i].visible = true
+		_foot_flames[i].transform = feet[i].scaled_local(Vector3(power, power * (1.0 + 0.25 * sin(time * 40.0 + i * 2.0)), power))
+
+
+func _jet(long: float, wide: float) -> MeshPainter:
+	var p := MeshPainter.new()
+	for layer: Array in [[1.0, Color(1.0, 0.30, 0.06, 0.75)], [0.72, Color(1.0, 0.60, 0.10, 0.9)], [0.42, Color(1.0, 0.94, 0.55)]]:
+		var size: float = layer[0]
+		var color: Color = layer[1]
+		p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.12 * long * size), Vector2(wide * size * 0.8, 0.0), Vector2(wide * size, 0.14 * long * size), Vector2(wide * size * 0.6, 0.5 * long * size), Vector2(0, long * size)]),
+			PackedColorArray([color, color, color, Color(color, color.a * 0.85), Color(color, color.a * 0.3)]), Basis.IDENTITY, 14)
+	return p
+
+
+## Yellow light and lightning that jumps around the monster.
+func show_thunder(power: float) -> void:
+	if not _thunder:
+		_thunder = Node3D.new()
+		add_child(_thunder)
+		MeshPainter.new().ball(Vector3(0, 0.85, 0), Vector3(1.05, 1.3, 1.05), Color(1.0, 0.82, 0.15, 0.22), Color(1.0, 0.95, 0.5, 0.12)).add_to(_thunder, Vector3.ZERO, _glow_material())
+		for i in 5:
+			var bolt := MeshPainter.new()
+			var points := PackedVector3Array()
+			var radii := PackedFloat32Array()
+			for k in 7:
+				points.append(Vector3(1.0 + 0.16 * (1 if k % 2 else -1), k * 0.27 - 0.05, 0.13 * sin(k * 2.4 + i)))
+				radii.append(0.004 if k in [0, 6] else 0.032)
+			bolt.tube(points, radii, Color("#fff8b0") if i % 2 else Color("#a8ecff"), Color.WHITE, 5)
+			bolt.add_to(_thunder, Vector3.ZERO, _glow_material())
+	_thunder.visible = true
+	_thunder.scale = Vector3.ONE * maxf(power, 0.05) * randf_range(0.96, 1.05)
+	for i in range(1, _thunder.get_child_count()):
+		var bolt: Node3D = _thunder.get_child(i)
+		bolt.visible = randf() < 0.75
+		bolt.rotation.y = randf() * TAU
+		bolt.position.y = randf_range(-0.1, 0.35)
 
 
 ## Red beam that starts at a point and is so long.

@@ -175,6 +175,9 @@ func _use(saved: Variant) -> bool:
 		if saved_settings.get("language") in ["en", "de"]:
 			settings.language = saved_settings.language
 			Rules.language = settings.language
+		for key: String in ["key_nitro", "key_dash"]:
+			if saved_settings.get(key) is float:
+				settings[key] = int(saved_settings[key])
 		for option: String in ["cheats", "tutorial_done", "tutorial_gift"]:
 			if saved_settings.get(option) is bool:
 				settings[option] = saved_settings[option]
@@ -192,7 +195,8 @@ func _empty() -> void:
 	run = null
 	boss_beaten = false
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
-		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false}
+		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false,
+		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
 	Rules.language = "en"
 	dna = {}
 	for animal in Rules.animals:
@@ -420,6 +424,12 @@ func choose_language(language: String) -> void:
 	save()
 
 
+## "what" is "nitro" or "dash".
+func set_key(what: String, code: int) -> void:
+	settings["key_" + what] = code
+	save()
+
+
 ## One Rabbit DNA, only the first time.
 func give_tutorial_gift() -> void:
 	if not settings.tutorial_gift:
@@ -551,6 +561,17 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 			found.egg = Rules.EGGS.pick_random()
 	run.complete(stop)
 	return _receive(found)
+
+
+## Counts a race of the selected monster. Every 10 races it loses 1 stamina, but never
+## the last one. Returns true if that happened.
+func count_race() -> bool:
+	selected.races += 1
+	var tired: bool = selected.races % int(Rules.data.race.stamina_drops_every) == 0 and selected.stats.stamina > 1.0
+	if tired:
+		selected.stats.stamina = maxf(1.0, selected.stats.stamina - 1.0)
+	_done()
+	return tired
 
 
 ## Costs a life and some love.

@@ -53,5 +53,18 @@
     "special": { "coins": [20, 25], "parts": 8 },
     "lost_love": 1, "lost_love_all_lives": 2
   },
+  "race": {
+    "part_length": 30, "wall": { "before": 7, "height": 16, "after": 7 },
+    "speed": { "base": 2, "factor": 1.1 },
+    "countdown": 3.2, "start_gap": 1.5, "fast_forward": 2.2, "longest_wait": 14, "stamina_drops_every": 10,
+    "nitro": { "boost": 0.3, "seconds": 3, "most_from_stamina": 6 },
+    "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
+    "rivals": {
+      "count": 5, "strength": 0.84, "stronger_per_row": 0.04, "spread": 0.08, "main_stat": 1.08, "other_stats": 0.92, "luck": 0.2, "wave": 0.05,
+      "nitro_start": [3, 23], "nitro_seconds": 2, "first_dash": [1.5, 6], "dash_every": 6, "part_chance": 0.8, "first_animal": 0.75,
+      "names": ["Bumble", "Pip", "Nori", "Gus", "Toki", "Mango", "Zuzu", "Fig", "Rolo", "Pebble", "Sprout", "Kiwi", "Dot", "Moss"]
+    },
+    "relics": { "slow": 0.2, "gas_every": 5, "gas_seconds": 1, "storm_seconds": 2, "thunder_seconds": 2, "thunder_boost": 0.15, "cloud_dash": 0.1, "gust": 0.5 }
+  },
   "test_gifts": { "coins": 50, "eggs": 1, "dna": 3, "max_stat": 50, "all_parts_stat": 120 }
 }

@@ -3,7 +3,6 @@ extends Node3D
 ## Looks down at the monster and always stays with it. It can spin around the
 ## monster and zoom, but not fly away. The races will use it too.
 
-const PITCH := -0.88
 const MIN_DISTANCE := 6.0
 const MAX_DISTANCE := 70.0
 const START_DISTANCE := 18.5
@@ -15,16 +14,23 @@ var target: Node3D
 var keys_enabled := true
 var yaw := 0.0
 var distance := START_DISTANCE
+var start_distance := START_DISTANCE
+## How steep it looks down.
+var pitch := -0.88
+## How far it looks past the monster, compared with the distance.
+var look_ahead := 0.15
+var fov := 45.0
 var camera := Camera3D.new()
 
 var _now_yaw := 0.0
 var _now_distance := START_DISTANCE
+var _now_pitch := -0.88
 var _now_point := Vector3.ZERO
 var _dragging := false
 
 
 func _ready() -> void:
-	camera.fov = 45.0
+	camera.fov = fov
 	camera.near = 0.3
 	camera.far = 260.0
 	add_child(camera)
@@ -52,9 +58,11 @@ func _place(ease: float) -> void:
 	_now_point = _now_point.lerp(target.global_position + Vector3(0, 0.6, 0), ease)
 	_now_yaw = lerpf(_now_yaw, yaw, ease)
 	_now_distance = lerpf(_now_distance, distance, ease)
-	var back := Basis.from_euler(Vector3(PITCH, _now_yaw, 0)) * Vector3.BACK
+	_now_pitch = lerpf(_now_pitch, pitch, ease * 0.4 if ease < 1.0 else 1.0)
+	camera.fov = lerpf(camera.fov, fov, ease)
+	var back := Basis.from_euler(Vector3(_now_pitch, _now_yaw, 0)) * Vector3.BACK
 	# Far away it looks further ahead, so the whole island fits.
-	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * 0.15
+	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * look_ahead
 	camera.look_at_from_position(_now_point + ahead + back * _now_distance, _now_point + ahead)
 
 
@@ -84,4 +92,4 @@ func zoom(factor: float) -> void:
 
 func reset() -> void:
 	yaw = _now_yaw + wrapf(-_now_yaw, -PI, PI)
-	distance = START_DISTANCE
+	distance = start_distance

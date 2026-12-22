@@ -136,3 +136,74 @@ func _cloud(size: float) -> MeshPainter:
 	cloud.ball(Vector3(-1.35, -0.22, 0) * size, Vector3(0.9, 0.55, 0.75) * size, low, Color.WHITE)
 	cloud.ball(Vector3(0.5, 0.45, 0) * size, Vector3(0.8, 0.65, 0.75) * size, low, Color.WHITE)
 	return cloud
+
+
+func _add_water(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, index: PackedInt32Array, foam: float) -> MeshInstance3D:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/water.gdshader")
+	material.set_shader_parameter("foam_width", foam)
+	var node := _add_surface(verts, norms, cols, index, material)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+func _add_many(mesh: Mesh, places: Array) -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	add_child(node)
+	return node
+
+
+func _prop(prop: String) -> MeshPainter:
+	var p := MeshPainter.new()
+	match prop:
+		"slab":
+			p.ball(Vector3.ZERO, Vector3(0.36, 0.07, 0.29), STONE_DARK, STONE_LIGHT, Basis.IDENTITY, 12)
+		"fence":
+			for z: float in [-0.55, 0.55]:
+				p.tube(PackedVector3Array([Vector3(0, -0.1, z), Vector3(0, 0.5, z), Vector3(0, 0.58, z)]), PackedFloat32Array([0.09, 0.09, 0.02]), WOOD_DARK, WOOD_LIGHT, 8)
+			for y: float in [0.2, 0.4]:
+				p.tube(PackedVector3Array([Vector3(0, y, -0.75), Vector3(0, y + 0.03, 0.75)]), PackedFloat32Array([0.05, 0.045]), WOOD_LIGHT, WOOD_LIGHT.lightened(0.2), 6)
+		"coin":
+			p.ball(Vector3(0, 0.03, 0), Vector3(0.2, 0.045, 0.2), MapModels.GOLD, MapModels.GOLD_LIGHT, Basis.IDENTITY, 14)
+			p.ball(Vector3(0.2, 0.02, 0.17), Vector3(0.16, 0.04, 0.16), MapModels.GOLD, MapModels.GOLD_LIGHT, Basis.IDENTITY, 12)
+		"crystal":
+			for part: Vector3 in [Vector3(0, 0, 0.75), Vector3(0.2, 0.1, 0.45), Vector3(-0.17, 0.12, 0.38)]:
+				MapModels._gem(p, Vector3(part.x, part.z * 0.45, part.y), part.z * 0.24, part.z * 0.55, Color("#1f8f9b"), Color("#8ff5ea"))
+		"lantern":
+			p.tube(PackedVector3Array([Vector3(0, -0.1, 0), Vector3(0, 0.95, 0)]), PackedFloat32Array([0.07, 0.05]), WOOD_DARK, WOOD_LIGHT, 8)
+			p.ball(Vector3(0, 1.08, 0), Vector3(0.17, 0.19, 0.17), Color("#ffc84a"), Color("#fff6c0"), Basis.IDENTITY, 12)
+			p.ball(Vector3(0, 1.27, 0), Vector3(0.2, 0.06, 0.2), Color("#2f8a55"), Color("#6fd08a"), Basis.IDENTITY, 12)
+		"torch":
+			p.tube(PackedVector3Array([Vector3(0, -0.1, 0), Vector3(0, 0.95, 0), Vector3(0, 1.0, 0)]), PackedFloat32Array([0.09, 0.12, 0.16]), Color("#3a2850"), Color("#6a4a8a"), 8)
+			for flame: Array in [[0.17, 0.34, Color("#ff4a1a"), Color("#ff9a2a")], [0.1, 0.2, Color("#ffc83a"), Color("#fff6a0")]]:
+				p.ball(Vector3(0, 1.0 + flame[1] * 0.8, 0.09 if flame[0] < 0.15 else 0.0), Vector3(flame[0], flame[1], flame[0]), flame[2], flame[3], Basis.IDENTITY, 12, func(v: Vector3) -> Vector3:
+					var slim := 1.0 - 0.75 * maxf(v.y, 0.0)
+					return Vector3(v.x * slim, v.y, v.z * slim))
+		"spike":
+			for part: Vector3 in [Vector3(0, 0, 0.6), Vector3(0.18, 0.2, 0.38)]:
+				p.lathe(Vector3(part.x, 0, part.y), PackedVector2Array([Vector2(0.17, 0), Vector2(0.09, part.z * 0.5), Vector2(0, part.z)]), PackedColorArray([Color("#3a2850"), Color("#5a4080"), Color("#c8b0f0")]), Basis.IDENTITY, 7)
+	return p
+
+
+## A flag with the symbol of a stop or a terrain, see MapStop.
+func _flag(kind: String) -> Node3D:
+	var flag := Node3D.new()
+	var color := MapStop.color_of(kind)
+	var p := MeshPainter.new()
+	p.tube(PackedVector3Array([Vector3(-0.52, -0.1, 0), Vector3(-0.52, 2.45, 0)]), PackedFloat32Array([0.07, 0.055]), WOOD_DARK, WOOD_LIGHT, 8)
+	p.ball(Vector3(-0.52, 2.5, 0), Vector3.ONE * 0.11, MapModels.GOLD, MapModels.GOLD_LIGHT, Basis.IDENTITY, 10)
+	p.ball(Vector3(0.05, 1.78, 0), Vector3(0.6, 0.55, 0.05), color.darkened(0.12), color.lightened(0.12), Basis.IDENTITY, 24, func(v: Vector3) -> Vector3:
+		var flat := MapModels._boxy(v)
+		return Vector3(flat.x, flat.y + 0.1 * sin(flat.x * 3.0), flat.z + 1.4 * sin(flat.x * 3.0)))
+	p.add_to(flag)
+	var picture := MapStop.picture(kind, 0.78)
+	picture.position = Vector3(0.07, 1.78, 0.16)
+	flag.add_child(picture)
+	return flag
