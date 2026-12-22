@@ -24,6 +24,11 @@ var _target := Vector3.ZERO
 var _heart_wait := 0.0
 var _spark_wait := 0.0
 var _last_emote := ""
+## The idle animations of the alignment run one after another.
+var _idle_label := ""
+var _idle_next := 0
+var _idle_wait := 0.0
+var _greeting := false
 var _shown_look := ""
 var _size := 1.0
 var _size_tween: Tween
@@ -59,10 +64,11 @@ func _process(delta: float) -> void:
 	match _mood:
 		Mood.IDLE:
 			if selected:
+				_run_idles(delta)
 				rotation.y = rotate_toward(rotation.y, home_turn, TURN_SPEED * 0.5 * delta)
-			elif not body.is_playing():
+			elif _greeting or not body.is_playing():
 				_face(_camera_position(), delta)
-			if _mood_time > _mood_length:
+			if _mood_time > _mood_length and not body.is_playing():
 				_next_idle()
 		Mood.WALK:
 			walking = 1.0
@@ -97,6 +103,7 @@ func appear_at(place: Vector3, as_selected: bool) -> void:
 	_size = 1.0 if selected else WANDER_SIZE
 	rotation.y = home_turn if selected else randf() * TAU
 	_set_mood(Mood.IDLE)
+	_idle_label = ""
 	scale = Vector3.ONE * 0.01
 	_resize(Vector3.ONE * _size, 0.7, Tween.TRANS_ELASTIC)
 
@@ -117,12 +124,20 @@ func _resize(to: Vector3, seconds: float, style: Tween.TransitionType) -> void:
 
 ## Does a trick when the player clicks the monster. Never the same one twice in a row.
 func greet() -> void:
-	if is_eating() or body.is_playing():
+	if is_eating() or body.playing() in MonsterBody.EMOTES:
 		return
-	_set_mood(Mood.IDLE)
 	var tricks := MonsterBody.EMOTES.filter(func(emote: String) -> bool: return emote != _last_emote)
 	_last_emote = tricks.pick_random()
-	body.play(_last_emote)
+	perform(_last_emote)
+
+
+## Plays one animation by its name, see MonsterBody.
+func perform(emote: String) -> void:
+	if is_eating():
+		return
+	_set_mood(Mood.IDLE)
+	_greeting = true
+	body.play(emote)
 
 
 ## Looks at the player and opens the mouth.
@@ -155,13 +170,32 @@ func _set_mood(mood: Mood) -> void:
 	_mood_time = 0.0
 	_mood_length = randf_range(1.5, 4.0)
 	body.munching = false
+	_greeting = false
+	if mood in [Mood.WAIT_FOR_FOOD, Mood.CHEW, Mood.WALK]:
+		body.stop()
+
+
+## Plays the animations of the alignment in turn, like the browser game.
+func _run_idles(delta: float) -> void:
+	var label := Rules.alignment_of(data)
+	if label.id != _idle_label:
+		_idle_label = label.id
+		_idle_next = 0
+		_idle_wait = Rules.data.idle_seconds
+	if body.is_playing() and body.playing() not in MonsterBody.SMALL_IDLES:
+		return
+	_idle_wait -= delta
+	if _idle_wait <= 0.0 and not body.is_playing():
+		_idle_wait = Rules.data.idle_seconds
+		body.play(label.idle[_idle_next % label.idle.size()])
+		_idle_next += 1
 
 
 func _next_idle() -> void:
 	_set_mood(Mood.IDLE)
 	if selected:
-		body.play(MonsterBody.IDLE_EMOTES.pick_random())
-		_mood_length += 3.0
+		if _idle_wait > 3.0:
+			body.play(MonsterBody.SMALL_IDLES.pick_random())
 		return
 	var dice := randf()
 	if dice < 0.55:
@@ -171,6 +205,8 @@ func _next_idle() -> void:
 		_mood_length = randf_range(2.8, 4.3)
 	elif dice < 0.9:
 		body.play("wave")
+	else:
+		body.play(Rules.alignment_of(data).idle.pick_random())
 
 
 func _choose_target() -> void:

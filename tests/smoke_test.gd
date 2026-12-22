@@ -36,6 +36,7 @@ func _run() -> void:
 	await _check_restart()
 	_check_damaged_saves()
 	await _check_walking()
+	await _check_animations()
 	await _check_camera()
 
 	_delete_saves()
@@ -279,6 +280,45 @@ func _check_damaged_saves() -> void:
 
 
 # --- garden ---
+
+func _check_animations() -> void:
+	var node: Node = _garden.selected_monster()
+	var data: Object = _game.selected
+	var body: Node = node.body
+	var known := true
+	for label: Dictionary in _rules.data.alignment.labels + [_rules.data.alignment.beast, _rules.data.alignment.king]:
+		for emote: String in label.idle:
+			known = known and emote in body.IDLES
+	for emote: String in body.IDLES + body.EMOTES:
+		known = known and body.LENGTH.has(emote) and _rules.texts.has("move_" + emote)
+		node.perform(emote)
+		for i in 12:
+			await process_frame
+	_check("every alignment has idle animations, and all of them run", known)
+	var align: float = data.align
+	data.align = 0.0
+	data.beast_level = 2
+	body.stop()
+	node._idle_label = ""
+	var seen: Array[String] = []
+	for i in 20 * 75:
+		await process_frame
+		var now: String = body.playing()
+		if now in body.IDLES and (seen.is_empty() or seen[-1] != now):
+			seen.append(now)
+	_check("a King yawns, scratches, rides the cloud and swings the staff in turn", seen.slice(0, 5) == ["yawn", "scratch", "cloud", "staff", "yawn"])
+	data.beast_level = 0
+	data.align = align
+	var other: Node = _garden._nodes.values().filter(func(entry: Node) -> bool: return not entry.selected)[0]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = root.get_camera_3d().unproject_position(other.position + Vector3(0, 0.6, 0))
+	for pressed: bool in [true, false]:
+		click.pressed = pressed
+		_garden._unhandled_input(click)
+	_check("a click on another monster plays a trick and doesn't choose it", _game.selected == data and not _garden.busy
+		and _garden._nodes.values().any(func(entry: Node) -> bool: return entry.body.playing() in body.EMOTES))
+
 
 func _check_walking() -> void:
 	_game.eggs.basic = 5

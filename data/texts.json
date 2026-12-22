@@ -424,8 +424,8 @@
     "de": "Hilfe"
   },
   "help_text": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick your monster: it does a trick\nClick another monster: it comes to the middle\nH: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf dein Monster: es macht einen Trick\nKlick auf ein anderes Monster: es kommt in die Mitte\nH: alle Menüs aus- oder einblenden"
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nH: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nH: alle Menüs aus- oder einblenden"
   },
   "soul_link": {
     "en": "Soul Link",
@@ -494,5 +494,97 @@
   "test_reset": {
     "en": "Reset stats to 1",
     "de": "Werte auf 1 zurücksetzen"
+  },
+  "test_animations": {
+    "en": "Try the animations",
+    "de": "Animationen testen"
+  },
+  "animations_idle": {
+    "en": "By itself, depending on the alignment",
+    "de": "Von allein, je nach Gesinnung"
+  },
+  "animations_click": {
+    "en": "When you click a monster",
+    "de": "Beim Klick auf ein Monster"
+  },
+  "move_yawn": {
+    "en": "Yawn",
+    "de": "Gähnen"
+  },
+  "move_scratch": {
+    "en": "Scratch",
+    "de": "Kratzen"
+  },
+  "move_praise": {
+    "en": "Praise the sun",
+    "de": "Sonne preisen"
+  },
+  "move_float": {
+    "en": "Float",
+    "de": "Schweben"
+  },
+  "move_stepdance": {
+    "en": "Step dance",
+    "de": "Stepptanz"
+  },
+  "move_fire": {
+    "en": "Fire hand",
+    "de": "Feuerhand"
+  },
+  "move_evillaugh": {
+    "en": "Evil laugh",
+    "de": "Böses Lachen"
+  },
+  "move_laser": {
+    "en": "Laser",
+    "de": "Laser"
+  },
+  "move_cloud": {
+    "en": "Cloud ride",
+    "de": "Wolkenritt"
+  },
+  "move_staff": {
+    "en": "Staff kung fu",
+    "de": "Stab-Kung-Fu"
+  },
+  "move_hop": {
+    "en": "Hop",
+    "de": "Hüpfen"
+  },
+  "move_wave": {
+    "en": "Wave",
+    "de": "Winken"
+  },
+  "move_spin": {
+    "en": "Spin",
+    "de": "Drehen"
+  },
+  "move_dance": {
+    "en": "Dance",
+    "de": "Tanzen"
+  },
+  "move_cheer": {
+    "en": "Cheer",
+    "de": "Jubeln"
+  },
+  "move_laugh": {
+    "en": "Laugh",
+    "de": "Lachen"
+  },
+  "move_sleepy": {
+    "en": "Sleepy",
+    "de": "Müde"
+  },
+  "move_shy": {
+    "en": "Shy",
+    "de": "Schüchtern"
+  },
+  "move_flex": {
+    "en": "Flex",
+    "de": "Muskeln zeigen"
+  },
+  "move_backflip": {
+    "en": "Backflip",
+    "de": "Rückwärtssalto"
   }
 }

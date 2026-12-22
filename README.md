@@ -21,7 +21,8 @@ Current state: **Phase 2, eggs and raising.** Hatch eggs, raise up to 12 monster
 | Shift | Fly faster |
 | Space | Follow the selected monster, on and off |
 | Double-click | Reset the camera |
-| Click a monster | Choose it. The chosen one does a trick |
+| Click a monster | It does a trick |
+| Click a name in the monster list | This monster comes to the middle |
 | F | Feed the first fruit you have |
 | H | Hide or show all menus |
 | Esc | Close a window |

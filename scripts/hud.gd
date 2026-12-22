@@ -6,6 +6,7 @@ signal hatch_wanted(egg: String)
 signal feed_wanted(kind: String, id: String, quality: String)
 signal select_wanted(monster: MonsterData)
 signal release_wanted(monster: MonsterData)
+signal animation_wanted(emote: String)
 ## True when a window opens, false when it closes.
 signal window_opened(open: bool)
 
@@ -480,7 +481,23 @@ func _open_test() -> void:
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
 			toast(Rules.text("test_added"))))
+	lines.add_child(_button("test_animations", _open_animations))
 	_open_window(Rules.text("test_title"), lines, [["close", Callable()]])
+
+
+## Every animation on a button, no matter which alignment it belongs to.
+func _open_animations() -> void:
+	var lines := VBoxContainer.new()
+	for list: Array in [["animations_idle", MonsterBody.IDLES], ["animations_click", MonsterBody.EMOTES]]:
+		lines.add_child(_label(Rules.text(list[0]), "SmallLabel"))
+		var grid := GridContainer.new()
+		grid.columns = 3
+		lines.add_child(grid)
+		for emote: String in list[1]:
+			var button := _button("move_" + emote, animation_wanted.emit.bind(emote))
+			button.custom_minimum_size.x = 128
+			grid.add_child(button)
+	_open_window(Rules.text("test_animations"), lines, [["close", Callable()]], true)
 
 
 func _open_shop() -> void:

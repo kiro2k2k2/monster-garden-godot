@@ -27,6 +27,7 @@ func _ready() -> void:
 	hud.feed_wanted.connect(feed)
 	hud.select_wanted.connect(select)
 	hud.release_wanted.connect(release)
+	hud.animation_wanted.connect(func(emote: String) -> void: selected_monster().perform(emote))
 	for data in Game.monsters:
 		_add_node(data)
 	hud.refresh(busy)
@@ -52,11 +53,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press_at = event.position
 		elif event.position.distance_to(_press_at) < 6.0:
 			var monster := _monster_at(event.position)
-			if monster and monster.selected:
+			if monster:
 				monster.greet()
 				Sound.play("hop")
-			elif monster:
-				select(monster.data)
 	elif event is InputEventKey and event.pressed and not event.echo and not hud.is_window_open():
 		match event.physical_keycode:
 			KEY_F:

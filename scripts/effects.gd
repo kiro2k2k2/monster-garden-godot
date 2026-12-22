@@ -45,6 +45,20 @@ static func spark(parent: Node, at: Vector3, color: Color, size := 1.0) -> void:
 	tween.tween_callback(node.queue_free)
 
 
+## A small glowing ball that flies in one direction and shrinks.
+static func puff(parent: Node, at: Vector3, color: Color, push: Vector3, seconds: float, size: float) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = _dot(color)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = at
+	node.scale = Vector3.ONE * size * randf_range(0.7, 1.1)
+	parent.add_child(node)
+	var tween := node.create_tween()
+	tween.tween_property(node, "position", at + push * seconds, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(node, "scale", Vector3.ONE * 0.01, seconds * 0.6).set_delay(seconds * 0.4)
+	tween.tween_callback(node.queue_free)
+
+
 static func _dot(color: Color) -> ArrayMesh:
 	if not _spark_meshes.has(color):
 		_spark_meshes[color] = MeshPainter.new().ball(Vector3.ZERO, Vector3.ONE * 0.05, color, Color(0, 0, 0, 0), Basis.IDENTITY, 8) \

@@ -30,6 +30,8 @@ var wobble: Node3D
 ## Front of the mouth, relative to the head.
 var mouth_point := Vector3.ZERO
 var head_top := 0.46
+## Extra red cheeks, only shown while it is shy.
+var blush: Node3D
 ## Floats over holy monsters.
 var halo: Node3D
 ## Worn Soul Link parts.
@@ -175,6 +177,12 @@ func _build_head() -> void:
 				_on_face(marks, Vector2(side * spot.x * look.head.x, spot.y), Vector3(0.022, 0.022, 0.012), _skin_dark)
 
 	_add_marks(marks, head)
+	blush = _pivot(head, Vector3.ZERO)
+	blush.visible = false
+	var red := MeshPainter.new()
+	for side: float in [-1.0, 1.0]:
+		_on_face(red, Vector2(side * 0.40 * look.head.x, -0.10), Vector3(0.13, 0.085, 0.026), Color(1.0, 0.36, 0.52))
+	_add_marks(red, blush)
 
 	var nose_y := -0.02
 	match look.nose if animal.animal("face") == "" else "none":
