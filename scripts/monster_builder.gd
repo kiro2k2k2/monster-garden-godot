@@ -2,7 +2,8 @@
 class_name MonsterBuilder
 extends RefCounted
 ## Builds the placeholder monster model from a MonsterLook.
-## There is no tail and there are no wings on purpose: animal DNA adds those later.
+## There are no ears, no tail and no wings on purpose, and no stripes: animal looks
+## (Soul Link) add those later.
 
 const CLEAR := Color(0, 0, 0, 0)
 const DARK := Color(0.15, 0.08, 0.24)
@@ -17,7 +18,6 @@ var hips: Node3D
 var head: Node3D
 var mouth: Node3D
 var smile: Node3D
-var ears: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var eyes: Array[Node3D] = []
@@ -60,7 +60,6 @@ func build(parent: Node3D, monster_look: MonsterLook) -> void:
 	_build_head()
 	_build_eyes()
 	_build_mouth()
-	_build_ears()
 	_build_top()
 
 
@@ -109,7 +108,7 @@ func _build_limbs(parent: Node3D) -> void:
 		arms.append(arm)
 
 
-## Spots and stripes lie flat on the skin.
+## Spots lie flat on the skin.
 func _paint_pattern(painter: MeshPainter, middle: Vector3, size: Vector3, on_head: bool) -> void:
 	var dice := MonsterLook.Dice.new(look.number + (11 if on_head else 12))
 	if look.pattern == "spots":
@@ -121,23 +120,6 @@ func _paint_pattern(painter: MeshPainter, middle: Vector3, size: Vector3, on_hea
 			var r := dice.between(0.05, 0.11)
 			var normal := (way / size).normalized()
 			painter.ball(middle + way * size, Vector3(r, 0.012, r), _skin_dark, CLEAR, Basis(Quaternion(Vector3.UP, normal)), 12)
-	elif look.pattern == "stripes":
-		for i in 3:
-			var tilt := (0.62 + 0.36 * i) if on_head else (-0.25 + 0.42 * i)
-			var points := PackedVector3Array()
-			var radii := PackedFloat32Array()
-			for k in 13:
-				var t := k / 6.0 - 1.0
-				var way: Vector3
-				if on_head:  # over the top of the head
-					var a := t * (0.55 - 0.08 * i)
-					way = Vector3(sin(a), cos(a) * sin(tilt), cos(a) * cos(tilt))
-				else:  # around the back
-					var a := t * 1.15
-					way = Vector3(sin(a) * cos(tilt), sin(tilt), -cos(a) * cos(tilt))
-				points.append(middle + way * size * 0.985)
-				radii.append(0.004 + 0.042 * (1.0 - t * t))
-			painter.tube(points, radii, _skin_dark, _skin_dark, 8)
 
 
 # --- head ---
@@ -305,36 +287,6 @@ func _build_mouth() -> void:
 	hole.ball(Vector3(0, -0.05, 0.035), Vector3(0.09, 0.05, 0.055), Color(1.0, 0.48, 0.55), CLEAR, Basis.IDENTITY, 10)
 	hole.add_to(mouth, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
 	mouth.visible = false
-
-
-func _build_ears() -> void:
-	if look.ears == "none":
-		return
-	for side: float in [-1.0, 1.0]:
-		var painter := MeshPainter.new()
-		var at := Vector3(side * _head_size.x * 0.86, _head_size.y * 0.3, -0.04)
-		match look.ears:
-			"round":
-				at = Vector3(side * _head_size.x * 0.74, _head_size.y * 0.66, -0.04)
-				painter.ball(Vector3(side * 0.07, 0.09, 0), Vector3(0.18, 0.18, 0.09), _skin, _skin_light, Basis.IDENTITY, 16)
-				painter.ball(Vector3(side * 0.075, 0.09, 0.05), Vector3(0.115, 0.115, 0.055), PINK, PINK_LIGHT, Basis.IDENTITY, 14)
-			"pointy":
-				at = Vector3(side * _head_size.x * 0.76, _head_size.y * 0.5, -0.04)
-				var tilt := Basis(Vector3.BACK, -side * 0.75)
-				var cone := func(p: Vector3) -> Vector3: return Vector3(p.x * (0.62 - 0.52 * p.y), p.y, p.z * (0.8 - 0.4 * p.y))
-				painter.ball(tilt * Vector3(0, 0.18, 0), Vector3(0.19, 0.29, 0.1), _skin, _skin_light, tilt, 16, cone)
-				painter.ball(tilt * Vector3(0, 0.15, 0.05), Vector3(0.12, 0.2, 0.07), PINK, PINK_LIGHT, tilt, 14, cone)
-			"droop":
-				var tilt := Basis(Vector3.BACK, side * -0.42)
-				painter.ball(tilt * Vector3(side * 0.27, 0, 0), Vector3(0.34, 0.19, 0.09), _skin, _skin_light, tilt, 16)
-				painter.ball(tilt * Vector3(side * 0.28, -0.01, 0.05), Vector3(0.24, 0.115, 0.06), PINK, PINK_LIGHT, tilt, 14)
-			"fin":
-				for i in 3:
-					var tilt := Basis(Vector3.BACK, side * (0.75 - 0.62 * i))
-					painter.ball(tilt * Vector3(side * 0.13, 0, -0.02 * i), Vector3(0.24 - 0.03 * absf(i - 1.0), 0.075, 0.045), _accent, _accent_light, tilt, 12)
-		var ear := _pivot(head, at)
-		painter.add_to(ear)
-		ears.append(ear)
 
 
 func _build_top() -> void:

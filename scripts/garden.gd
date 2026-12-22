@@ -2,7 +2,7 @@ class_name Garden
 extends Node3D
 ## The garden scene: connects island, monster, camera and menus.
 
-const FIRST_SEED := 151762
+const FIRST_SEED := 132512
 const CLICK_RADIUS := 0.85  # size of the monster for mouse clicks
 
 var fruits: Dictionary = {}

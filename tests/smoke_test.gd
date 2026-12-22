@@ -63,8 +63,8 @@ func _run() -> void:
 	var seen := {}
 	for i in 300:
 		var look := MonsterLook.from_seed(i * 7919)
-		seen["%s %s %s %s %s %s" % [look.eyes, look.ears, look.top, look.mouth, look.nose, look.pattern]] = true
-	_check("300 seeds give %d different part mixes" % seen.size(), seen.size() > 270)
+		seen["%s %s %s %s %s" % [look.eyes, look.top, look.mouth, look.nose, look.pattern]] = true
+	_check("300 seeds give %d different part mixes" % seen.size(), seen.size() > 250)
 	for i in 60:
 		garden.new_monster()
 	_check("60 new monsters in a row build fine", monster.body.get_child_count() == 3)

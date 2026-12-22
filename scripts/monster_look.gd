@@ -13,10 +13,9 @@ const EYES: Array[String] = ["round", "oval", "wide", "sleepy", "sparkle", "dot"
 const BROWS: Array[String] = ["thin", "thick", "arc", "none", "none"]
 const NOSES: Array[String] = ["dot", "button", "triangle", "none", "snout"]
 const MOUTHS: Array[String] = ["smile", "cat", "small", "tooth", "fangs", "underbite"]
-const EARS: Array[String] = ["none", "round", "pointy", "droop", "fin"]
 const TOPS: Array[String] = ["sprout", "curl", "tuft", "bump", "none", "horns", "mohawk", "mushrooms", "feelers", "flower", "crystals"]
 const BACKS: Array[String] = ["none", "spikes", "bumps"]
-const PATTERNS: Array[String] = ["none", "none", "spots", "stripes", "eye_bags"]
+const PATTERNS: Array[String] = ["none", "none", "spots", "eye_bags"]
 const CHEEKS: Array[String] = ["blush", "blush", "freckles", "none"]
 const SYLLABLES: Array[String] = ["Mi", "Po", "Nu", "Ki", "Bo", "Lo", "Fi", "Za", "Tu", "Pi", "Ko", "Mo", "Wi", "Ru", "Sa", "Ne", "Pa", "Ju"]
 
@@ -39,7 +38,6 @@ var nose := "button"
 var mouth := "smile"
 var mouth_width := 0.14
 var muzzle := true
-var ears := "droop"
 var top := "horns"
 var back := "spikes"
 var pattern := "none"
@@ -70,7 +68,6 @@ static func from_seed(seed_number: int) -> MonsterLook:
 	look.mouth = dice.pick(MOUTHS)
 	look.mouth_width = dice.between(0.1, 0.18)
 	look.muzzle = dice.roll() < 0.6
-	look.ears = dice.pick(EARS)
 	look.top = dice.pick(TOPS)
 	look.back = dice.pick(BACKS)
 	look.pattern = dice.pick(PATTERNS)

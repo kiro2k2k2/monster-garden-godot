@@ -80,7 +80,6 @@ func _process(delta: float) -> void:
 	var arm_up := Vector2.ONE * (0.12 + 0.04 * breath)  # left, right
 	var arm_front := Vector2(swing, -swing) * 0.6
 	var leg_lift := Vector2.ZERO
-	var ear_lift := 0.07 * breath - 0.16 * absf(swing)
 	var open := mouth_open
 	var eyes_open := 1.0
 	head_turn.y = sin(_time * 0.6) * 0.1 * (1.0 - walk)
@@ -124,7 +123,6 @@ func _process(delta: float) -> void:
 				open = maxf(open, yawn)
 				head_turn.x += -0.18 * yawn + 0.2 * smoothstep(0.6, 0.8, t) * on
 				arm_up += Vector2.ONE * 1.9 * yawn
-				ear_lift -= 0.25 * on
 				eyes_open = lerpf(1.0, 0.12, on)
 			"backflip":
 				jump = sin(clampf((t - 0.15) / 0.65, 0, 1) * PI) * 0.95
@@ -132,10 +130,8 @@ func _process(delta: float) -> void:
 				squash = _landing(t)
 			"look":
 				head_turn.y += (smoothstep(0.05, 0.2, t) - 2.0 * smoothstep(0.4, 0.6, t) + smoothstep(0.8, 0.95, t)) * 0.55
-				ear_lift += 0.15 * on
 			"wiggle":
 				turn.y = sin(s * 18.0) * 0.14 * on
-				ear_lift += sin(s * 24.0) * 0.25 * on
 			"tap":
 				leg_lift.y = maxf(0.0, sin(s * 12.0)) * 0.5 * on
 				head_turn.z += sin(s * 6.0) * 0.07 * on
@@ -170,8 +166,6 @@ func _process(delta: float) -> void:
 		_parts.legs[i].rotation.x = swing * side * 0.7 - leg_lift[i]
 		_parts.legs[i].position.y = 0.24 + maxf(0.0, cos(_step) * side) * 0.1 * walk
 		_parts.arms[i].rotation = Vector3(arm_front[i], 0, side * minf(arm_up[i], 1.75 + 0.08 * sin(_time * 14.0)))  # not through the head
-	for i in _parts.ears.size():
-		_parts.ears[i].rotation.z = (-1.0 if i == 0 else 1.0) * (ear_lift - 0.7 * jump)
 
 	_blink -= delta
 	if _blink < -0.13:
