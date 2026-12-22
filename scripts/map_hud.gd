@@ -4,6 +4,7 @@ extends Menu
 
 signal back_wanted
 signal restart_wanted
+signal stop_chosen(stop: Vector2i)
 signal go_wanted(stop: Vector2i, difficulty: String)
 ## The test buttons for races and bosses.
 signal race_finished(stop: Vector2i, won: bool, difficulty: String)
@@ -181,11 +182,18 @@ func _fill_stats() -> void:
 # --- choosing a stop ---
 
 func show_stop(stop: Vector2i) -> void:
-	if _busy:
+	if _busy or stop == _chosen:
 		return
-	Sound.play("click", -14.0)
+	if stop != NOWHERE:
+		Sound.play("click", -14.0)
 	_chosen = stop
 	_fill_box()
+	stop_chosen.emit(stop)
+
+
+## The stop in the box at the bottom, or NOWHERE.
+func chosen() -> Vector2i:
+	return _chosen
 
 
 func _fill_box() -> void:
@@ -196,39 +204,10 @@ func _fill_box() -> void:
 	var lines := VBoxContainer.new()
 	_box.add_child(lines)
 	if _chosen == NOWHERE:
-		_fill_choices(lines)
+		lines.add_child(_label(Rules.text("pick_path"), ""))
 	else:
 		_fill_stop(lines)
 	_box.reset_size.call_deferred()
-
-
-## One button for every stop that the monster can reach.
-func _fill_choices(lines: Control) -> void:
-	var title := _label(Rules.text("pick_path"), "")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lines.add_child(title)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_child(row)
-	var open := Game.run.open_stops()
-	open.sort()
-	for stop in open:
-		var button := _button("", show_stop.bind(stop), "Plain")
-		button.custom_minimum_size = Vector2(152 if Game.run.is_race(stop) else 190, 58)
-		row.add_child(button)
-		var inside := HBoxContainer.new()
-		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(inside)
-		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		inside.add_child(_icon("stop_" + Game.run.kind(stop), 40))
-		var words := VBoxContainer.new()
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_theme_constant_override("separation", -6)
-		inside.add_child(words)
-		words.add_child(_label(_short_name(Game.run.kind(stop)), ""))
-		if open.size() > 1:
-			words.add_child(_label(Rules.text(["lane_left", "lane_middle", "lane_right"][stop.x]), "SmallLabel"))
 
 
 func _fill_stop(lines: Control) -> void:
@@ -243,19 +222,22 @@ func _fill_stop(lines: Control) -> void:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(icon)
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 2)
+	words.add_theme_constant_override("separation", 3)
 	top.add_child(words)
 	words.add_child(_label(_long_name(kind), "TitleLabel"))
+	if is_special:
+		_fill_track(words, run.special_track, "")
+	elif kind == "boss" or run.is_race(_chosen):
+		_fill_track(words, run.track(_chosen), kind)
 	var rule: Dictionary = Rules.data.map
-	var text := _paragraph(Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind, {"stat": Rules.text("stat_" + kind) if kind in MapRun.RACE_KINDS else "",
-		"min": int(rule.chest.coins[0]), "max": int(rule.chest.coins[1])}))
+	var text := _paragraph(Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind,
+		{"min": int(rule.chest.coins[0]), "max": int(rule.chest.coins[1])}))
 	text.theme_type_variation = "SmallLabel"
 	text.custom_minimum_size.x = 430
 	words.add_child(text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	lines.add_child(row)
-	row.add_child(_button("map_other", _choose_nothing, "Plain"))
 	if not is_open:
 		var locked := _button("special_used" if is_special else "locked", Callable())
 		locked.disabled = true
@@ -264,14 +246,48 @@ func _fill_stop(lines: Control) -> void:
 		for difficulty in DIFFICULTIES:
 			row.add_child(_button("boss_" + difficulty, go_wanted.emit.bind(_chosen, difficulty)))
 	else:
-		var go := _button("go", go_wanted.emit.bind(_chosen, ""))
-		go.custom_minimum_size.x = 110
+		var go := _button("start" if is_special or kind in MapRun.RACE_KINDS else "go", go_wanted.emit.bind(_chosen, ""))
+		go.custom_minimum_size.x = 130
 		row.add_child(go)
 
 
-func _choose_nothing() -> void:
-	_chosen = NOWHERE
-	_fill_box()
+## Says how many parts the track has of what, and shows them in order. Random parts
+## stay a question mark. "main" is the stat of the race, "boss", or "" for all random.
+func _fill_track(lines: Control, track: Array[String], main: String) -> void:
+	var known := {}
+	var random := 0
+	for part in track:
+		if main == "boss" or part == main:
+			known[part] = known.get(part, 0) + 1
+		else:
+			random += 1
+	var names := PackedStringArray()
+	for part: String in known:
+		names.append("%d %s" % [known[part], Rules.text("stat_" + part)])
+	if random > 0:
+		names.append(Rules.text("parts_random", {"count": random}))
+	var all := ", ".join(names.slice(0, -1)) + " %s " % Rules.text("and") + names[-1] if names.size() > 1 else names[0]
+	lines.add_child(_label(Rules.text("race_parts", {"count": track.size(), "parts": all}), ""))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	lines.add_child(row)
+	for part in track:
+		var is_known := known.has(part)
+		var tile := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = MapStop.color_of(part).lightened(0.45) if is_known else Color("#e4dcea")
+		style.border_color = AlignBar.LINE
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(7)
+		tile.add_theme_stylebox_override("panel", style)
+		tile.custom_minimum_size = Vector2(38, 32)
+		row.add_child(tile)
+		var sign: Control = _icon("stop_" + part, 26) if is_known else _label("?", "")
+		if sign is Label:
+			sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tile.add_child(sign)
+		sign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 
 
 func _short_name(kind: String) -> String:

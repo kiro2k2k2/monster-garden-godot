@@ -236,10 +236,28 @@ static func _stem(p: MeshPainter, at: Vector3) -> void:
 	p.ball(at + Vector3(0.1, 0.09, 0), Vector3(0.08, 0.02, 0.045), LEAF, LEAF_LIGHT, Basis(Vector3.BACK, 0.35), 8)
 
 
+## Shell and spots in the colours of the monster inside.
+static func egg_colors_for(monster: MonsterData) -> Array:
+	var hue := monster.look().hue
+	return [MonsterLook.from_hsl(hue, 0.75, 0.72), MonsterLook.from_hsl(hue, 0.9, 0.9), MonsterLook.from_hsl(hue, 0.7, 0.52)]
+
+
+static func add_crack(egg: Node3D) -> void:
+	var crack := MeshPainter.new()
+	var around := randf_range(0.6, 2.2)
+	var points := PackedVector3Array()
+	for i in 6:
+		var a := around + (0.16 if i % 2 else -0.1)
+		var y := 0.5 + i * 0.075
+		var r := 0.42 * sqrt(maxf(0.0, 1.0 - pow((y - 0.45) / 0.66, 2))) + 0.004
+		points.append(Vector3(cos(a) * r, y, sin(a) * r))
+	crack.tube(points, PackedFloat32Array([0.004, 0.016, 0.016, 0.014, 0.012, 0.003]), Color(0.24, 0.13, 0.33), Color(0.24, 0.13, 0.33), 6)
+	crack.add_to(egg.get_node("Top"), Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
+
+
 ## An egg with two children, "Top" and "Bottom", so that it can break open.
 ## It stands on the ground and is about 1.1 high.
-static func egg(type: String) -> Node3D:
-	var colors: Array = EGG_COLORS[type]
+static func egg(type: String, colors: Array = EGG_COLORS[type]) -> Node3D:
 	var node := Node3D.new()
 	var glow := 0.0 if type == "basic" else 0.18
 	for part: String in ["Bottom", "Top"]:

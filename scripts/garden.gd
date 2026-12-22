@@ -14,6 +14,8 @@ var busy := false
 var jukebox: Jukebox
 ## The world map while it is open. The garden rests meanwhile.
 var world: WorldMap
+## The intro while it runs.
+var intro: Intro
 
 var _nodes: Dictionary = {}  # MonsterData -> Monster
 var _press_at := Vector2.ZERO
@@ -41,12 +43,27 @@ func _ready() -> void:
 	for data in Game.monsters:
 		_add_node(data)
 	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
-	Sound.play_song(Game.settings.song)
 	hud.refresh(busy)
 	Game.changed.connect(_on_changed)
+	if Game.show_intro:
+		Game.show_intro = false
+		await _play_intro()
+	Sound.play_song(Game.settings.song)
 	if Game.load_message != "":
 		hud.toast(Rules.text(Game.load_message))
 	hud.welcome()
+
+
+func _play_intro() -> void:
+	_rest(true)
+	intro = Intro.new()
+	add_child(intro)
+	await intro.finished
+	intro.queue_free()
+	intro = null
+	_rest(false)
+	rig.camera.make_current()
+	hud.flash()
 
 
 func _on_changed() -> void:
@@ -61,7 +78,7 @@ func selected_monster() -> Monster:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if world:
+	if world or intro:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -267,7 +284,7 @@ func hatch(egg: String) -> void:
 	wobble.tween_method(shake, 0.0, 1.0, 2.3)
 	for wait: float in [1.05, 0.7]:
 		await get_tree().create_timer(wait).timeout
-		_add_crack(model)
+		ItemModels.add_crack(model)
 		Sound.play("crack")
 		Effects.burst(self, ground + Vector3(0, 0.7, 0), colors, 6)
 	await wobble.finished
@@ -292,19 +309,6 @@ func hatch(egg: String) -> void:
 	model.queue_free()
 	monster.body.play("wave")
 	_set_busy(false)
-
-
-func _add_crack(egg: Node3D) -> void:
-	var crack := MeshPainter.new()
-	var around := randf_range(0.6, 2.2)
-	var points := PackedVector3Array()
-	for i in 6:
-		var a := around + (0.16 if i % 2 else -0.1)
-		var y := 0.5 + i * 0.075
-		var r := 0.42 * sqrt(maxf(0.0, 1.0 - pow((y - 0.45) / 0.66, 2))) + 0.004
-		points.append(Vector3(cos(a) * r, y, sin(a) * r))
-	crack.tube(points, PackedFloat32Array([0.004, 0.016, 0.016, 0.014, 0.012, 0.003]), Color(0.24, 0.13, 0.33), Color(0.24, 0.13, 0.33), 6)
-	crack.add_to(egg.get_node("Top"), Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.0, 0.0))
 
 
 # --- feeding ---

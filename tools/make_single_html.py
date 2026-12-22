@@ -68,6 +68,25 @@ loader = """<script>
 })();
 </script>
 """
+# While loading: the name of the game and three shaking eggs, like the intro after it.
+waiting = """<style>
+#status { flex-direction: column; background: linear-gradient(#6cc4f0, #dff5f2); }
+#status-progress { position: static; width: min(320px, 60vw); height: 14px; margin-top: 28px; accent-color: #ffb52e; }
+#wait-title { font: 700 clamp(34px, 7vw, 76px) Fredoka, "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; color: #fff8e8; text-shadow: 0 3px 0 #3a1d52, 0 -2px 0 #3a1d52, 3px 0 0 #3a1d52, -3px 0 0 #3a1d52, 0 7px 0 #3a1d52; margin-bottom: 26px; }
+#wait-eggs { display: flex; gap: 26px; }
+#wait-eggs i { width: 62px; height: 82px; border: 4px solid #3a1d52; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; transform-origin: 50% 90%; animation: wait-shake 1.6s infinite; will-change: transform; }
+#wait-eggs i:nth-child(1) { background: radial-gradient(circle at 35% 40%, #e0a010 0 7px, transparent 8px), radial-gradient(circle at 68% 65%, #e0a010 0 8px, transparent 9px), #ffe58a; }
+#wait-eggs i:nth-child(2) { background: radial-gradient(circle at 62% 35%, #2f7fd0 0 7px, transparent 8px), radial-gradient(circle at 32% 65%, #2f7fd0 0 8px, transparent 9px), #9ed4ff; animation-delay: -.5s; }
+#wait-eggs i:nth-child(3) { background: radial-gradient(circle at 38% 35%, #d8488a 0 7px, transparent 8px), radial-gradient(circle at 65% 62%, #d8488a 0 8px, transparent 9px), #ffb3d6; animation-delay: -1.1s; }
+@keyframes wait-shake { 0%, 55%, 100% { transform: rotate(0); } 62%, 78% { transform: rotate(11deg); } 70%, 86% { transform: rotate(-11deg); } 93% { transform: rotate(5deg); } }
+</style>
+<div id="wait-title">Monster Garden</div><div id="wait-eggs"><i></i><i></i><i></i></div>
+"""
+BAR = '<progress id="status-progress">'
+if page.count(BAR) != 1:
+    sys.exit("The loading bar was not found in index.html.")
+page = page.replace(BAR, waiting + BAR)
+
 engine = (WEB / "index.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
 page = page.replace(TAG, "\n".join(packed) + "\n" + loader + "<script>" + engine + "</script>")
 OUT.write_text(page, encoding="utf-8")

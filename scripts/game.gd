@@ -28,6 +28,8 @@ var settings: Dictionary = {}
 var run: MapRun
 ## The Noob Island boss was beaten on Normal once.
 var boss_beaten := false
+## The intro runs once when the program starts.
+var show_intro := true
 ## Text key of a message about loading, or empty.
 var load_message := ""
 var save_works := true

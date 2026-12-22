@@ -13,6 +13,11 @@ var rows := 0
 var lanes := 0
 ## Kinds of stops: stops[row][lane].
 var stops: Array = []
+## The parts of every race track in order, by stop. They are fixed when the map is
+## made, so the info box, the race and a loaded game always agree.
+var tracks: Dictionary = {}
+## The Special Boss races on random parts only.
+var special_track: Array[String] = []
 ## Small random shifts of the stops, -1 to 1: shifts[row][lane] is a Vector2.
 var shifts: Array = []
 ## Ways between stops as [from, to]. A stop is Vector2i(lane, row).
@@ -35,6 +40,7 @@ static func create(before: MapRun = null) -> MapRun:
 		run.relics = before.relics.duplicate()
 	run._roll_stops(rule)
 	run._roll_ways(rule)
+	run._roll_tracks()
 	return run
 
 
@@ -111,6 +117,37 @@ func _roll_stops(rule: Dictionary) -> void:
 			used.append(stat)
 
 
+## One part of the main stat first, then the main stat with some random other parts.
+func _roll_tracks() -> void:
+	var rule: Dictionary = Rules.data.map.track
+	for row in rows:
+		for lane in lanes:
+			var stat: String = stops[row][lane]
+			if stat not in RACE_KINDS or tracks.has(Vector2i(lane, row)):
+				continue
+			var parts: Array[String] = []
+			for i in int(rule.parts):
+				parts.append(stat)
+			var others := RACE_KINDS.filter(func(other: String) -> bool: return other != stat)
+			var places := range(1, int(rule.parts))
+			places.shuffle()
+			for i: int in places.slice(0, int(rule.random)):
+				parts[i] = others.pick_random()
+			tracks[Vector2i(lane, row)] = parts
+	if special_track.is_empty():
+		for i in int(Rules.data.map.special.parts):
+			special_track.append(RACE_KINDS.pick_random())
+
+
+## The parts of a race or boss stop.
+func track(stop: Vector2i) -> Array[String]:
+	if stop == boss():
+		var parts: Array[String] = []
+		parts.assign(Rules.data.map.track.boss)
+		return parts
+	return tracks[stop]
+
+
 func _roll_ways(rule: Dictionary) -> void:
 	for lane in lanes:
 		ways.append([START, Vector2i(lane, 0)])
@@ -147,7 +184,8 @@ func to_save() -> Dictionary:
 		"stops": stops, "lives": lives, "relics": relics, "special_used": special_used, "place": _pair(place),
 		"shifts": shifts.map(func(row: Array) -> Array: return row.map(func(move: Vector2) -> Array: return [snappedf(move.x, 0.01), snappedf(move.y, 0.01)])),
 		"ways": ways.map(func(way: Array) -> Array: return _pair(way[0]) + _pair(way[1])),
-		"cleared": cleared.map(_pair),
+		"cleared": cleared.map(_pair), "special_track": special_track,
+		"tracks": tracks.keys().map(func(stop: Vector2i) -> Array: return [stop.x, stop.y, tracks[stop]]),
 	}
 
 
@@ -193,9 +231,29 @@ static func from_save(saved: Variant) -> MapRun:
 	for id: Variant in saved.relics:
 		if Rules.relics.has(id) and id not in run.relics:
 			run.relics.append(id)
+	run._read_tracks(saved)
 	run.lives = clampi(int(saved.get("lives", 0)), 0, int(rule.lives))
 	run.special_used = saved.get("special_used") == true
 	return null if run.open_stops().is_empty() and not run.is_over() else run
+
+
+## Maps from before the tracks were saved get new ones.
+func _read_tracks(saved: Dictionary) -> void:
+	var list: Variant = saved.get("tracks")
+	for entry: Variant in list if list is Array else []:
+		if entry is Array and entry.size() == 3 and _numbers(entry.slice(0, 2), 2) and _is_track(entry[2], int(Rules.data.map.track.parts)):
+			var stop := Vector2i(entry[0], entry[1])
+			if _exists(stop) and is_race(stop):
+				var parts: Array[String] = []
+				parts.assign(entry[2])
+				tracks[stop] = parts
+	if _is_track(saved.get("special_track"), int(Rules.data.map.special.parts)):
+		special_track.assign(saved.special_track)
+	_roll_tracks()
+
+
+static func _is_track(parts: Variant, count: int) -> bool:
+	return parts is Array and parts.size() == count and parts.all(func(part: Variant) -> bool: return part in RACE_KINDS)
 
 
 func _exists(stop: Vector2i) -> bool:

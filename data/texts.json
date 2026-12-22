@@ -900,12 +900,8 @@
     "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand."
   },
   "map_help": {
-    "en": "Drag: spin the camera\nWheel: zoom",
-    "de": "Ziehen: Kamera drehen\nRad: Zoomen"
-  },
-  "map_other": {
-    "en": "Other path",
-    "de": "Anderer Weg"
+    "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom",
+    "de": "Klick auf einen Stopp: wählen\nZiehen: Kamera drehen\nRad: Zoomen"
   },
   "map_continue": {
     "en": "Continue",
@@ -948,20 +944,8 @@
     "de": "Noch keine. Finde sie in Truhen und Relikt Events."
   },
   "pick_path": {
-    "en": "Pick your path",
-    "de": "Wähle deinen Weg"
-  },
-  "lane_left": {
-    "en": "left",
-    "de": "links"
-  },
-  "lane_middle": {
-    "en": "middle",
-    "de": "Mitte"
-  },
-  "lane_right": {
-    "en": "right",
-    "de": "rechts"
+    "en": "Choose your path on the map ahead of you.",
+    "de": "Wähle deinen Weg auf der Karte vor dir."
   },
   "go": {
     "en": "Go!",
@@ -980,8 +964,8 @@
     "de": "Rennen: {stat}"
   },
   "race_text": {
-    "en": "Most of the track is {stat}, the rest is random. Places 1 to 3 win DNA and coins, and sometimes a relic. A lower place costs 1 life.",
-    "de": "Der größte Teil der Strecke ist {stat}, der Rest ist zufällig. Platz 1 bis 3 gewinnt DNA und Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+    "en": "Places 1 to 3 win DNA and coins, and sometimes a relic. A lower place costs 1 life.",
+    "de": "Platz 1 bis 3 gewinnt DNA und Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
   },
   "map_chest_text": {
     "en": "{min} to {max} coins and a small chance of a common relic.",
@@ -1110,5 +1094,29 @@
   "codex_relics_note": {
     "en": "Relics come from chests, relic events and won races on the world map. They last until your lives are gone. Their bonuses count in races.",
     "de": "Relikte kommen aus Truhen, Relikt Events und gewonnenen Rennen auf der Weltkarte. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen."
+  },
+  "race_parts": {
+    "en": "This race has {count} parts: {parts}.",
+    "de": "Dieses Rennen hat {count} Teile: {parts}."
+  },
+  "parts_random": {
+    "en": "{count} random",
+    "de": "{count} zufällig"
+  },
+  "and": {
+    "en": "and",
+    "de": "und"
+  },
+  "start": {
+    "en": "Start",
+    "de": "Start"
+  },
+  "intro_begin": {
+    "en": "Click to begin",
+    "de": "Klick zum Anfangen"
+  },
+  "intro_skip": {
+    "en": "Click: skip",
+    "de": "Klick: überspringen"
   }
 }

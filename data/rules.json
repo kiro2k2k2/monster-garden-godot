@@ -47,9 +47,10 @@
     "rows": 5, "lanes": 3, "lives": 3, "chest_chance": 0.22, "second_relic_event": 0.5, "second_way": 0.35,
     "chest": { "coins": [5, 15], "relic_chance": 0.12 },
     "relic_event": { "choices": 3, "green": 0.64, "blue": 0.29, "purple": 0.07, "coins_if_none_left": 20 },
+    "track": { "parts": 10, "random": 4, "boss": ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"] },
     "race": { "coins": [12, 10, 8], "bonus_chance": 0.35, "bonus_coins": [3, 8], "relic_chance": [0.3, 0.2, 0.1], "green": 0.7, "blue": 0.24, "purple": 0.06, "dna_quality": { "light": 92, "medium": 8, "heavy": 0 } },
     "boss": { "normal": { "coins": 3, "egg": 0.25 }, "hard": { "coins": 4, "egg": 0.4 }, "vhard": { "coins": 5, "egg": 0.65 }, "extreme": { "coins": 7, "egg": 1.0 } },
-    "special": { "coins": [20, 25] },
+    "special": { "coins": [20, 25], "parts": 8 },
     "lost_love": 1, "lost_love_all_lives": 2
   },
   "test_gifts": { "coins": 50, "eggs": 1, "dna": 3, "max_stat": 50, "all_parts_stat": 120 }

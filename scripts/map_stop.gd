@@ -17,6 +17,10 @@ var _closed: Node3D
 var _opened: Node3D
 var _state := State.LOCKED
 var _time := randf() * TAU
+var _size := 1.0
+## The mouse points at it, or it is the one in the info box.
+var is_pointed_at := false
+var is_chosen := false
 
 
 static func color_of(stop_kind: String) -> Color:
@@ -77,10 +81,11 @@ func _process(delta: float) -> void:
 	if not _picture:
 		return
 	var is_open := _state == State.OPEN
+	_size = move_toward(_size, 1.35 if is_chosen else (1.2 if is_pointed_at else 1.0), delta * 3.0)
 	_picture.position.y = 1.35 + (0.12 * sin(_time * 2.4) if is_open else 0.0)
-	_picture.scale = Vector3.ONE * (1.0 + 0.07 * sin(_time * 4.8) if is_open else 0.8)
+	_picture.scale = Vector3.ONE * (_size + 0.07 * sin(_time * 4.8) if is_open else 0.8 * _size)
 	_arrow.position.y = (2.75 if kind != "boss" else 3.0) + 0.22 * absf(sin(_time * 3.2))
-	_ring.scale = Vector3.ONE * (1.03 + 0.05 * sin(_time * 4.8))
+	_ring.scale = Vector3.ONE * (0.68 + 0.35 * _size if is_chosen else 1.03) * (1.0 + 0.05 * sin(_time * 4.8))
 
 
 ## Things at the left and right, where no way begins or ends.

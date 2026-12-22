@@ -3,6 +3,8 @@ extends Node
 
 const NAMES: Array[String] = ["munch", "chime", "throw", "crack", "land", "hatch", "bright", "dark", "coin", "click", "poof", "swish", "slap"]
 const STEPS := 3
+## Seconds, see tools/make_intro_music.py.
+const INTRO_LOOP := 11.25
 ## The volume slider positions at which the files sound as they are.
 const FULL_MUSIC := 1.45
 const FULL_SOUNDS := 0.8
@@ -42,6 +44,25 @@ func step(volume_db: float) -> void:
 ## The sound of a monster animation, or null if it has none.
 func move(emote: String) -> AudioStream:
 	return _moves.get(emote)
+
+
+## The music of the intro. Its first part plays only once.
+func play_intro() -> void:
+	song = ""
+	var stream: AudioStreamOggVorbis = load("res://assets/music/intro.ogg")
+	stream.loop = true
+	stream.loop_offset = INTRO_LOOP
+	_music.stream = stream
+	_music.play()
+
+
+func song_position() -> float:
+	return _music.get_playback_position() if _music.playing else 0.0
+
+
+func seek(seconds: float) -> void:
+	if _music.playing:
+		_music.seek(seconds)
 
 
 func play_song(id: String) -> void:

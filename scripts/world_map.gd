@@ -27,9 +27,11 @@ func _ready() -> void:
 	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
 	hud.back_wanted.connect(func() -> void:
 		if not busy:
+			_point_at(MapHud.NOWHERE)
 			closed.emit())
 	hud.restart_wanted.connect(new_map.bind(false))
 	hud.go_wanted.connect(go)
+	hud.stop_chosen.connect(func(_stop: Vector2i) -> void: _refresh())
 	hud.race_finished.connect(finish_race)
 	hud.special_finished.connect(finish_special)
 	monster = MONSTER.instantiate()
@@ -65,6 +67,7 @@ func _refresh() -> void:
 	if not land:
 		return
 	var open := Game.run.open_stops()
+	hud.refresh(busy)
 	for stop: Vector2i in land.stops:
 		var state := MapStop.State.LOCKED
 		if stop == MapLand.SPECIAL:
@@ -74,33 +77,53 @@ func _refresh() -> void:
 		elif stop in open and not busy:
 			state = MapStop.State.OPEN
 		land.stops[stop].show_state(state)
-	hud.refresh(busy)
+		land.stops[stop].is_chosen = stop == hud.chosen()
 
 
 func _set_busy(on: bool) -> void:
 	busy = on
+	if on:
+		_point_at(MapHud.NOWHERE)
 	_refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if busy or event is not InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+	if busy or hud.is_window_open():
 		return
-	if event.pressed:
-		_press_at = event.position
-	elif event.position.distance_to(_press_at) < 6.0:
-		var from := rig.camera.project_ray_origin(event.position)
-		var way := rig.camera.project_ray_normal(event.position)
-		if _hits(from, way, monster.global_position + Vector3(0, 0.8, 0), 0.85):
-			monster.greet()
-			return
-		for stop: Vector2i in land.stops:
-			if _hits(from, way, land.stops[stop].global_position + Vector3(0, 0.7, 0), CLICK_RADIUS):
-				if stop != Game.run.place:
-					hud.show_stop(stop)
-				return
+	if event is InputEventMouseMotion:
+		_point_at(_stop_at(event.position) if event.button_mask == 0 else MapHud.NOWHERE)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press_at = event.position
+		elif event.position.distance_to(_press_at) < 6.0:
+			var stop := _stop_at(event.position)
+			if stop == MapHud.NOWHERE and _hits(event.position, monster.global_position + Vector3(0, 0.8, 0), 0.85):
+				monster.greet()
+			else:
+				hud.show_stop(stop)
 
 
-func _hits(from: Vector3, way: Vector3, middle: Vector3, radius: float) -> bool:
+## The stop at this place of the screen, or NOWHERE. The flag at the beginning of a
+## way belongs to its stop too.
+func _stop_at(screen: Vector2) -> Vector2i:
+	for stop: Vector2i in land.stops:
+		if stop != Game.run.place and stop != MapRun.START and _hits(screen, land.stops[stop].global_position + Vector3(0, 0.7, 0), CLICK_RADIUS):
+			return stop
+	for i in land.ways.size():
+		if land.ways[i].from == Game.run.place and _hits(screen, land.flags[i].global_position + Vector3(0, 1.75, 0), 0.8):
+			return land.ways[i].to
+	return MapHud.NOWHERE
+
+
+func _point_at(stop: Vector2i) -> void:
+	for other: Vector2i in land.stops:
+		land.stops[other].is_pointed_at = other == stop
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW if stop == MapHud.NOWHERE else Input.CURSOR_POINTING_HAND)
+
+
+func _hits(screen: Vector2, middle: Vector3, radius: float) -> bool:
+	var from := rig.camera.project_ray_origin(screen)
+	var way := rig.camera.project_ray_normal(screen)
 	return (from + way * (middle - from).dot(way)).distance_to(middle) < radius
 
 

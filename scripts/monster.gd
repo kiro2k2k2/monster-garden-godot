@@ -117,10 +117,10 @@ func is_walking() -> bool:
 
 # --- moving in and out ---
 
-func appear_at(place: Vector3, as_selected: bool) -> void:
+func appear_at(place: Vector3, as_selected: bool, size := 1.0) -> void:
 	selected = as_selected
 	position = place
-	_size = 1.0 if selected else WANDER_SIZE
+	_size = size if selected else WANDER_SIZE
 	rotation.y = home_turn if selected else randf() * TAU
 	_set_mood(Mood.IDLE)
 	_idle_label = ""

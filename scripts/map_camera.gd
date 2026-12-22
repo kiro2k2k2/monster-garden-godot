@@ -6,7 +6,7 @@ extends Node3D
 const PITCH := -0.88
 const MIN_DISTANCE := 6.0
 const MAX_DISTANCE := 70.0
-const START_DISTANCE := 17.0
+const START_DISTANCE := 18.5
 const SMOOTH := 7.0
 const KEY_SPEED := 1.8
 

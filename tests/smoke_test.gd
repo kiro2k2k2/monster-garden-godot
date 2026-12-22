@@ -5,6 +5,7 @@ extends SceneTree
 
 const SAVE := "user://test_save.json"
 
+const NOWHERE := Vector2i(-99, -99)
 var _failed := 0
 var _garden: Node
 var _game: Node
@@ -20,6 +21,7 @@ func _run() -> void:
 	_rules = root.get_node("Rules")
 	_game = root.get_node("Game")
 	_game.save_path = SAVE
+	_game.show_intro = false
 	_delete_saves()
 	_open_garden()
 	await process_frame
@@ -43,6 +45,8 @@ func _run() -> void:
 	_check_sound()
 	_check_random_maps()
 	await _check_land()
+	await _check_intro()
+	_check_tracks()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -452,6 +456,43 @@ func _check_land() -> void:
 	_check("rivers have water, gaps have no floor and paths are flat", fits)
 
 
+func _check_intro() -> void:
+	_game.show_intro = true
+	_rebuild_garden()
+	await process_frame
+	var intro: Node = _garden.intro
+	_check("the intro runs first, without a menu", intro != null and intro.time >= 0.0 and not _garden.hud.visible and not intro._start.visible)
+	intro.skip()
+	for i in 40:
+		await process_frame
+	_check("three eggs with different colours hatch, then Start appears", intro._monsters.size() == 3 and intro._start.visible)
+	intro._start.pressed.emit()
+	for i in 12:
+		await process_frame
+	_check("Start leads into the garden", _garden.intro == null and _garden.hud.visible and root.get_camera_3d() == _garden.rig.camera and not _game.show_intro)
+
+
+func _check_tracks() -> void:
+	var fits := true
+	for i in 30:
+		var run = load("res://scripts/map_run.gd").create()
+		for row in run.rows:
+			for lane in run.lanes:
+				var stop := Vector2i(lane, row)
+				if run.is_race(stop):
+					var parts: Array = run.track(stop)
+					fits = fits and parts.size() == 10 and parts[0] == run.kind(stop) and parts.count(run.kind(stop)) == 6
+		fits = fits and run.track(run.boss()).size() == 8 and run.special_track.size() == 8
+		var saved: Dictionary = JSON.parse_string(JSON.stringify(run.to_save()))
+		var loaded = load("res://scripts/map_run.gd").from_save(saved)
+		fits = fits and loaded != null and loaded.tracks == run.tracks and loaded.special_track == run.special_track
+		saved.erase("tracks")
+		saved.erase("special_track")
+		loaded = load("res://scripts/map_run.gd").from_save(saved)
+		fits = fits and loaded != null and loaded.tracks.size() == run.tracks.size() and loaded.special_track.size() == 8
+	_check("races have 6 parts of their stat and 4 others, saved with the map, also for older saves", fits)
+
+
 func _check_world_map() -> void:
 	var hidden: Array = [_garden.island, _garden.hud] + _garden._nodes.values()
 	_garden.hud._bar_buttons.world_map.pressed.emit()
@@ -462,11 +503,18 @@ func _check_world_map() -> void:
 
 	# A long way around, always with known stops.
 	_game.run.stops = [["run", "climb", "swim"], ["fly", "chest", "run"], ["relic", "swim", "climb"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
+	_game.run.tracks = {}
+	_game.run._roll_tracks()
 	_game.run.ways.append([Vector2i(1, 0), Vector2i(1, 1)])
 	_game.run.ways.append([Vector2i(1, 1), Vector2i(0, 2)])
 	world._build()
 	await _until_map_free()
 	var coins: int = _game.coins
+	_check("nothing is chosen at first, the box only gives the hint", world.hud.chosen() == NOWHERE)
+	world.hud.show_stop(Vector2i(1, 0))
+	_check("a race can be chosen on the map", world.hud.chosen() == Vector2i(1, 0))
+	world.hud.show_stop(NOWHERE)
+	_check("and given up again", world.hud.chosen() == NOWHERE)
 	world.go(Vector2i(2, 3), "")
 	_check("a stop that is too far away can't be started", not world.hud.is_window_open() and not world.busy)
 	world.go(Vector2i(1, 0), "")
