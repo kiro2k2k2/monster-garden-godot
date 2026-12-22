@@ -27,7 +27,7 @@ Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, 
 | H | Hide or show all menus |
 | Esc | Close a window |
 
-The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Beat the boss in place 1 to 3 to open the portal. The purple star is the Special Boss: one try per map, only 1st place wins.
+The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
 
 Food can be given every second, even while the monster still eats.
 

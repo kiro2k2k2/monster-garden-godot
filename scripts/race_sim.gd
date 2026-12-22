@@ -11,6 +11,9 @@ class Racer:
 	var is_player := false
 	## The Special Boss, or the leader of the boss race.
 	var is_champion := false
+	var nitro_seconds := 0.0
+	## Far behind the player: free nitro until it is close again.
+	var is_chasing := false
 	## How far it has come. Negative before the start line.
 	var distance := 0.0
 	var speed := 0.0
@@ -94,6 +97,8 @@ func _add_rivals(main: String, row: int, difficulty: String) -> void:
 			if i == 0:
 				racer.data.name = "Rex"
 				racer.is_champion = true
+				racer.nitro_seconds = rule.leader_nitro_seconds
+				racer.nitro_from = randf_range(rule.leader_nitro_start[0], rule.leader_nitro_start[1])
 		else:
 			_dress(racer.data)
 		racers.append(racer)
@@ -104,6 +109,7 @@ func _plan(racer: Racer) -> void:
 	var rule: Dictionary = _rule.rivals
 	racer.next_dash = randf_range(rule.first_dash[0], rule.first_dash[1])
 	racer.nitro_from = randf_range(rule.nitro_start[0], rule.nitro_start[1])
+	racer.nitro_seconds = rule.nitro_seconds
 	racer.wave = randf() * TAU
 
 
@@ -256,11 +262,21 @@ func _move_rival(racer: Racer, kind: String) -> void:
 		racer.next_dash = time + rule.dash_every
 	racer.part = track.part_at(racer.distance)
 	racer.is_dashing = time < racer.dash_until
-	racer.is_using_nitro = time >= racer.nitro_from and time < racer.nitro_from + rule.nitro_seconds
+	racer.is_chasing = _should_chase(racer)
+	racer.is_using_nitro = racer.is_chasing or (time >= racer.nitro_from and time < racer.nitro_from + racer.nitro_seconds)
 	racer.speed = racer.base[kind] * (1.0 + (_rule.dash.boost if racer.is_dashing else 0.0) + (_rule.nitro.boost if racer.is_using_nitro else 0.0)) \
 		* (1.0 + rule.wave * sin(time * 0.9 + racer.wave))
 	if time < racer.slow_until:
 		racer.speed *= 1.0 - _rule.relics.slow
+
+
+## Rivals that fall far behind catch up, so that even a very strong monster feels chased.
+## The gap is measured in shares of the whole track.
+func _should_chase(racer: Racer) -> bool:
+	if player.is_finished:
+		return false
+	var gap := (player.distance - racer.distance) / track.length
+	return gap > (_rule.chase.until if racer.is_chasing else _rule.chase.from)
 
 
 ## Everybody from first to last.

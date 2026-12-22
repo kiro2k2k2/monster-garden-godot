@@ -77,7 +77,7 @@ func _tree_crown(low: Color, high: Color, apples: int, rough := false) -> MeshPa
 
 
 ## A palm bends to the side: its leaves are at (1, 3.1, 0).
-func _palm_trunk() -> MeshPainter:
+static func palm_trunk() -> MeshPainter:
 	var trunk := MeshPainter.new()
 	var points := PackedVector3Array()
 	var radii := PackedFloat32Array()
@@ -89,7 +89,7 @@ func _palm_trunk() -> MeshPainter:
 	return trunk
 
 
-func _palm_leaves() -> MeshPainter:
+static func palm_leaves() -> MeshPainter:
 	var leaves := MeshPainter.new()
 	for i in 7:
 		var turn := Basis(Vector3.UP, TAU * i / 7)

@@ -1031,6 +1031,10 @@
     "en": "Dark {animal}",
     "de": "Dunkel: {animal}"
   },
+  "race_against_boss": {
+    "en": "Your toughest rival: {name}, with {seconds} seconds of nitro",
+    "de": "Dein stärkster Rivale: {name}, mit {seconds} Sekunden Nitro"
+  },
   "race_against": {
     "en": "Your toughest rival: {name}",
     "de": "Dein stärkster Rivale: {name}"

@@ -135,7 +135,12 @@ func _build_right() -> void:
 	help.add_theme_color_override("font_color", Color.WHITE)
 	help.add_theme_color_override("font_outline_color", AlignBar.LINE)
 	help.add_theme_constant_override("outline_size", 7)
-	place.add_child(help)
+	# In the corner below, because the islet of the Special Boss swims in the middle.
+	help.custom_minimum_size.x = RIGHT_WIDTH
+	_root.add_child(help)
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	help.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 
 # --- what Game knows ---

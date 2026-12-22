@@ -632,6 +632,23 @@ func _check_boss_rules() -> void:
 		sides[signf(champion.data.align)] = true
 		fair = fair and sim.racers.size() == 2 and is_equal_approx(champion.data.stats.run, 36.0) and is_equal_approx(champion.data.stats.climb, 28.0) and champion.data.equip.size() >= 5 and absf(champion.data.align) == 96.0
 		fair = fair and is_equal_approx(champion.base.climb, 2.0 + 1.1 * sqrt(28.0))
+	var sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "boss", 9, "normal")
+	var used := {}
+	for i in 1500:
+		sim.step(0.02, false)
+		for racer: RefCounted in sim.racers.slice(1):
+			used[racer] = used.get(racer, 0.0) + (0.02 if racer.is_using_nitro else 0.0)
+	_check("Rex has 6 seconds of nitro, the other boss rivals 2", absf(used[sim.racers[1]] - 6.0) < 0.1 and absf(used[sim.racers[2]] - 2.0) < 0.1)
+	sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "run", 0)
+	var rival: RefCounted = sim.racers[1]
+	var chases: Array[bool] = []
+	for gap: float in [0.29, 0.31, 0.2, 0.16, 0.14, 0.2, -0.4]:
+		rival.nitro_from = 99.0
+		sim.player.distance = sim.track.length * 0.5
+		rival.distance = sim.player.distance - gap * sim.track.length
+		sim.step(0.001, false)
+		chases.append(rival.is_using_nitro)
+	_check("a rival 30% behind gets nitro until it is 15% behind", chases == [false, true, true, true, false, false, false])
 	_check("the Special Boss is alone, has 90% of the stats and 10 more in the weakest", fair and sides.size() == 2)
 
 
@@ -771,7 +788,25 @@ func _open_race(world: Node, stop: Vector2i, difficulty: String) -> void:
 		await process_frame
 
 
+func _check_islet(world: Node) -> void:
+	var islet: Node3D = world.land.islet
+	var home: Vector3 = world.monster.position
+	var good := true
+	for place: Vector2i in [Vector2i(0, 2), Vector2i(1, 5), Vector2i(2, 8), Vector2i(1, 9)]:
+		var at: Vector2 = world.land.place_of(place)
+		world.monster.position = Vector3(at.x, home.y, at.y)
+		for i in 160:
+			await process_frame
+		var from_monster: float = at.y - islet.position.z
+		good = good and islet.visible and signf(islet.position.x) == (-1.0 if place.x == 0 else 1.0) and world.land.shore_distance(islet.position.x, islet.position.z) < -2.0
+		good = good and (absf(from_monster - islet.AHEAD) < 0.5 if place.y <= 8 else from_monster < 0.0)
+	_check("the islet of the Special Boss swims along beside the monster, but not to the boss", good)
+	world.monster.position = home
+	islet.jump_to_target()
+
+
 func _check_special_race(world: Node) -> void:
+	await _check_islet(world)
 	await _open_race(world, world.land.SPECIAL, "")
 	_check("the Special Boss race has 2 racers and 8 parts", world.race.sim.racers.size() == 2 and world.race.sim.track.parts == _game.run.special_track)
 	world.race.hud.back_wanted.emit()

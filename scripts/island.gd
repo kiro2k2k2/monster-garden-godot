@@ -306,8 +306,8 @@ func _add_palm(at: Vector2, size: float, angle: float) -> void:
 	palm.scale = Vector3.ONE * size
 	palm.rotation.y = -angle
 	add_child(palm)
-	_palm_trunk().add_to(palm)
-	_palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
+	palm_trunk().add_to(palm)
+	palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
 
 
 func _build_small_things() -> void:

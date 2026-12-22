@@ -3,9 +3,8 @@ extends Scenery
 ## Noob Island: a long island with a river, rocks, a gap full of clouds or a path to
 ## every stop. Built new for every random map.
 
-## The Special Boss waits beside the start.
+## The Special Boss has its own islet in the sea.
 const SPECIAL := Vector2i(-9, -9)
-const SPECIAL_PLACE := Vector2(-7.6, 3.2)
 const LANE := 9.0
 const ROW := 12.0
 const CELL := 0.4
@@ -24,6 +23,7 @@ var ways: Array[MapWay] = []
 var stops: Dictionary = {}  # Vector2i -> MapStop
 ## Flags turn to the camera.
 var flags: Array[Node3D] = []
+var islet := SpecialIslet.new()
 
 var _columns := 0
 var _lines := 0
@@ -60,8 +60,6 @@ func place_of(stop: Vector2i) -> Vector2:
 	if stop == MapRun.START:
 		return Vector2.ZERO
 	var at := Vector2((stop.x - run.lanes / 2) * LANE, -(stop.y + 1) * ROW)
-	if stop == SPECIAL:
-		return SPECIAL_PLACE
 	if stop.y < run.rows:
 		at += run.shifts[stop.y][stop.x] * Vector2(1.0, 1.2)
 	return at
@@ -95,8 +93,8 @@ func _process(delta: float) -> void:
 
 func shore_distance(x: float, z: float) -> float:
 	var middle := -_length() / 2.0
-	var out := Vector2(maxf(absf(x) - 5.0, 0.0), maxf(absf(z - middle) - _length() / 2.0 + 1.5, 0.0))
-	return 11.0 - out.length() + 0.9 * sin(z * 0.23 + 1.0 + signf(x)) + 0.5 * sin(z * 0.51 + x * 0.2) + 0.4 * sin(x * 0.6)
+	var out := Vector2(maxf(absf(x) - 3.0, 0.0), maxf(absf(z - middle) - _length() / 2.0 + 1.5, 0.0))
+	return 11.0 - out.length() + 0.5 * sin(z * 0.23 + 1.0 + signf(x)) + 0.3 * sin(z * 0.51 + x * 0.2) + 0.4 * sin(x * 0.6)
 
 
 func height_at(x: float, z: float) -> float:
@@ -160,7 +158,7 @@ func _measure() -> void:
 
 
 func _all_stops() -> Array[Vector2i]:
-	var list: Array[Vector2i] = [MapRun.START, run.boss(), SPECIAL]
+	var list: Array[Vector2i] = [MapRun.START, run.boss()]
 	for row in run.rows:
 		for lane in run.lanes:
 			list.append(Vector2i(lane, row))
@@ -428,11 +426,14 @@ func _add_flag(way: MapWay) -> void:
 
 func _build_stops() -> void:
 	for at in _all_stops():
-		var stop := MapStop.new("special" if at == SPECIAL else run.kind(at))
+		var stop := MapStop.new(run.kind(at))
 		var place := place_of(at)
 		stop.position = Vector3(place.x, MapWay.LEVEL, place.y)
 		add_child(stop)
 		stops[at] = stop
+	islet.last_z = place_of(Vector2i(run.lanes / 2, run.rows - 1)).y
+	add_child(islet)
+	stops[SPECIAL] = islet.stop
 
 
 # --- plants and sky ---
@@ -468,11 +469,11 @@ func _build_plants() -> void:
 	for i in roundi(400 * long):
 		var spot := Vector2(_random.randf_range(-19, 19), _random.randf_range(-_length() - 12.0, 12.0))
 		var shore := shore_distance(spot.x, spot.y)
-		if shore < -0.8 or shore > 2.3 or taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + 1.5):
+		if absf(spot.x) > 13.6 or shore < -0.8 or shore > 2.3 or taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + 1.5):
 			continue
 		taken.append(Vector3(spot.x, spot.y, 1.5))
 		var at := ground_point(spot.x, spot.y) - Vector3(0, 0.1, 0)
-		if shore > 1.0:
+		if shore > 1.0 and absf(spot.x) < 12.6:  # the islet needs the water beside it
 			# They lean towards the sea.
 			var sea := Vector2(shore_distance(spot.x - 0.5, spot.y) - shore_distance(spot.x + 0.5, spot.y), shore_distance(spot.x, spot.y - 0.5) - shore_distance(spot.x, spot.y + 0.5))
 			var turn := Basis(Vector3.UP, -sea.angle()).scaled(Vector3.ONE * _random.randf_range(0.8, 1.05))
@@ -480,8 +481,8 @@ func _build_plants() -> void:
 			tops.append(Transform3D(turn, at + turn * Vector3(1.0, 3.1, 0)))
 		else:
 			rocks.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.35, 0.8)), at))
-	_add_many(_palm_trunk().build(), palms)
-	_add_many(_palm_leaves().build(MeshPainter.toon(true, 0.03)), tops)
+	_add_many(palm_trunk().build(), palms)
+	_add_many(palm_leaves().build(MeshPainter.toon(true, 0.03)), tops)
 	var rock := MeshPainter.new()
 	_rock(rock, Vector3.ZERO, 1.0)
 	_rock(rock, Vector3(1.05, -0.2, 0.4), 0.55)

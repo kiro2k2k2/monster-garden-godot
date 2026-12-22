@@ -8,6 +8,7 @@ signal closed
 const MONSTER := preload("res://scenes/monster.tscn")
 const HUD := preload("res://scenes/map_hud.tscn")
 const CLICK_RADIUS := 1.9
+const DISTANCE := 27.0  # the islet of the Special Boss is in the picture
 const PITCH := -0.88
 const LOOK_AHEAD := 0.15
 const PLACE_IN_FRONT := 0.06  # height of the stone place
@@ -25,6 +26,7 @@ var _press_at := Vector2.ZERO
 
 
 func _ready() -> void:
+	rig.start_distance = DISTANCE
 	rig.max_distance = 110.0  # the whole island
 	rig.look_ahead_far = 0.07
 	add_child(rig)
@@ -58,6 +60,9 @@ func _build(through_portal := false) -> void:
 	var at := land.place_of(Game.run.place)
 	monster.home_turn = 0.0
 	monster.appear_at(Vector3(at.x, MapWay.LEVEL + PLACE_IN_FRONT, at.y), true)
+	land.islet.target = monster
+	land.islet.is_gone = Game.run.special_used
+	land.islet.jump_to_target()
 	rig.target = monster
 	rig.pitch = PITCH
 	rig.look_ahead = LOOK_AHEAD
@@ -77,6 +82,7 @@ func _refresh() -> void:
 		return
 	var open := Game.run.open_stops()
 	hud.refresh(busy)
+	land.islet.is_gone = Game.run.special_used
 	for stop: Vector2i in land.stops:
 		var state := MapStop.State.LOCKED
 		if stop == MapLand.SPECIAL:
@@ -116,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## way belongs to its stop too.
 func _stop_at(screen: Vector2) -> Vector2i:
 	for stop: Vector2i in land.stops:
+		if stop == MapLand.SPECIAL and land.islet.is_gone:
+			continue
 		if stop != Game.run.place and stop != MapRun.START and _hits(screen, land.stops[stop].global_position + Vector3(0, 0.7, 0), CLICK_RADIUS):
 			return stop
 	for i in land.ways.size():

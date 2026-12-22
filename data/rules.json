@@ -63,9 +63,10 @@
     "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
     "rivals": {
       "count": 5, "strength": 0.84, "stronger_per_row": 0.017, "spread": 0.08, "main_stat": 1.08, "other_stats": 0.92, "luck": 0.2, "wave": 0.05,
-      "nitro_start": [3, 23], "nitro_seconds": 2, "first_dash": [1.5, 6], "dash_every": 6, "part_chance": 0.8, "first_animal": 0.75,
+      "nitro_start": [3, 23], "nitro_seconds": 2, "leader_nitro_start": [3, 15], "leader_nitro_seconds": 6, "first_dash": [1.5, 6], "dash_every": 6, "part_chance": 0.8, "first_animal": 0.75,
       "names": ["Bumble", "Pip", "Nori", "Gus", "Toki", "Mango", "Zuzu", "Fig", "Rolo", "Pebble", "Sprout", "Kiwi", "Dot", "Moss"]
     },
+    "chase": { "from": 0.3, "until": 0.15 },
     "relics": { "slow": 0.2, "gas_every": 5, "gas_seconds": 1, "storm_seconds": 2, "thunder_seconds": 2, "thunder_boost": 0.15, "cloud_dash": 0.1, "gust": 0.5 }
   },
   "test_gifts": { "coins": 50, "eggs": 1, "dna": 3, "max_stat": 50, "all_parts_stat": 120 }

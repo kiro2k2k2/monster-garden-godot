@@ -298,7 +298,7 @@ func show_intro(title: String) -> void:
 			counts.add_child(_label(Rules.text("race_your_stat", {"stat": Rules.text("stat_" + kind), "value": Rules.number(_sim.stat_value(kind))}), "SmallLabel"))
 	for racer in _sim.racers:
 		if racer.is_champion:
-			lines.add_child(_label(Rules.text("race_against", {"name": racer.data.name}), ""))
+			lines.add_child(_label(Rules.text("race_against" if _sim.racers.size() == 2 else "race_against_boss", {"seconds": int(racer.nitro_seconds), "name": racer.data.name}), ""))
 	var help := _paragraph(Rules.text("race_help", {"nitro": "%.0f" % _sim.nitro_max, "dash": "%.1f" % _sim.dash_cooldown}))
 	help.theme_type_variation = "SmallLabel"
 	help.custom_minimum_size.x = 480
