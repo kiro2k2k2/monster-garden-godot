@@ -531,10 +531,11 @@ func _check_mystery_chest() -> void:
 	_game.coins = 250
 	_check("with 250 coins it opens", not _game.open_mystery_chest().is_empty() and _game.coins == 0)
 
-	var sum: float = _rules.data.mystery_chest.chances.none
+	var sums := {}
 	for id: String in _rules.hidden_animals:
-		sum += _rules.soul_chance(id)
-	_check("the chances in the list add up to 100", is_equal_approx(sum, 100.0) and _rules.soul_chance("fox") > _rules.soul_chance("panda") and _rules.soul_chance("panda") > _rules.soul_chance("lion"))
+		var rarity: String = _rules.animals_to_wear[id].hidden
+		sums[rarity] = sums.get(rarity, 0.0) + _rules.soul_chance(id)
+	_check("the chances in the list are 100 % rare, 27 % epic and 7 % legendary", is_equal_approx(sums.rare, 100.0) and is_equal_approx(sums.epic, 27.0) and is_equal_approx(sums.legendary, 7.0) and _rules.soul_chance("fox") > _rules.soul_chance("panda") and _rules.soul_chance("panda") > _rules.soul_chance("lion"))
 	var count := {}
 	var good := true
 	for i in 3000:
@@ -543,19 +544,25 @@ func _check_mystery_chest() -> void:
 		var before: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 		var found: Dictionary = _game.open_mystery_chest()
 		var after: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
-		var what: String = found.get("soul", "none")
-		count[what] = count.get(what, 0) + 1
+		var parts := {}
+		for soul: Dictionary in found.souls:
+			count[soul.soul] = count.get(soul.soul, 0) + 1
+			parts[soul.soul] = 1
+		good = good and _rules.animals_to_wear[found.souls[0].soul].hidden == "rare" and parts.size() == found.souls.size()
 		good = good and found.brushes.size() == 2 and found.brushes[0] != found.brushes[1] and after - before == 2 and _game.coins == 0
-		good = good and _game.hidden_souls == ({} if what == "none" else {what: 1})
+		good = good and _game.hidden_souls == parts
 	for what: String in count:
-		var chance: float = _rules.data.mystery_chest.chances.none if what == "none" else _rules.soul_chance(what)
-		good = good and absf(count[what] / 30.0 - chance) < 3.5
-	_check("a chest always holds 2 brushes, and one part as often as the list says", good and count.size() == 7)
+		good = good and absf(count[what] / 30.0 - _rules.soul_chance(what)) < 3.5
+	_check("a chest always holds 2 brushes and a rare part, and more parts as often as the list says", good and count.size() == 6)
 
 	_game.hidden_souls = {"lion": 4}
 	_game.coins = 0
 	_check("the fifth part completes a soul", _game._find_soul("lion") == {"soul": "lion", "count": 5} and _game.coins == 0)
-	_check("a sixth one gives 200 coins back", _game._find_soul("lion").get("refund") == 200 and _game.coins == 200 and _game.hidden_souls.lion == 5)
+	_game.shards = 0
+	_check("a sixth one gives 8 shards and no coins", _game._find_soul("lion").get("shards") == 8 and _game.shards == 8 and _game.coins == 0 and _game.hidden_souls.lion == 5)
+	_game.hidden_souls.merge({"fox": 5, "panda": 5})
+	_check("epic ones give 5 shards, rare ones 3", _game._find_soul("panda").get("shards") == 5 and _game._find_soul("fox").get("shards") == 3 and _game.shards == 16)
+	await _check_shards(hud)
 
 	var stats: Dictionary = data.stats.duplicate()
 	var none: Array[String] = []
@@ -590,12 +597,50 @@ func _check_mystery_chest() -> void:
 	hud.close_window()
 	_game.coins = 450
 	_garden.open_chest()
-	_check("opening the chest costs the coins at once", _game.coins in [200, 400] and _garden.busy)
+	_check("opening the chest costs the coins at once", _game.coins == 200 and _garden.busy)
 	await _until_free()
 	_check("then the window shows what was inside", hud.is_window_open())
 	hud.close_window()
 	_game.hidden_souls.clear()
 	await _check_free_chest(hud)
+
+
+## Shards buy all missing parts of one hidden soul in the Soul Link menu.
+func _check_shards(hud: Node) -> void:
+	for entry: Array in [["wolf", 10], ["elephant", 15], ["lion", 25]]:
+		_game.hidden_souls = {entry[0]: 2}
+		_game.shards = entry[1] - 1
+		var too_few: bool = not _game.unlock_soul(entry[0]) and _game.shards == entry[1] - 1 and _game.hidden_souls[entry[0]] == 2
+		_game.shards = entry[1] + 1
+		_check("%s costs %d shards" % entry, too_few and _game.unlock_soul(entry[0]) and _game.shards == 1 and _game.hidden_souls[entry[0]] == 5)
+		_game.shards = 99
+		_check("a complete soul can't be bought again", not _game.unlock_soul(entry[0]) and _game.shards == 99)
+	_game.hidden_souls = {"lion": 5}
+	_game.shards = 12
+	_game.save()
+	_check("shards are in the save file", JSON.parse_string(FileAccess.get_file_as_string(SAVE)).get("shards") == 12.0)
+	_game.changed.emit()
+	hud._open_souls()
+	var price := func(id: String) -> Array:
+		return hud._souls.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == _rules.text("shard_unlock", {"animal": _rules.item_name(_rules.animals_to_wear[id]), "count": _rules.shard_price(id)}))
+	_check("the menu has a button for every missing soul, off without enough shards", price.call("fox").size() == 1 and not price.call("fox")[0].disabled and price.call("panda")[0].disabled and price.call("lion").is_empty())
+	_check("the shards are shown at the top beside the coins", hud._shards_label.text == _rules.text("shards", {"count": 12}))
+	for i in 3:
+		await process_frame
+	hud._souls_scroll.ensure_control_visible(price.call("fox")[0])
+	for i in 2:
+		await process_frame
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = price.call("fox")[0].get_global_rect().get_center()
+		root.push_input(click, true)
+	_check("a click on the button asks first", _game.shards == 12 and hud.is_window_open() and not hud._souls_open)
+	hud._window.find_children("*", "Button", true, false)[-1].pressed.emit()
+	_check("then the soul is complete, and the menu is open again", _game.shards == 2 and _game.hidden_souls.fox == 5 and hud._souls_open and price.call("fox").is_empty())
+	hud.close_window()
+	_game.hidden_souls = {"lion": 5}
 
 
 ## The gift for the first won race: congratulations, a hand at the chest, free once.
@@ -635,7 +680,7 @@ func _check_free_chest(hud: Node) -> void:
 	_check("the message comes only once, but the chest stays free", not hud.is_window_open() and _game.has_free_chest())
 	_game.coins = 0
 	_garden.open_chest()
-	_check("the free chest costs nothing", _garden.busy and _game.coins in [0, 200] and _game.settings.free_chest == "used")
+	_check("the free chest costs nothing", _garden.busy and _game.coins == 0 and _game.settings.free_chest == "used")
 	await _until_free()
 	hud.close_window()
 	_game.coins = 0

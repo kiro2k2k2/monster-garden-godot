@@ -68,7 +68,7 @@ func _run() -> void:
 	flat.material = material
 	border_view.add_child(flat)
 
-	var ids: Array = rules.fruits.keys() + rules.treasures.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove", "camera", "eye", "mystery_chest"]
+	var ids: Array = rules.fruits.keys() + rules.treasures.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "shard", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove", "camera", "eye", "mystery_chest"]
 	for animal: String in ["injector"] + rules.animals_to_wear.keys():
 		ids.append("dna_" + animal)
 	for kind: String in ["run", "climb", "swim", "fly", "chest", "relic", "rest", "boss", "special"]:

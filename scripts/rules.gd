@@ -110,7 +110,16 @@ func world_after(number: int) -> int:
 ## The chance in percent to find one part of this hidden soul in the mystery chest.
 func soul_chance(id: String) -> float:
 	var rarity: String = animals_to_wear[id].hidden
-	return float(data.mystery_chest.chances[rarity]) / hidden_animals.filter(func(other: String) -> bool: return animals_to_wear[other].hidden == rarity).size()
+	return float(data.mystery_chest.chances[rarity]) / hidden_of(rarity).size()
+
+
+func hidden_of(rarity: String) -> Array[String]:
+	return hidden_animals.filter(func(id: String) -> bool: return animals_to_wear[id].hidden == rarity)
+
+
+## What all missing parts of this hidden soul cost together.
+func shard_price(id: String) -> int:
+	return int(data.shards.unlock[animals_to_wear[id].hidden])
 
 
 ## "Run" or "Run + Swim" for the kind of a race stop.

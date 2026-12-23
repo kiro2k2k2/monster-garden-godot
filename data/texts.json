@@ -31,6 +31,10 @@
     "en": "{count} coins",
     "de": "{count} Gold"
   },
+  "shards": {
+    "en": "{count} shards",
+    "de": "{count} Splitter"
+  },
   "shop": {
     "en": "Shop",
     "de": "Shop"
@@ -476,12 +480,12 @@
     "de": "Geheimnisvolle Truhe"
   },
   "chest_text": {
-    "en": "Something is rattling inside! Open it for {price} coins. You always find {brushes} random colour brushes, and with some luck also a part of a hidden animal soul that no stat can unlock.",
-    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest immer {brushes} zufällige Farbpinsel und mit etwas Glück auch ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+    "en": "Something is rattling inside! Open it for {price} coins. You always find {brushes} random colour brushes and one part of a rare hidden soul. With some luck there is an epic or a legendary part too.",
+    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei."
   },
   "chest_text_free": {
-    "en": "This chest is free, because you won your first race! You always find {brushes} random colour brushes, and with some luck also a part of a hidden animal soul that no stat can unlock.",
-    "de": "Diese Truhe ist gratis, weil du dein erstes Rennen gewonnen hast! Du findest immer {brushes} zufällige Farbpinsel und mit etwas Glück auch ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+    "en": "This chest is free, because you won your first race! You always find {brushes} random colour brushes and one part of a rare hidden soul. With some luck there is an epic or a legendary part too.",
+    "de": "Diese Truhe ist gratis, weil du dein erstes Rennen gewonnen hast! Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei."
   },
   "chest_free": {
     "en": "Free",
@@ -536,8 +540,8 @@
     "de": "Was kann drin sein?"
   },
   "chest_list_note": {
-    "en": "Every chest holds {brushes} random brushes, and with some luck one of these parts too. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get {refund} coins back.",
-    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und mit etwas Glück dazu eins dieser Teile. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du {refund} Gold zurück."
+    "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing animals in Soul Link.",
+    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Tiere in der Seelenverbindung frei."
   },
   "chest_brushes": {
     "en": "{count} random brushes",
@@ -563,33 +567,61 @@
     "en": "Hidden soul: {animal}!",
     "de": "Verborgene Seele: {animal}!"
   },
-  "chest_new_part": {
-    "en": "You found part {count} of {all}. All your monsters can wear it in Soul Link.",
-    "de": "Du hast Teil {count} von {all} gefunden. Alle deine Monster können es in der Seelenverbindung tragen."
+  "chest_got_souls": {
+    "en": "{count} hidden souls!",
+    "de": "{count} verborgene Seelen!"
   },
-  "chest_refund": {
-    "en": "You already have all {all} parts, so you get {refund} coins back.",
-    "de": "Du hast schon alle {all} Teile und bekommst {refund} Gold zurück."
+  "chest_new_part": {
+    "en": "All your monsters can wear the new parts in Soul Link.",
+    "de": "Alle deine Monster können die neuen Teile in der Seelenverbindung tragen."
+  },
+  "chest_part": {
+    "en": "Part {count} of {all}",
+    "de": "Teil {count} von {all}"
+  },
+  "chest_shards": {
+    "en": "You already have all parts of an animal, so you get shards. You have {count} now. Use them in Soul Link.",
+    "de": "Du hast schon alle Teile eines Tiers, darum bekommst du Splitter. Du hast jetzt {count}. Benutze sie in der Seelenverbindung."
   },
   "hidden_souls": {
     "en": "Hidden souls",
     "de": "Verborgene Seelen"
   },
   "hidden_note": {
-    "en": "Only from the mystery chest. +{count} to Run, Climb, Swim and Fly per worn part.",
-    "de": "Nur aus der geheimnisvollen Truhe. +{count} auf alle vier Fähigkeiten pro getragenem Teil."
+    "en": "Found in the mystery chest, or unlocked with shards. You get shards when you find a part of a complete animal. +{count} to Run, Climb, Swim and Fly per worn part.",
+    "de": "Aus der geheimnisvollen Truhe oder mit Splittern. Splitter gibt es, wenn du ein Teil eines schon kompletten Tiers findest. +{count} auf alle vier Fähigkeiten pro getragenem Teil."
   },
   "hidden_locked": {
-    "en": "{animal} is a hidden soul. Look for it in the mystery chest.",
-    "de": "{animal} ist eine verborgene Seele. Suche sie in der geheimnisvollen Truhe."
+    "en": "{animal} is a hidden soul. Look for it in the mystery chest or unlock it with shards.",
+    "de": "{animal} ist eine verborgene Seele. Suche sie in der geheimnisvollen Truhe oder schalte sie mit Splittern frei."
   },
   "hidden_in_use": {
     "en": "All found {animal} parts are in use ({count}/{count}). Find more in the mystery chest or take one off.",
     "de": "Alle gefundenen Teile von {animal} sind in Benutzung ({count}/{count}). Finde mehr in der geheimnisvollen Truhe oder lege eins ab."
   },
+  "shard_unlock": {
+    "en": "Unlock {animal} · {count}",
+    "de": "{animal} freischalten · {count}"
+  },
+  "shard_unlock_title": {
+    "en": "Unlock {animal}?",
+    "de": "{animal} freischalten?"
+  },
+  "shard_unlock_ask": {
+    "en": "You get all missing parts ({missing}) for {price} shards. You have {count} shards.",
+    "de": "Du bekommst alle fehlenden Teile ({missing}) für {price} Splitter. Du hast {count} Splitter."
+  },
+  "shard_unlock_yes": {
+    "en": "Unlock",
+    "de": "Freischalten"
+  },
+  "shard_unlocked": {
+    "en": "{animal} is complete! All your monsters can wear it.",
+    "de": "{animal} ist komplett! Alle deine Monster können es tragen."
+  },
   "codex_hidden_text": {
-    "en": "Mystery chest only, {parts} parts. +{count} to Run, Climb, Swim and Fly per worn part",
-    "de": "Nur in der geheimnisvollen Truhe, {parts} Teile. +{count} auf alle vier Fähigkeiten pro getragenem Teil"
+    "en": "Mystery chest or shards, {parts} parts. +{count} to Run, Climb, Swim and Fly per worn part",
+    "de": "Geheimnisvolle Truhe oder Splitter, {parts} Teile. +{count} auf alle vier Fähigkeiten pro getragenem Teil"
   },
   "rarity_rare": {
     "en": "rare",
@@ -606,6 +638,10 @@
   "test_chest_coins": {
     "en": "5000 coins",
     "de": "5000 Gold"
+  },
+  "test_shards": {
+    "en": "50 shards",
+    "de": "50 Splitter"
   },
   "test_hidden": {
     "en": "All hidden souls on / off",

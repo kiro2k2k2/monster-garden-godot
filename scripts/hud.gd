@@ -39,6 +39,8 @@ var _tutorial: Tutorial
 var _shop_open := false
 var _souls_open := false
 var _souls: GridContainer
+var _souls_scroll: ScrollContainer
+var _souls_money: HBoxContainer
 var _warned := false
 var _listed: MonsterData
 
@@ -46,6 +48,7 @@ var _bar_buttons: Dictionary = {}
 var _list_box: Control
 var _naughty: Button
 var _coins_label: Label
+var _shards_label: Label
 var _list_title: Label
 var _list: VBoxContainer
 var _name_label: Label
@@ -184,6 +187,7 @@ func refresh(busy: bool, can_feed: bool) -> void:
 	_busy = busy
 	_can_feed = can_feed
 	_coins_label.text = Rules.text("coins", {"count": Game.coins})
+	_shards_label.text = Rules.text("shards", {"count": Game.shards})
 	_fill_list()
 	_fill_monster_panel()
 	_fill_items()
@@ -235,6 +239,9 @@ func _build_top() -> void:
 	row.add_child(_icon("coin", 26))
 	_coins_label = _label("", "")
 	row.add_child(_coins_label)
+	row.add_child(_icon("shard", 26))
+	_shards_label = _label("", "")
+	row.add_child(_shards_label)
 	for entry: Array in [["world_map", _ask_map], ["shop", _open_shop], ["soul_link", _open_souls], ["codex", _open_codex], ["options", _open_options], ["help", _open_help], ["test", _open_test]]:
 		var button := _button(entry[0], entry[1], "Plain" if entry[0] == "test" else "")
 		bar.add_child(button)
@@ -780,7 +787,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_chest_coins", Game.test_chest_coins], ["test_hidden", Game.test_hidden_souls], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_worlds", Game.test_open_worlds], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_chest_coins", Game.test_chest_coins], ["test_shards", Game.test_shards], ["test_hidden", Game.test_hidden_souls], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_worlds", Game.test_open_worlds], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
@@ -864,6 +871,8 @@ func _open_souls() -> void:
 	var note := _paragraph(Rules.text("soul_note"))
 	note.theme_type_variation = "SmallLabel"
 	note.custom_minimum_size.x = 420
+	_souls_money = HBoxContainer.new()
+	lines.add_child(_souls_money)
 	lines.add_child(note)
 	# The names of the slots stay on top while the animals scroll.
 	var heads := HBoxContainer.new()
@@ -876,8 +885,9 @@ func _open_souls() -> void:
 		heads.add_child(head)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = minf(376.0, _room().y - 78.0) if Phone.is_phone else 376.0
+	scroll.custom_minimum_size.y = minf(376.0, _room().y - 110.0) if Phone.is_phone else 344.0
 	lines.add_child(scroll)
+	_souls_scroll = scroll
 	_souls = GridContainer.new()
 	_souls.columns = AnimalParts.SLOTS.size() + 2
 	_souls.add_theme_constant_override("h_separation", 4)
@@ -893,6 +903,10 @@ func _open_souls() -> void:
 
 ## One row per animal, one column per body part.
 func _fill_souls() -> void:
+	_clear(_souls_money)
+	for entry: Array in [["coin", "coins", Game.coins], ["shard", "shards", Game.shards]]:
+		_souls_money.add_child(_icon(entry[0], 26))
+		_souls_money.add_child(_label(Rules.text(entry[1], {"count": entry[2]}), ""))
 	_clear(_souls)
 	var monster := Game.selected
 	for id: String in Rules.animals_to_wear:
@@ -928,6 +942,39 @@ func _fill_souls() -> void:
 		all.disabled = souls == 0
 		all.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_souls.add_child(all)
+		if animal.has("hidden") and not Game.is_soul_complete(id):
+			_add_unlock_button(id)
+
+
+## A line of its own below a hidden soul that still misses parts.
+func _add_unlock_button(id: String) -> void:
+	var place := _wide_line(44.0)
+	var button := _button("", _ask_unlock.bind(id))
+	button.text = Rules.text("shard_unlock", {"animal": Rules.item_name(Rules.animals_to_wear[id]), "count": Rules.shard_price(id)})
+	button.icon = load("res://assets/icons/shard.png")
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.add_theme_constant_override("icon_max_width", 24)
+	button.disabled = not Game.can_unlock_soul(id)
+	button.custom_minimum_size = Vector2(AnimalParts.SLOTS.size() * (SOUL_CELL + 4) - 4, 36)
+	button.position.x = SOUL_NAME + 4  # below the parts
+	place.add_child(button)
+
+
+## Shards are rare, so a wrong tap must not spend them.
+func _ask_unlock(id: String) -> void:
+	var animal: Dictionary = Rules.animals_to_wear[id]
+	var values := {"animal": Rules.item_name(animal), "price": Rules.shard_price(id), "count": Game.shards, "missing": animal.parts.size() - int(Game.hidden_souls.get(id, 0))}
+	var scrolled := _souls_scroll.scroll_vertical
+	var back := func() -> void:
+		_open_souls()
+		await get_tree().process_frame
+		if _souls_open:
+			_souls_scroll.scroll_vertical = scrolled
+	_open_window(Rules.text("shard_unlock_title", values), _paragraph(Rules.text("shard_unlock_ask", values)), [["cancel", back], ["shard_unlock_yes", func() -> void:
+		if Game.unlock_soul(id):
+			Sound.play("bright")
+			toast(Rules.text("shard_unlocked", values))
+		back.call()]])
 
 
 func _wear(slot: String, id: String) -> void:
@@ -943,24 +990,30 @@ func _wear(slot: String, id: String) -> void:
 
 ## A line of its own above the hidden souls, in all columns of the list.
 func _add_hidden_title() -> void:
-	var columns := _souls.columns
-	for i in columns:
-		var place := Control.new()
-		_souls.add_child(place)
-		if i > 0:
-			continue
-		place.custom_minimum_size.y = 80
-		var words := VBoxContainer.new()
-		words.add_theme_constant_override("separation", -2)
-		place.add_child(words)
-		words.position.y = 6
-		var title := _label(Rules.text("hidden_souls"), "TitleLabel")
-		title.add_theme_font_size_override("font_size", 20)
-		words.add_child(title)
-		var note := _label(Rules.text("hidden_note", {"count": int(Rules.data.mystery_chest.stats_per_part)}), "SmallLabel")
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size.x = 430
-		words.add_child(note)
+	var place := _wide_line(100.0)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -2)
+	place.add_child(words)
+	words.position.y = 6
+	var title := _label(Rules.text("hidden_souls"), "TitleLabel")
+	title.add_theme_font_size_override("font_size", 20)
+	words.add_child(title)
+	var note := _label(Rules.text("hidden_note", {"count": int(Rules.data.mystery_chest.stats_per_part)}), "SmallLabel")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 430
+	words.add_child(note)
+
+
+## A row of the list for something that is wider than one column.
+func _wide_line(height: float) -> Control:
+	var first := Control.new()
+	first.custom_minimum_size.y = height
+	_souls.add_child(first)
+	for i in _souls.columns - 1:
+		var empty := Control.new()
+		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE  # it lies over the wide thing
+		_souls.add_child(empty)
+	return first
 
 
 func _soul_need(id: String) -> String:
@@ -1015,7 +1068,7 @@ func _open_chest_list() -> void:
 	var rule: Dictionary = Rules.data.mystery_chest
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 6)
-	var note := _paragraph(Rules.text("chest_list_note", {"refund": int(rule.refund), "count": int(rule.stats_per_part), "brushes": int(rule.brushes)}))
+	var note := _paragraph(Rules.text("chest_list_note", {"count": int(rule.stats_per_part), "brushes": int(rule.brushes)}))
 	note.theme_type_variation = "SmallLabel"
 	note.custom_minimum_size.x = 640
 	lines.add_child(note)
@@ -1066,33 +1119,60 @@ func show_chest_find(found: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 14)
 	lines.add_child(row)
 	var title := Rules.text("chest_got_brushes", {"count": found.brushes.size()})
-	var texts: Array[Label] = []
-	if found.has("soul"):
-		var animal: Dictionary = Rules.animals_to_wear[found.soul]
-		var values := {"animal": Rules.item_name(animal), "count": found.count, "all": animal.parts.size(), "refund": found.get("refund", 0)}
-		title = Rules.text("chest_got_soul", values)
-		row.add_child(_icon("dna_" + found.soul, 130))
-		var kind := _label(Rules.text("rarity_" + animal.hidden), "")
+	if found.souls.size() == 1:
+		title = Rules.text("chest_got_soul", {"animal": Rules.item_name(Rules.animals_to_wear[found.souls[0].soul])})
+	elif found.souls.size() > 1:
+		title = Rules.text("chest_got_souls", {"count": found.souls.size()})
+	var hints := PackedStringArray()
+	for soul: Dictionary in found.souls:
+		var animal: Dictionary = Rules.animals_to_wear[soul.soul]
+		var card := _find_card(row, "dna_" + soul.soul, 110, Rules.item_name(animal), "")
+		var kind := _label(Rules.text("rarity_" + animal.hidden), "SmallLabel")
 		kind.add_theme_color_override("font_color", RARITY[animal.hidden])
-		texts.append(kind)
-		texts.append(_paragraph(Rules.text("chest_refund" if found.has("refund") else "chest_new_part", values)))
+		kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.add_child(kind)
+		if soul.has("shards"):
+			var gift := HBoxContainer.new()
+			gift.alignment = BoxContainer.ALIGNMENT_CENTER
+			gift.add_theme_constant_override("separation", 2)
+			card.add_child(gift)
+			gift.add_child(_label("+%d" % soul.shards, ""))
+			gift.add_child(_icon("shard", 26))
+		else:
+			var part := _label(Rules.text("chest_part", {"count": soul.count, "all": animal.parts.size()}), "")
+			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			card.add_child(part)
 	for id: String in found.brushes:
-		var card := VBoxContainer.new()
-		card.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_child(card)
-		var picture := _icon(id, 84)
-		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(picture)
-		card.add_child(_label(Rules.item_name(Rules.brushes[id]), "SmallLabel"))
-	texts.append(_paragraph(Rules.text("chest_brush_hint")))
-	for label in texts:
+		_find_card(row, id, 84, Rules.item_name(Rules.brushes[id]), "SmallLabel")
+	if found.souls.any(func(soul: Dictionary) -> bool: return not soul.has("shards")):
+		hints.append(Rules.text("chest_new_part"))
+	if found.souls.any(func(soul: Dictionary) -> bool: return soul.has("shards")):
+		hints.append(Rules.text("chest_shards", {"count": Game.shards}))
+	hints.append(Rules.text("chest_brush_hint"))
+	for hint in hints:
+		var label := _paragraph(hint)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(label)
 	var actions := [["close", Callable()], ["chest_again", chest_wanted.emit]]
-	if found.has("soul") and not found.has("refund"):
+	if not found.souls.is_empty():
 		actions.insert(1, ["soul_link", _open_souls])
 	_open_window(title, lines, actions)
 	_label_open_button("chest_again")
+
+
+## A picture with its name below.
+func _find_card(parent: Control, icon: String, size: float, title: String, style: String) -> VBoxContainer:
+	var card := VBoxContainer.new()
+	card.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_theme_constant_override("separation", 0)
+	parent.add_child(card)
+	var picture := _icon(icon, size)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.add_child(picture)
+	var label := _label(title, style)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(label)
+	return card
 
 
 func _ask_map() -> void:

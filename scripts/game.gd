@@ -29,6 +29,8 @@ var settings: Dictionary = {}
 var cheats := false
 ## Parts found in the mystery chest: "fox" -> 0 to 5. All monsters can wear them.
 var hidden_souls: Dictionary = {}
+## Earned with parts of complete hidden souls, and spent on missing ones.
+var shards := 0
 ## The try at the world map, or null before the first visit.
 var run: MapRun
 ## The highest world that can be chosen.
@@ -98,7 +100,7 @@ func save() -> void:
 	for monster in monsters:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
-		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "hidden_souls": hidden_souls, "settings": settings,
+		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "hidden_souls": hidden_souls, "shards": shards, "settings": settings,
 		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
@@ -182,6 +184,7 @@ func _use(saved: Variant) -> bool:
 	monsters = list
 	selected = monsters[clampi(int(saved.get("selected", 0)), 0, monsters.size() - 1)]
 	coins = maxi(0, int(saved.get("coins", 0)))
+	shards = maxi(0, int(saved.get("shards", 0)))
 	_take_counts(saved.get("eggs"), eggs, Rules.EGGS)
 	_take_counts(saved.get("fruits"), fruits, Rules.fruits.keys() + Rules.treasures.keys())
 	_take_counts(saved.get("brushes"), brushes, Rules.brushes.keys())
@@ -239,6 +242,7 @@ func _empty() -> void:
 	brushes = {}
 	stock = {}
 	hidden_souls = {}
+	shards = 0
 	run = null
 	worlds_open = 1
 	first_wins = []
@@ -596,9 +600,9 @@ func can_open_mystery_chest() -> bool:
 	return has_free_chest() or coins >= int(Rules.data.mystery_chest.price)
 
 
-## Pays and returns what was inside: always {"brushes": [ids]}, and with some luck also
-## "soul" (id) and "count" (parts), with "refund" instead of a new part if the soul was
-## complete. Empty without coins.
+## Pays and returns what was inside: {"brushes": [ids], "souls": [what _find_soul() says]}.
+## Every rarity has its own chance, so there can be up to three souls, the best one last.
+## Empty without coins.
 func open_mystery_chest() -> Dictionary:
 	if not can_open_mystery_chest():
 		return {}
@@ -609,23 +613,43 @@ func open_mystery_chest() -> Dictionary:
 		coins -= int(rule.price)
 	var ids: Array = Rules.brushes.keys()
 	ids.shuffle()
-	var found := {"brushes": ids.slice(0, int(rule.brushes))}
+	var found := {"brushes": ids.slice(0, int(rule.brushes)), "souls": []}
 	for id: String in found.brushes:
 		brushes[id] = brushes.get(id, 0) + 1
-	var what := Rules.pick(rule.chances)
-	if what != "none":
-		found.merge(_find_soul(Rules.hidden_animals.filter(func(id: String) -> bool: return Rules.animals_to_wear[id].hidden == what).pick_random()))
+	for rarity: String in rule.chances:
+		if randf() * 100.0 < rule.chances[rarity]:
+			found.souls.append(_find_soul(Rules.hidden_of(rarity).pick_random()))
 	_done()
 	return found
 
 
+## {"soul": id, "count": parts}, with "shards" instead of a new part if the soul was complete.
 func _find_soul(id: String) -> Dictionary:
 	var count := int(hidden_souls.get(id, 0))
-	if count >= Rules.animals_to_wear[id].parts.size():
-		coins += int(Rules.data.mystery_chest.refund)
-		return {"soul": id, "count": count, "refund": int(Rules.data.mystery_chest.refund)}
+	if is_soul_complete(id):
+		var gift := int(Rules.data.shards.duplicate[Rules.animals_to_wear[id].hidden])
+		shards += gift
+		return {"soul": id, "count": count, "shards": gift}
 	hidden_souls[id] = count + 1
 	return {"soul": id, "count": count + 1}
+
+
+func is_soul_complete(id: String) -> bool:
+	return hidden_souls.get(id, 0) >= Rules.animals_to_wear[id].parts.size()
+
+
+func can_unlock_soul(id: String) -> bool:
+	return id in Rules.hidden_animals and not is_soul_complete(id) and shards >= Rules.shard_price(id)
+
+
+## Pays with shards for all missing parts of a hidden soul.
+func unlock_soul(id: String) -> bool:
+	if not can_unlock_soul(id):
+		return false
+	shards -= Rules.shard_price(id)
+	hidden_souls[id] = Rules.animals_to_wear[id].parts.size()
+	_done()
+	return true
 
 
 # --- world map ---
@@ -800,9 +824,14 @@ func test_chest_coins() -> void:
 	_done()
 
 
+func test_shards() -> void:
+	shards += int(Rules.data.test_gifts.shards)
+	_done()
+
+
 ## Gives all parts of all hidden souls, or takes them away again.
 func test_hidden_souls() -> void:
-	var has_all := Rules.hidden_animals.all(func(id: String) -> bool: return hidden_souls.get(id, 0) >= Rules.animals_to_wear[id].parts.size())
+	var has_all := Rules.hidden_animals.all(is_soul_complete)
 	for id in Rules.hidden_animals:
 		hidden_souls[id] = 0 if has_all else Rules.animals_to_wear[id].parts.size()
 	for monster in monsters:

@@ -81,10 +81,10 @@ func _check_garden_menus(language: String) -> void:
 	await _check_screen("%s-garden-open-panels" % language)
 	_check("%s: the stats and the Naughty! button fit without scrolling or can be scrolled to" % language, _reachable(hud._naughty))
 	hud.prepare_spot("")
-	for entry: Array in [["shop", hud._open_shop], ["souls", hud._open_souls], ["codex", hud._open_codex], ["options", hud._open_options], ["help", hud._open_help],
+	for entry: Array in [["shop", hud._open_shop], ["souls", hud._open_souls], ["unlock", hud._ask_unlock.bind("lion")], ["codex", hud._open_codex], ["options", hud._open_options], ["help", hud._open_help],
 			["test", hud._open_test], ["animations", hud._open_animations], ["language", hud._open_language], ["rename", hud._ask_rename], ["password", hud._ask_cheat_password],
 			["hatch", hud._ask_hatch.bind("light")], ["release", hud._ask_release.bind(_game.selected)], ["naughty", hud._ask_punish], ["delete", hud._ask_start_over],
-			["chest", hud.open_chest], ["chest-list", hud._open_chest_list], ["chest-soul", hud.show_chest_find.bind({"brushes": ["brush0", "brush1"], "soul": "lion", "count": 1})]]:
+			["chest", hud.open_chest], ["chest-list", hud._open_chest_list], ["chest-soul", hud.show_chest_find.bind({"brushes": ["brush0", "brush1"], "souls": [{"soul": "fox", "count": 5, "shards": 3}, {"soul": "elephant", "count": 2}, {"soul": "lion", "count": 1}]})]]:
 		entry[1].call()
 		await _check_screen("%s-%s" % [language, entry[0]])
 	hud.close_window()

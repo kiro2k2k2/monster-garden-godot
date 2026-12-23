@@ -268,13 +268,14 @@ func open_chest() -> void:
 	await chest.open_up()
 	var pictures: Array[Sprite3D] = []
 	var ids: Array = found.brushes.duplicate()
-	if found.has("soul"):
-		ids.insert(1, "dna_" + found.soul)
+	for soul: Dictionary in found.souls:  # between the brushes
+		ids.insert(ids.size() - 1, "dna_" + soul.soul)
 	for i in ids.size():
 		pictures.append(_fly_out(ids[i], (i - (ids.size() - 1) * 0.5) * 0.85))
-	if found.has("soul"):
-		Sound.play({"rare": "chime", "epic": "bright", "legendary": "bright"}[Rules.animals_to_wear[found.soul].hidden])
-		var color: Color = Hud.RARITY[Rules.animals_to_wear[found.soul].hidden]
+	if not found.souls.is_empty():
+		var best: String = Rules.animals_to_wear[found.souls.back().soul].hidden
+		Sound.play("chime" if best == "rare" else "bright")
+		var color: Color = Hud.RARITY[best]
 		Effects.burst(self, chest.to_global(Vector3(0, 1.4, 0.2)), [color, color.lightened(0.5), Color.WHITE], 44, 2.6)
 	else:
 		Sound.play("chime")

@@ -31,6 +31,8 @@ static func create(id: String) -> Node3D:
 	match id:
 		"coin":
 			return _single(_coin())
+		"shard":
+			return _single(_shard())
 		"heart":
 			return _single(heart(Color("#e8447a"), Color("#ff8fae")))
 		"heart_broken":
@@ -632,6 +634,22 @@ static func _brush(hue: float) -> MeshPainter:
 	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.05, -0.06), Vector2(0.05, 0.03), Vector2(0.03, 0.04)]), PackedColorArray([Color("#c9d2d6")]), turn, 10)
 	p.ball(turn * Vector3(0, -0.14, 0), Vector3(0.075, 0.13, 0.075), color.lightened(0.15), color, turn, 12,
 		func(v: Vector3) -> Vector3: return Vector3(v.x * (0.75 + 0.25 * v.y), v.y, v.z * (0.75 + 0.25 * v.y)))
+	return p
+
+
+## A big purple crystal with two small ones.
+static func _shard() -> MeshPainter:
+	var p := MeshPainter.new()
+	var deep := Color("#8d1fd0")
+	var bright := Color("#f3b4ff")
+	for stone: Array in [[Vector3(0, 0, 0), 0.34, 0.15, -0.2], [Vector3(-0.17, -0.16, 0.06), 0.17, 0.08, 0.35], [Vector3(0.17, -0.17, 0.08), 0.14, 0.07, -0.6]]:
+		var high: float = stone[1]
+		var wide: float = stone[2]
+		var sides: Array[PackedColorArray] = []
+		for shade: float in [0.35, 0.75, 0.2, 0.5, 0.1, 0.6]:
+			sides.append(PackedColorArray([deep, deep.lerp(bright, shade * 0.5), deep.lerp(bright, shade), Color("#f8ecff")]))
+		p.lathe(stone[0], PackedVector2Array([Vector2(0, -high), Vector2(wide, -high * 0.35), Vector2(wide * 0.9, high * 0.45), Vector2(0, high)]),
+			sides[0], Basis(Vector3.BACK, stone[3]), 6, sides)
 	return p
 
 
