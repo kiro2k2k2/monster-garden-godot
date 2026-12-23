@@ -34,6 +34,10 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
+## How strong the rivals of each monster are in this world: monster seed as text -> its
+## stats when it entered. They stay the same until the next map, so training during the
+## run is a real advantage.
+var rival_stats: Dictionary = {}
 ## True until a map from before with its new number of rows is saved.
 var has_changed := false
 
@@ -97,6 +101,23 @@ func open_stops() -> Array[Vector2i]:
 func complete(stop: Vector2i) -> void:
 	cleared.append(stop)
 	place = stop
+
+
+## Fixes the strength of the rivals for this monster. Returns false if that was done before.
+func lock_rivals(monster: MonsterData) -> bool:
+	var id := str(monster.seed_number)
+	if rival_stats.has(id):
+		return false
+	var stats := {}
+	for stat in RACE_KINDS:
+		stats[stat] = monster.stats[stat]
+	rival_stats[id] = stats
+	return true
+
+
+## The stats the rivals of this monster are made from. Empty if it never entered.
+func rivals_of(monster: MonsterData) -> Dictionary:
+	return rival_stats.get(str(monster.seed_number), {})
 
 
 func is_over() -> bool:
@@ -274,7 +295,7 @@ func to_save() -> Dictionary:
 		"stops": stops, "lives": lives, "relics": relics, "special_used": special_used, "place": _pair(place),
 		"shifts": shifts.map(func(row: Array) -> Array: return row.map(func(move: Vector2) -> Array: return [snappedf(move.x, 0.01), snappedf(move.y, 0.01)])),
 		"ways": ways.map(func(way: Array) -> Array: return _pair(way[0]) + _pair(way[1])),
-		"cleared": cleared.map(_pair), "special_track": special_track,
+		"cleared": cleared.map(_pair), "special_track": special_track, "rival_stats": rival_stats,
 		"tracks": tracks.keys().map(func(stop: Vector2i) -> Array: return [stop.x, stop.y, tracks[stop]]),
 	}
 
@@ -327,6 +348,7 @@ static func from_save(saved: Variant) -> MapRun:
 	run._read_tracks(saved)
 	run.lives = clampi(int(saved.get("lives", 0)), 0, int(rule.lives))
 	run.special_used = saved.get("special_used") == true
+	run._read_rivals(saved.get("rival_stats"))
 	if run.open_stops().is_empty() and not run.is_over():
 		return null
 	if run.rows < int(rule.rows) and run.place.y < run.rows - 1:
@@ -390,6 +412,18 @@ func _read_tracks(saved: Dictionary) -> void:
 	if _is_track(saved.get("special_track"), int(Rules.data.map.special.parts)):
 		special_track.assign(saved.special_track)
 	_roll_tracks()
+
+
+## Maps from before have none. Then the rivals are fixed when the map is opened next.
+func _read_rivals(saved: Variant) -> void:
+	if saved is not Dictionary:
+		return
+	for id: String in saved:
+		var stats: Variant = saved[id]
+		if stats is Dictionary and _numbers(RACE_KINDS.map(func(stat: String) -> Variant: return stats.get(stat)), RACE_KINDS.size()):
+			rival_stats[id] = {}
+			for stat in RACE_KINDS:
+				rival_stats[id][stat] = float(stats[stat])
 
 
 static func _is_track(parts: Variant, count: int) -> bool:

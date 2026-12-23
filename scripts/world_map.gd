@@ -69,6 +69,8 @@ func _build(through_portal := false) -> void:
 		await get_tree().process_frame
 	if land:
 		land.free()
+	if not is_preview:
+		Game.enter_world()
 	land = MapLand.new(Game.run)
 	LandTheme.paint_sky(get_viewport(), Game.run.world)
 	add_child(land)

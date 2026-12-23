@@ -217,6 +217,16 @@ func random_relic(rarity: String, without: Array) -> String:
 	return "" if list.is_empty() else String(list.pick_random())
 
 
+## What these relics add to a stat of the monster. Each one gives its fixed amount or its
+## percentage of the monster's own stat, whichever is higher.
+func relic_bonus(ids: Array[String], monster: MonsterData, stat: String) -> float:
+	var bonus := 0.0
+	for id in ids:
+		if relics[id].effect.has(stat):
+			bonus += maxf(relics[id].effect[stat], monster.stats[stat] * relics[id].percent / 100.0)
+	return bonus
+
+
 func dna_for(stat: String) -> String:
 	return data.dna.animals.find_key(stat)
 

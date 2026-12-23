@@ -1096,8 +1096,8 @@
     "de": "Welt neu starten"
   },
   "map_restart_text": {
-    "en": "This throws away your current path, lives and relics and builds a brand new map. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock.",
-    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand."
+    "en": "This throws away your current path, lives and relics and builds a brand new map. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock. Your rivals then fit the stats your monster has now.",
+    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand. Deine Rivalen passen dann zu den Werten, die dein Monster jetzt hat."
   },
   "map_help": {
     "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom\nCamera button: fly freely",
@@ -1212,8 +1212,8 @@
     "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
   },
   "map_special_text": {
-    "en": "One against one with a fully holy or fully dark animal champion. It has {stats}% of your stats and +10 in your weakest one. Win a light or dark egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat {stats}% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "en": "One against one with a fully holy or fully dark animal champion. It has {stats}% of the stats you came to this island with and +10 in your weakest one. Win a light or dark egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat {stats}% der Statuswerte, mit denen du auf die Insel kamst, und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
   },
   "special_lost_text": {
     "en": "No reward, but it cost no life and no love. The Special Boss has left this map.",
@@ -1248,8 +1248,8 @@
     "de": "{name} hat {item} bekommen: {gifts}"
   },
   "map_special_wild_text": {
-    "en": "One against one with a holy or dark animal champion, or sometimes a Beast or King. It has {stats}% of your stats and +10 in your {weakest} weakest ones. Win its egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen heiligen oder dunklen Tier Champion, manchmal auch ein Beast oder König. Er hat {stats}% deiner Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne sein Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "en": "One against one with a holy or dark animal champion, or sometimes a Beast or King. It has {stats}% of the stats you came to this island with and +10 in your {weakest} weakest ones. Win its egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen heiligen oder dunklen Tier Champion, manchmal auch ein Beast oder König. Er hat {stats}% der Statuswerte, mit denen du auf die Insel kamst, und +10 in deinen {weakest} schwächsten. Gewinne sein Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
   },
   "race_mixed_text": {
     "en": "A race for two skills. The rivals on {world} are stronger. Places 1 to 3 win DNA and more coins, and sometimes a relic. A lower place costs 1 life.",
@@ -1264,8 +1264,8 @@
     "de": "Drei Fähigkeiten"
   },
   "map_special_dragon_text": {
-    "en": "One against one with a neutral champion in full dragon armour. It has all of your stats and +10 in your {weakest} weakest ones. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen neutralen Champion in voller Drachen Rüstung. Er hat alle deine Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "en": "One against one with a neutral champion in full dragon armour. It has all of the stats you came to this island with and +10 in your {weakest} weakest ones. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen neutralen Champion in voller Drachen Rüstung. Er hat alle Statuswerte, mit denen du auf die Insel kamst, und +10 in deinen {weakest} schwächsten. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
   },
   "champion_dragon": {
     "en": "Neutral Dragon",
@@ -1296,8 +1296,8 @@
     "de": "Alle vier Fähigkeiten"
   },
   "map_special_king_text": {
-    "en": "One against one with a Beast or a King. It has all of your stats and +10 in every skill. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen ein Beast oder einen König. Er hat alle deine Statuswerte und +10 in jeder Fähigkeit. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "en": "One against one with a Beast or a King. It has all of the stats you came to this island with and +10 in every skill. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen ein Beast oder einen König. Er hat alle Statuswerte, mit denen du auf die Insel kamst, und +10 in jeder Fähigkeit. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
   },
   "map_boss_last_text": {
     "en": "The last race of the game, over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and finish the game. The first win on Normal also gives a light or dark egg.",
@@ -1432,8 +1432,8 @@
     "de": "Relikte"
   },
   "codex_relics_note": {
-    "en": "Relics come from chests, relic events and won races on the world map. They last until your lives are gone. Their bonuses count in races.",
-    "de": "Relikte kommen aus Truhen, Relikt Events und gewonnenen Rennen auf der Weltkarte. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen."
+    "en": "Relics come from chests, relic events and won races on the world map. They last until your lives are gone. Their bonuses count in races. A percentage counts from the monster's own stat.",
+    "de": "Relikte kommen aus Truhen, Relikt Events und gewonnenen Rennen auf der Weltkarte. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen. Prozente zählen vom eigenen Wert des Monsters."
   },
   "race_parts": {
     "en": "This race has {count} parts: {parts}.",
@@ -1540,8 +1540,8 @@
     "de": "Nicht unter den ersten 3, also verlierst du 1 Leben und 1 Liebe. Der Stopp bleibt offen, du kannst es noch einmal versuchen."
   },
   "race_help": {
-    "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too.",
-    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch."
+    "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too. They stay as strong as they were when you came to this island, so training helps.",
+    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch. Sie bleiben so stark wie bei deiner Ankunft auf dieser Insel, also hilft Training."
   },
   "key_change_nitro": {
     "en": "Nitro key: {key}",

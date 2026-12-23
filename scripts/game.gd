@@ -682,6 +682,13 @@ func open_map() -> void:
 		_done()
 
 
+## The selected monster is on the island now: its rivals keep the strength they have at
+## this moment until the next map.
+func enter_world() -> void:
+	if run.lock_rivals(selected):
+		_done()
+
+
 func open_chest(stop: Vector2i) -> Dictionary:
 	var rule: Dictionary = Rules.data.map.chest
 	var found := {"coins": randi_range(int(rule.coins[0]), int(rule.coins[1]))}
@@ -693,10 +700,7 @@ func open_chest(stop: Vector2i) -> Dictionary:
 
 ## What the relics add to a stat.
 func relic_bonus(stat: String) -> float:
-	var bonus := 0.0
-	for id in run.relics:
-		bonus += Rules.relics[id].effect.get(stat, 0)
-	return bonus
+	return Rules.relic_bonus(run.relics, selected, stat)
 
 
 ## Up to three relics to choose from.

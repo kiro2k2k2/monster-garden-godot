@@ -41,9 +41,11 @@ var nitro := 0.0
 var nitro_max := 0.0
 var dash_cooldown := 6.0
 var dash_ready := 0.0
-## What the relics do, effect -> strength.
+## What the relics do, effect -> strength. For a stat it is what they add to it.
 var effects: Dictionary = {}
 
+## The stats of the player that the rivals are made from, see MapRun.rival_stats.
+var _measure: Dictionary
 ## The numbers of the island, see worlds.json.
 var _world: Dictionary
 var _rule: Dictionary = Rules.data.race
@@ -51,14 +53,18 @@ var _next_gas := 0.0
 
 
 ## "main" is the kind of the race, like "run" or "run+swim", and "row" its row on the map: later rivals are stronger.
-## It can also be "boss", with a difficulty, or "special".
-func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int, difficulty := "normal", world := 1) -> void:
+## It can also be "boss", with a difficulty, or "special". Without "measure" the rivals fit the stats of now.
+func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int, difficulty := "normal", world := 1, measure := {}) -> void:
 	_world = Rules.world(world)
+	_measure = measure if not measure.is_empty() else monster.stats
 	track = RaceTrack.new(parts)
 	for id in relics:
 		var effect: Dictionary = Rules.relics[id].effect
 		for what: String in effect:
-			effects[what] = effects.get(what, 0.0) + effect[what]
+			if what not in MapRun.RACE_KINDS:
+				effects[what] = effects.get(what, 0.0) + effect[what]
+	for stat in MapRun.RACE_KINDS:
+		effects[stat] = Rules.relic_bonus(relics, monster, stat)
 	player = Racer.new()
 	player.data = monster
 	player.is_player = true
@@ -79,7 +85,7 @@ func _add_rivals(main: String, row: int, difficulty: String) -> void:
 	var rule: Dictionary = _rule.rivals
 	var average := 0.0
 	for stat in MapRun.RACE_KINDS:
-		average += player.data.stats[stat] / 4.0
+		average += _measure[stat] / 4.0
 	var names: Array = rule.names.duplicate()
 	names.shuffle()
 	for i in int(rule.count):
@@ -112,7 +118,7 @@ func _plan(racer: Racer) -> void:
 	racer.wave = randf() * TAU
 
 
-## The Special Boss: a holy or dark animal that copies most of the player's stats and
+## The Special Boss: a holy or dark animal that copies most of the stats the player came with and
 ## is much better at the weakest ones.
 func _add_champion() -> void:
 	var rule: Dictionary = Rules.data.map.special
@@ -121,9 +127,9 @@ func _add_champion() -> void:
 	racer.data = MonsterData.hatch("basic")
 	var weakest := MapRun.RACE_KINDS.duplicate()
 	weakest.shuffle()
-	weakest.sort_custom(func(a: String, b: String) -> bool: return player.data.stats[a] < player.data.stats[b])
+	weakest.sort_custom(func(a: String, b: String) -> bool: return _measure[a] < _measure[b])
 	for stat in MapRun.RACE_KINDS:
-		racer.data.stats[stat] = player.data.stats[stat] * _world.special.stats
+		racer.data.stats[stat] = _measure[stat] * _world.special.stats
 	for stat in weakest.slice(0, int(_world.special.weakest)):
 		racer.data.stats[stat] += rule.weakest_bonus
 	for stat in MapRun.RACE_KINDS:

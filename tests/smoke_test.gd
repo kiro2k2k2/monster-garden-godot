@@ -907,6 +907,69 @@ func _finish_race(sim: RefCounted, plays: bool) -> int:
 	return sim.rank(sim.player)
 
 
+func _check_relic_percent() -> void:
+	var good := true
+	# [own stat, +3 or 10%, +6 or 20%]
+	for row: Array in [[1.0, 3.0, 6.0], [30.0, 3.0, 6.0], [50.0, 5.0, 10.0], [100.0, 10.0, 20.0]]:
+		for pair: Array in [["swift", "wind", "run"], ["grapple", "pick", "climb"], ["flipper", "trident", "swim"], ["feather", "hawk", "fly"]]:
+			for i in 2:
+				var one: Array[String] = [pair[i]]
+				var sim := _new_race(one, row[0])
+				for stat: String in ["run", "climb", "swim", "fly"]:
+					good = good and is_equal_approx(sim.stat_value(stat) - _new_race([] as Array[String], row[0]).stat_value(stat), row[1 + i] if stat == pair[2] else 0.0)
+		var crest: Array[String] = ["crest", "flipper"]
+		var both := _new_race(crest, row[0])
+		good = good and is_equal_approx(both.effects.fly, row[2]) and is_equal_approx(both.effects.swim, row[1] + row[2])
+	_check("stat relics give their fixed amount or their percentage, whichever is higher", good)
+	# The map shows the same bonus as the race uses.
+	var before: Object = _game.run
+	var swim: float = _game.selected.stats.swim
+	_game.run = load("res://scripts/map_run.gd").create()
+	_game.run.relics.assign(["trident", "lungs"])
+	_game.selected.stats.swim = 80.0
+	_check("the map shows the percentage too", is_equal_approx(_game.relic_bonus("swim"), 16.0) and _game.relic_bonus("run") == 0.0 and _game.relic_bonus("stamina") == 0.0)
+	_game.selected.stats.swim = swim
+	_game.run = before
+
+
+## The rivals fit the stats the monster had when it entered the world.
+func _check_fixed_rivals() -> void:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var data: GDScript = load("res://scripts/monster_data.gd")
+	var monster = data.hatch("basic")
+	var other = data.hatch("basic")
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = 20.0
+		other.stats[stat] = 50.0
+	var run: Object = maps.create()
+	var good: bool = run.lock_rivals(monster)
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = 30.0
+	good = good and not run.lock_rivals(monster) and run.lock_rivals(other)
+	run = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+	good = good and run.rivals_of(monster).run == 20.0 and run.rivals_of(other).fly == 50.0
+	_check("rivals stay at 20 when the monster trains to 30, also after a restart, each monster has its own", good)
+	_check("a new map forgets them, damaged or missing ones are ignored", maps.create(run, 2).rival_stats.is_empty()
+		and maps.from_save(run.to_save().merged({"rival_stats": {"5": {"run": 3}, "6": 7}}, true)).rival_stats.is_empty()
+		and maps.from_save(run.to_save().merged({"rival_stats": null}, true)).rival_stats.is_empty())
+	var none: Array[String] = []
+	var parts: Array[String] = ["run", "swim"]
+	var strength := func(kind: String, measure: Dictionary) -> float:
+		var sum := 0.0
+		for i in 40:
+			var sim = load("res://scripts/race_sim.gd").new(parts, monster, none, kind, 3, "normal", 1, measure)
+			for stat: String in sim.racers[1].base:
+				sum += pow((sim.racers[1].base[stat] - 2.0) / 1.1, 2.0) / 160.0
+		return sum
+	good = true
+	for kind: String in ["run", "boss", "special"]:
+		var fixed: float = strength.call(kind, run.rivals_of(monster))
+		var growing: float = strength.call(kind, {})
+		var expected := (30.0 * 0.9 + 2.5) / (20.0 * 0.9 + 2.5) if kind == "special" else 1.5
+		good = good and absf(growing / fixed - expected) < 0.06
+	_check("races, the boss and the Special Boss all use the fixed strength", good)
+
+
 func _check_boss_rules() -> void:
 	var none: Array[String] = []
 	var parts: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
@@ -1234,6 +1297,8 @@ func _check_race_rules() -> void:
 	sim.player.data.stats.run = 19.0
 	sim.step(0.02, false)
 	_check("relics: nitro +3 s, dash 1 s sooner, +6 stats, climbing with the run stat", is_equal_approx(sim.nitro_max, 6.0) and is_equal_approx(sim.dash_cooldown, 5.0) and is_equal_approx(sim.player.speed, 7.5))
+	_check_relic_percent()
+	_check_fixed_rivals()
 	worn = ["cloud", "gust", "thunder"]
 	sim = _new_race(worn, 16.0, "fly")
 	sim.nitro = 1.0
@@ -1440,6 +1505,8 @@ func _check_world_map() -> void:
 	var coins: int = _game.coins
 	_check("nothing is chosen at first, the box only gives the hint", world.hud.chosen() == NOWHERE)
 	world.hud.show_stop(Vector2i(1, 0))
+	var entered: Dictionary = _game.run.rivals_of(_game.selected).duplicate()
+	_check("opening the map fixes the rivals", entered.size() == 4 and is_equal_approx(entered.run, _game.selected.stats.run))
 	_check("a race can be chosen on the map", world.hud.chosen() == Vector2i(1, 0))
 	world.hud.show_stop(NOWHERE)
 	_check("and given up again", world.hud.chosen() == NOWHERE)
@@ -1472,6 +1539,9 @@ func _check_world_map() -> void:
 	world.go(world.land.SPECIAL, "")
 	_check("the Special Boss can be tried once", _game.run.special_used and not world.hud.is_window_open())
 
+	# Training during the run changes nothing for the rivals.
+	_game.selected.stats.run += 7.0
+	_game.save()
 	# Closing and starting the game keeps the place on the map.
 	var before := JSON.stringify(_game.run.to_save())
 	_rebuild_garden()
@@ -1481,6 +1551,7 @@ func _check_world_map() -> void:
 	world = _garden.world
 	await _until_map_free()
 	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
+	_check("the rivals are still the ones from the start of the run", _game.run.rivals_of(_game.selected) == entered and _game.selected.stats.run >= entered.run + 7.0)
 	for i in 4:
 		world.finish_race(_game.run.open_stops()[0], true, "normal")
 		await _until_map_free()
@@ -1497,11 +1568,14 @@ func _check_world_map() -> void:
 	_check("the boss gives the Monkey King Staff and an injector", _game.fruits.monkeystaff == staffs + 1 and _game.dna.injector.light >= 1)
 	_check("after the portal the monster can be seen in full size", world.monster.visible and world.monster.scale.is_equal_approx(Vector3.ONE) and world.hud.visible and world.rig.target == world.monster and world.rig.keys_enabled)
 	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and "noob" in _game.first_wins and _game.worlds_open == 2)
+	_check("the rivals of the next world fit the stats of now", _game.run.rivals_of(_game.selected).run == _game.selected.stats.run)
+	_game.selected.stats.run += 2.0
 	_check("then a new map begins with the same relics", _game.run.cleared.is_empty() and _game.run.relics.size() >= relics and relics > 0 and _at_stop(world, Vector2i(1, -1)))
 	for i in 3:
 		world.finish_race(_game.run.open_stops()[0], false, "normal")
 		await _until_map_free()
 	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
+	_check("after a lost run the rivals fit the stats of now", _game.run.rivals_of(_game.selected).run == _game.selected.stats.run)
 	await _check_volcano(world)
 	await _check_canyon(world)
 	await _check_moon(world)
