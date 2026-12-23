@@ -22,7 +22,8 @@ var brushes: Dictionary = {}
 var dna: Dictionary = {}
 var stock: Dictionary = {}
 ## Volumes from 0 to 1, the chosen song, the language ("" = not chosen yet), and if
-## the tutorial was seen and its gift was given.
+## the tutorial was seen and its gift was given. "free_chest" is the gift for the first
+## won race: "" (no win yet), "won", "shown" or "used".
 var settings: Dictionary = {}
 ## If the tester tools are shown. Off at every start and never saved.
 var cheats := false
@@ -223,6 +224,8 @@ func _use(saved: Variant) -> bool:
 		for option: String in ["tutorial_done", "tutorial_gift"]:
 			if saved_settings.get(option) is bool:
 				settings[option] = saved_settings[option]
+		if saved_settings.get("free_chest") in ["won", "shown", "used"]:
+			settings.free_chest = saved_settings.free_chest
 	return true
 
 
@@ -240,7 +243,7 @@ func _empty() -> void:
 	worlds_open = 1
 	first_wins = []
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
-		"language": "", "tutorial_done": false, "tutorial_gift": false,
+		"language": "", "tutorial_done": false, "tutorial_gift": false, "free_chest": "",
 		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
 	Rules.language = "en"
 	dna = {}
@@ -549,21 +552,18 @@ func next_song() -> void:
 # --- shop ---
 
 func can_buy(id: String) -> bool:
-	return coins >= Rules.price(id) and (Rules.brushes.has(id) or int(stock.get(id, 0)) > 0)
+	return int(stock.get(id, 0)) > 0 and coins >= Rules.price(id)
 
 
 func buy(id: String) -> bool:
 	if not can_buy(id):
 		return false
 	coins -= Rules.price(id)
-	if Rules.brushes.has(id):
-		brushes[id] = brushes.get(id, 0) + 1
+	stock[id] = int(stock[id]) - 1
+	if id.begins_with("egg_"):
+		eggs[id.trim_prefix("egg_")] += 1
 	else:
-		stock[id] = int(stock[id]) - 1
-		if id.begins_with("egg_"):
-			eggs[id.trim_prefix("egg_")] += 1
-		else:
-			fruits[id] = fruits.get(id, 0) + 1
+		fruits[id] = fruits.get(id, 0) + 1
 	_done()
 	return true
 
@@ -575,27 +575,46 @@ func restock() -> void:
 
 # --- mystery chest ---
 
+## The gift for the first won race. It waits until the player opens the chest.
+func has_free_chest() -> bool:
+	return settings.free_chest in ["won", "shown"]
+
+
+## Once per player: later wins change nothing.
+func _count_win() -> void:
+	if settings.free_chest == "":
+		settings.free_chest = "won"
+
+
+## The player was told about the gift and saw where the chest is.
+func free_chest_shown() -> void:
+	settings.free_chest = "shown"
+	save()
+
+
 func can_open_mystery_chest() -> bool:
-	return coins >= int(Rules.data.mystery_chest.price)
+	return has_free_chest() or coins >= int(Rules.data.mystery_chest.price)
 
 
-## Pays and returns what was inside: {"brushes": [ids]} or {"soul": id, "count": parts},
-## with "refund" instead of a new part if the soul was complete. Empty without coins.
+## Pays and returns what was inside: always {"brushes": [ids]}, and with some luck also
+## "soul" (id) and "count" (parts), with "refund" instead of a new part if the soul was
+## complete. Empty without coins.
 func open_mystery_chest() -> Dictionary:
 	if not can_open_mystery_chest():
 		return {}
 	var rule: Dictionary = Rules.data.mystery_chest
-	coins -= int(rule.price)
-	var found := {}
-	var what := Rules.pick(rule.chances)
-	if what == "brushes":
-		var ids: Array = Rules.brushes.keys()
-		ids.shuffle()
-		found.brushes = ids.slice(0, randi_range(int(rule.brushes[0]), int(rule.brushes[1])))
-		for id: String in found.brushes:
-			brushes[id] = brushes.get(id, 0) + 1
+	if has_free_chest():
+		settings.free_chest = "used"
 	else:
-		found = _find_soul(Rules.hidden_animals.filter(func(id: String) -> bool: return Rules.animals_to_wear[id].hidden == what).pick_random())
+		coins -= int(rule.price)
+	var ids: Array = Rules.brushes.keys()
+	ids.shuffle()
+	var found := {"brushes": ids.slice(0, int(rule.brushes))}
+	for id: String in found.brushes:
+		brushes[id] = brushes.get(id, 0) + 1
+	var what := Rules.pick(rule.chances)
+	if what != "none":
+		found.merge(_find_soul(Rules.hidden_animals.filter(func(id: String) -> bool: return Rules.animals_to_wear[id].hidden == what).pick_random()))
 	_done()
 	return found
 
@@ -719,6 +738,7 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 		elif randf() < Rules.data.map.boss[difficulty].egg:
 			found.egg = Rules.EGGS.pick_random()
 	run.complete(stop)
+	_count_win()
 	return _receive(found)
 
 
@@ -745,6 +765,8 @@ func lose_race() -> void:
 ## A holy champion leaves a light egg, a dark one a dark egg, a wild one a basic egg.
 func finish_special(won: bool, egg: String) -> Dictionary:
 	run.special_used = true
+	if won:
+		_count_win()
 	var coins: Array = Rules.world(run.world).special.coins
 	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": egg} if won else {})
 

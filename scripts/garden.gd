@@ -54,6 +54,8 @@ func _ready() -> void:
 	hud.map_wanted.connect(open_map)
 	hud.ending_wanted.connect(watch_ending)
 	hud.chest_wanted.connect(open_chest)
+	hud.chest_area = _chest_area
+	hud.chest_look_wanted.connect(_look_at_chest)
 	_build_jukebox()  # first, so that no monster appears inside it
 	_build_chest()
 	for data in Game.monsters:
@@ -189,6 +191,7 @@ func close_map() -> void:
 	_show_surroundings.call_deferred()
 	selected_monster().refresh_look()
 	hud.refresh(busy, _can_feed())
+	hud.offer_free_chest()
 
 
 ## Sky, sea and horizon follow the island of the player's map.
@@ -233,6 +236,22 @@ func _build_chest() -> void:
 	island.obstacles.append(Vector3(CHEST.x, CHEST.y, 0.9))
 
 
+## Where the chest is on the screen.
+func _chest_area() -> Rect2:
+	var middle := chest.to_global(MysteryChest.MIDDLE)
+	var place := rig.camera.unproject_position(middle)
+	var side := rig.camera.unproject_position(middle + rig.camera.global_basis.x * MysteryChest.CLICK_RADIUS)
+	return Rect2(place, Vector2.ZERO).grow(place.distance_to(side))
+
+
+## Below the middle, so that there is room for words above it.
+func _look_at_chest(on: bool) -> void:
+	if on:
+		rig.look_at_place(chest.global_position + Vector3(0, 1.7, 0), 8.0)
+	else:
+		rig.reset()
+
+
 func _hits_chest(screen: Vector2) -> bool:
 	return _hits(screen, chest.to_global(MysteryChest.MIDDLE), MysteryChest.CLICK_RADIUS)
 
@@ -248,7 +267,9 @@ func open_chest() -> void:
 	rig.look_at_place(chest.global_position + Vector3(0, 1.0, 0), 6.5)
 	await chest.open_up()
 	var pictures: Array[Sprite3D] = []
-	var ids: Array = found.brushes if found.has("brushes") else ["dna_" + found.soul]
+	var ids: Array = found.brushes.duplicate()
+	if found.has("soul"):
+		ids.insert(1, "dna_" + found.soul)
 	for i in ids.size():
 		pictures.append(_fly_out(ids[i], (i - (ids.size() - 1) * 0.5) * 0.85))
 	if found.has("soul"):

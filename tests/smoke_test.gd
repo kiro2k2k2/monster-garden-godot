@@ -138,13 +138,20 @@ func _check_shop() -> void:
 	_check("shop always has 3 or more kinds of fruit", fair)
 	_game.stock = {"apple": 1, "egg_dark": 1}
 	_game.coins = 1000
-	var paid: int = _rules.price("apple") + _rules.price("egg_dark") + _rules.price("brush3")
-	_check("buying a fruit, an egg and a brush works", _game.buy("apple") and _game.buy("egg_dark") and _game.buy("brush3"))
+	var paid: int = _rules.price("apple") + _rules.price("egg_dark")
+	_check("buying a fruit and an egg works", _game.buy("apple") and _game.buy("egg_dark"))
 	_check("it costs the right price", _game.coins == 1000 - paid)
-	_check("the things arrive", _game.fruits.apple == 4 and _game.eggs.dark == 2 and _game.brushes.brush3 == 1)
+	_check("the things arrive", _game.fruits.apple == 4 and _game.eggs.dark == 2)
 	_check("sold out things can't be bought", not _game.buy("apple") and not _game.buy("mango"))
+	_check("brushes can't be bought", not _game.buy("brush3") and _game.brushes.is_empty())
+	_garden.hud._open_shop()
+	var pictures: Array = _garden.hud._shop_grid.find_children("*", "TextureRect", true, false).map(func(part: TextureRect) -> String: return part.texture.resource_path)
+	_check("and the shop doesn't show them", pictures.size() > 10 and not pictures.any(func(path: String) -> bool: return "brush" in path))
+	_garden.hud.close_window()
 	_game.coins = 5
-	_check("too few coins can't buy", not _game.buy("brush1") and _game.coins == 5)
+	_game.stock = {"apple": 1}
+	_check("too few coins can't buy", not _game.buy("apple") and _game.coins == 5)
+	_game.brushes.brush3 = 1
 
 
 # --- raising ---
@@ -519,12 +526,12 @@ func _check_mystery_chest() -> void:
 	var hud: Node = _garden.hud
 	_game.test_reset_stats()
 	_game.hidden_souls.clear()
-	_game.coins = 499
-	_check("a chest costs 500 coins", _game.open_mystery_chest().is_empty() and _game.coins == 499)
-	_game.coins = 500
-	_check("with 500 coins it opens", not _game.open_mystery_chest().is_empty() and _game.coins == 0)
+	_game.coins = 249
+	_check("a chest costs 250 coins", _game.open_mystery_chest().is_empty() and _game.coins == 249)
+	_game.coins = 250
+	_check("with 250 coins it opens", not _game.open_mystery_chest().is_empty() and _game.coins == 0)
 
-	var sum: float = _rules.data.mystery_chest.chances.brushes
+	var sum: float = _rules.data.mystery_chest.chances.none
 	for id: String in _rules.hidden_animals:
 		sum += _rules.soul_chance(id)
 	_check("the chances in the list add up to 100", is_equal_approx(sum, 100.0) and _rules.soul_chance("fox") > _rules.soul_chance("panda") and _rules.soul_chance("panda") > _rules.soul_chance("lion"))
@@ -532,20 +539,18 @@ func _check_mystery_chest() -> void:
 	var good := true
 	for i in 3000:
 		_game.hidden_souls.clear()
-		_game.coins = 500
+		_game.coins = 250
 		var before: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 		var found: Dictionary = _game.open_mystery_chest()
 		var after: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
-		var what: String = found.get("soul", "brushes")
+		var what: String = found.get("soul", "none")
 		count[what] = count.get(what, 0) + 1
-		if what == "brushes":
-			good = good and found.brushes.size() in [2, 3] and after - before == found.brushes.size() and _game.hidden_souls.is_empty()
-		else:
-			good = good and after == before and _game.hidden_souls == {what: 1} and _game.coins == 0
+		good = good and found.brushes.size() == 2 and found.brushes[0] != found.brushes[1] and after - before == 2 and _game.coins == 0
+		good = good and _game.hidden_souls == ({} if what == "none" else {what: 1})
 	for what: String in count:
-		var chance: float = _rules.data.mystery_chest.chances.brushes if what == "brushes" else _rules.soul_chance(what)
+		var chance: float = _rules.data.mystery_chest.chances.none if what == "none" else _rules.soul_chance(what)
 		good = good and absf(count[what] / 30.0 - chance) < 3.5
-	_check("a chest holds 2 or 3 brushes or one part, as often as the list says", good and count.size() == 7)
+	_check("a chest always holds 2 brushes, and one part as often as the list says", good and count.size() == 7)
 
 	_game.hidden_souls = {"lion": 4}
 	_game.coins = 0
@@ -583,13 +588,64 @@ func _check_mystery_chest() -> void:
 		hud._open_souls()
 		await process_frame
 	hud.close_window()
-	_game.coins = 700
+	_game.coins = 450
 	_garden.open_chest()
 	_check("opening the chest costs the coins at once", _game.coins in [200, 400] and _garden.busy)
 	await _until_free()
 	_check("then the window shows what was inside", hud.is_window_open())
 	hud.close_window()
 	_game.hidden_souls.clear()
+	await _check_free_chest(hud)
+
+
+## The gift for the first won race: congratulations, a hand at the chest, free once.
+func _check_free_chest(hud: Node) -> void:
+	_game.settings.free_chest = ""
+	hud.offer_free_chest()
+	_check("without a won race there is no gift", not hud.is_window_open() and not _game.has_free_chest())
+	_game.new_map()
+	_game.win_race(Vector2i(0, 0), 3)
+	_game.save()
+	_game.start()
+	_check("the first won race gives a free chest, and it is saved", _game.settings.free_chest == "won" and _game.has_free_chest())
+	_rebuild_garden()
+	await process_frame
+	hud = _garden.hud
+	_check("the garden congratulates, also after closing the game", hud._window != null and hud._tutorial == null)
+	hud._window.find_children("*", "Button", true, false)[0].pressed.emit()
+	for i in 60:
+		await process_frame
+	var hole: Rect2 = hud._tutorial.hole()
+	var chest: Vector2 = root.get_camera_3d().unproject_position(_garden.chest.to_global(_garden.chest.MIDDLE))
+	_check("then the hand points at the chest, and the words don't cover it", hole.has_point(chest) and Rect2(Vector2.ZERO, hud._root.size).encloses(hole)
+		and not hud._tutorial._card.get_global_rect().intersects(hole))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = hole.position - Vector2(30, 30)
+	hud._tutorial._gui_input(click)
+	_check("a click beside the chest does nothing", hud._tutorial != null)
+	click.position = hole.get_center()
+	hud._tutorial._gui_input(click)
+	_check("a click on it opens its menu", hud._tutorial == null and hud._window != null)
+	hud.close_window()
+	_rebuild_garden()
+	await process_frame
+	hud = _garden.hud
+	_check("the message comes only once, but the chest stays free", not hud.is_window_open() and _game.has_free_chest())
+	_game.coins = 0
+	_garden.open_chest()
+	_check("the free chest costs nothing", _garden.busy and _game.coins in [0, 200] and _game.settings.free_chest == "used")
+	await _until_free()
+	hud.close_window()
+	_game.coins = 0
+	_game.win_race(Vector2i(0, 1), 1)
+	_game.finish_special(true, "dark")
+	_game.coins = 249
+	_check("later wins give no other one", _game.settings.free_chest == "used" and not _game.can_open_mystery_chest())
+	_game.hidden_souls.clear()
+	_game.run = null
+	_game.save()
 
 
 func _check_sound() -> void:
@@ -609,7 +665,7 @@ func _check_sound() -> void:
 	_game.choose_song("lull")
 	_game.start()
 	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull", "key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE,
-		"language": "en", "tutorial_done": true, "tutorial_gift": true})
+		"language": "en", "tutorial_done": true, "tutorial_gift": true, "free_chest": ""})
 	_game.set_volume("music", 0.5)
 
 
@@ -807,7 +863,7 @@ func _check_boss_rules() -> void:
 		sim.step(0.02, false)
 		for racer: RefCounted in sim.racers.slice(1):
 			used[racer] = used.get(racer, 0.0) + (0.02 if racer.is_using_nitro else 0.0)
-	_check("Rex has 6 seconds of nitro, the other boss rivals 2", absf(used[sim.racers[1]] - 6.0) < 0.1 and absf(used[sim.racers[2]] - 2.0) < 0.1)
+	_check("Rex and the other boss rivals have 3 seconds of nitro", absf(used[sim.racers[1]] - 3.0) < 0.1 and absf(used[sim.racers[2]] - 3.0) < 0.1)
 	sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "run", 0)
 	var rival: RefCounted = sim.racers[1]
 	var chases: Array[bool] = []
@@ -818,6 +874,22 @@ func _check_boss_rules() -> void:
 		sim.step(0.001, false)
 		chases.append(rival.is_using_nitro)
 	_check("a rival 10% behind gets nitro until it is 5% behind", chases == [false, true, true, true, false, false, false])
+	sim = load("res://scripts/race_sim.gd").new(parts, monster, none, "run", 0, "normal", 4)
+	rival = sim.racers[1]
+	chases.clear()
+	for gap: float in [0.11, 0.19, 0.21, 0.15, 0.11, 0.09, 0.15]:
+		rival.nitro_from = 99.0
+		sim.player.distance = sim.track.length * 0.5
+		rival.distance = sim.player.distance - gap * sim.track.length
+		sim.step(0.001, false)
+		chases.append(rival.is_using_nitro)
+	_check("on Moon Island only from 20% until 10%", chases == [false, false, true, true, true, false, false])
+	var short := true
+	for world in [1, 2, 3, 4]:
+		for kind: String in ["run", "boss", "special"]:
+			for racer: RefCounted in load("res://scripts/race_sim.gd").new(parts, monster, none, kind, 0, "normal", world).racers.slice(1):
+				short = short and racer.nitro_seconds == 3
+	_check("every rival on every island has 3 seconds of nitro", short)
 	_check("the Special Boss is alone, has 90% of the stats and 10 more in the weakest", fair and sides.size() == 2)
 
 
@@ -859,8 +931,8 @@ func _check_volcano_rules() -> void:
 				speeds[world - 1] += (racer.base.run - 2.0) * (racer.base.run - 2.0)
 			var needs: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> int: return _rules.animals_to_wear[racer.data.equip.values()[0]].needs.size())
 			needs.sort()
-			dressed = dressed and needs == ([1, 1, 1, 1, 2] if world == 1 else [2, 2, 2, 2, 3]) and sim.racers[1].nitro_seconds == 6 and sim.racers[2].nitro_seconds == world + 1
-	_check("Volcano Island rivals are 10% stronger, have 3 seconds of nitro and other costumes", dressed and absf(speeds[1] / speeds[0] - 1.1) < 0.04)
+			dressed = dressed and needs == ([1, 1, 1, 1, 2] if world == 1 else [2, 2, 2, 2, 3])
+	_check("Volcano Island rivals are 10% stronger and have other costumes", dressed and absf(speeds[1] / speeds[0] - 1.1) < 0.04)
 	var eggs := {}
 	var copied := true
 	for i in 80:
@@ -903,8 +975,8 @@ func _check_canyon_rules() -> void:
 		var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "boss", 9, "normal", 3)
 		var needs: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> int: return _rules.animals_to_wear[racer.data.equip.values()[0]].needs.size())
 		needs.sort()
-		dressed = dressed and needs == [2, 3, 3, 3, 3] and sim.racers[1].nitro_seconds == 6 and sim.racers[2].nitro_seconds == 4
-	_check("Canyon Island rivals have 4 seconds of nitro and the big costumes", dressed)
+		dressed = dressed and needs == [2, 3, 3, 3, 3]
+	_check("Canyon Island rivals have the big costumes", dressed)
 	var champion: RefCounted = load("res://scripts/race_sim.gd").new(track, monster, none, "special", 0, "normal", 3).racers[1]
 	_check("its Special Boss is a neutral dragon with all stats and 10 more in the three weakest", champion.egg == "basic" and champion.data.align == 0.0 and champion.data.equip.values().all(func(id: String) -> bool: return id == "dragon")
 		and champion.data.equip.size() >= 5 and is_equal_approx(champion.data.stats.climb, 50.0) and is_equal_approx(champion.data.stats.run, 50.0) and is_equal_approx(champion.data.stats.fly, 50.0))
@@ -956,8 +1028,8 @@ func _check_moon_rules() -> void:
 	for i in 30:
 		var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "boss", 9, "normal", 4)
 		var worn: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> String: return racer.data.equip.values()[0])
-		dressed = dressed and worn[0] == "dragon" and worn.count("dragon") == 1 and worn.slice(1).all(func(id: String) -> bool: return _rules.animals_to_wear[id].needs.size() == 3) and sim.racers[2].nitro_seconds == 5
-	_check("on Moon Island Rex is the dragon and the others have 5 seconds of nitro", dressed)
+		dressed = dressed and worn[0] == "dragon" and worn.count("dragon") == 1 and worn.slice(1).all(func(id: String) -> bool: return _rules.animals_to_wear[id].needs.size() == 3)
+	_check("on Moon Island Rex is the dragon", dressed)
 	var champion: RefCounted = load("res://scripts/race_sim.gd").new(track, monster, none, "special", 0, "normal", 4).racers[1]
 	_check("its Special Boss is a Beast or a King with 10 more in all four", champion.data.beast_level > 0 and ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return is_equal_approx(champion.data.stats[stat], monster.stats[stat] + 10.0)))
 
@@ -1363,6 +1435,9 @@ func _check_world_map() -> void:
 	await process_frame
 	_check("back in the garden everything goes on", _garden.world == null and _garden.island.visible and _garden.hud.visible and root.get_camera_3d() == _garden.rig.camera
 		and _garden.selected_monster().process_mode == Node.PROCESS_MODE_INHERIT)
+	_check("and after the first wins the gift is waiting there", _game.settings.free_chest == "won" and _garden.hud._window != null)
+	_garden.hud.close_window()
+	_game.settings.free_chest = "used"
 
 
 ## Sky, sea and horizon of the garden follow the island of the map, the garden stays.

@@ -23,10 +23,6 @@
     "en": "Not in stock",
     "de": "Ausverkauft"
   },
-  "you_have": {
-    "en": "You have {count}",
-    "de": "Du hast {count}"
-  },
   "in_stock": {
     "en": "You have {count} · In stock: {stock}",
     "de": "Du hast {count} · Vorrätig: {stock}"
@@ -70,10 +66,6 @@
   "dna": {
     "en": "DNA",
     "de": "DNA"
-  },
-  "brushes": {
-    "en": "COLOR BRUSHES · always in stock · 100 coins each",
-    "de": "FARB PINSEL · immer auf Lager · je 100 Gold"
   },
   "stat_run": {
     "en": "Run",
@@ -484,8 +476,48 @@
     "de": "Geheimnisvolle Truhe"
   },
   "chest_text": {
-    "en": "Something is rattling inside! Open it for {price} coins. You find colour brushes or one part of a hidden animal soul that no stat can unlock.",
-    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest Farbpinsel oder ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+    "en": "Something is rattling inside! Open it for {price} coins. You always find {brushes} random colour brushes, and with some luck also a part of a hidden animal soul that no stat can unlock.",
+    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest immer {brushes} zufällige Farbpinsel und mit etwas Glück auch ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+  },
+  "chest_text_free": {
+    "en": "This chest is free, because you won your first race! You always find {brushes} random colour brushes, and with some luck also a part of a hidden animal soul that no stat can unlock.",
+    "de": "Diese Truhe ist gratis, weil du dein erstes Rennen gewonnen hast! Du findest immer {brushes} zufällige Farbpinsel und mit etwas Glück auch ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+  },
+  "chest_free": {
+    "en": "Free",
+    "de": "Gratis"
+  },
+  "free_chest_title": {
+    "en": "Congratulations!",
+    "de": "Glückwunsch!"
+  },
+  "free_chest_text": {
+    "en": "You won your first race! As a gift you can open the mystery chest once for free.",
+    "de": "Du hast dein erstes Rennen gewonnen! Als Geschenk darfst du die geheimnisvolle Truhe einmal gratis öffnen."
+  },
+  "free_chest_show": {
+    "en": "Show me!",
+    "de": "Zeig sie mir!"
+  },
+  "free_chest_later": {
+    "en": "Later",
+    "de": "Später"
+  },
+  "free_chest_go": {
+    "en": "To the chest!",
+    "de": "Zur Truhe!"
+  },
+  "tutorial_free_chest_title": {
+    "en": "Your free chest",
+    "de": "Deine Gratis Truhe"
+  },
+  "tutorial_free_chest": {
+    "en": "Here it is! Click the chest to open it. It stays free until you do.",
+    "de": "Hier ist sie! Klick auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust."
+  },
+  "tutorial_free_chest_touch": {
+    "en": "Here it is! Tap the chest to open it. It stays free until you do.",
+    "de": "Hier ist sie! Tipp auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust."
   },
   "chest_missing": {
     "en": "{count} more needed",
@@ -504,12 +536,12 @@
     "de": "Was kann drin sein?"
   },
   "chest_list_note": {
-    "en": "Every chest holds one of these. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get {refund} coins back.",
-    "de": "In jeder Truhe ist eins davon. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du {refund} Gold zurück."
+    "en": "Every chest holds {brushes} random brushes, and with some luck one of these parts too. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get {refund} coins back.",
+    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und mit etwas Glück dazu eins dieser Teile. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du {refund} Gold zurück."
   },
   "chest_brushes": {
-    "en": "{from} or {to} random brushes",
-    "de": "{from} oder {to} zufällige Pinsel"
+    "en": "{count} random brushes",
+    "de": "{count} zufällige Pinsel"
   },
   "chest_chance": {
     "en": "Chance: {percent} %",
@@ -524,8 +556,8 @@
     "de": "Du hast {count} Pinsel gefunden!"
   },
   "chest_brush_hint": {
-    "en": "You find them under Fruit.",
-    "de": "Du findest sie unter Früchte."
+    "en": "You find brushes under Fruit.",
+    "de": "Du findest Pinsel unter Früchte."
   },
   "chest_got_soul": {
     "en": "Hidden soul: {animal}!",
@@ -940,8 +972,8 @@
     "de": "Farbpinsel"
   },
   "codex_brush_text": {
-    "en": "Changes the color for good. {price} coins",
-    "de": "Ändert die Farbe dauerhaft. {price} Gold"
+    "en": "Changes the color for good. Only from the mystery chest",
+    "de": "Ändert die Farbe dauerhaft. Nur aus der geheimnisvollen Truhe"
   },
   "codex_love_note": {
     "en": "Love goes from -100 to 100. Below 0 it is hate.",
@@ -1162,10 +1194,6 @@
   "champion_dark": {
     "en": "Dark {animal}",
     "de": "Dunkel: {animal}"
-  },
-  "race_against_boss": {
-    "en": "Your toughest rival: {name}, with {seconds} seconds of nitro",
-    "de": "Dein stärkster Rivale: {name}, mit {seconds} Sekunden Nitro"
   },
   "race_against": {
     "en": "Your toughest rival: {name}",

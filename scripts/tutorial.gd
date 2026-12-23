@@ -17,12 +17,16 @@ const STEPS: Array[Dictionary] = [
 	{"text": "souls", "spots": ["soul_link"]},
 	{"text": "map", "spots": ["world_map"]},
 ]
+## One place only. A click on it, or the button, ends the tour with "is_picked".
+const FREE_CHEST: Array[Dictionary] = [{"text": "free_chest", "spots": ["mystery_chest"]}]
 const HAND := 76.0
 const GAP := 8.0
 
 var step := 0
+var is_picked := false
 
 var _hud: Hud
+var _steps: Array[Dictionary]
 var _time := 0.0
 var _hole := Rect2()
 var _card := PanelContainer.new()
@@ -34,8 +38,9 @@ var _next: Button
 var _hand := TextureRect.new()
 
 
-func _init(hud: Hud) -> void:
+func _init(hud: Hud, steps := STEPS) -> void:
 	_hud = hud
+	_steps = steps
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -59,7 +64,7 @@ func _ready() -> void:
 		lines.add_child(label)
 	var row := HBoxContainer.new()
 	lines.add_child(row)
-	_skip = _hud._button("tutorial_skip", finish, "Plain")
+	_skip = _hud._button("free_chest_later" if _is_gift() else "tutorial_skip", finish, "Plain")
 	row.add_child(_skip)
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -81,11 +86,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _is_gift() -> bool:
+	return _steps == FREE_CHEST
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _is_gift() and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and hole().has_point(event.position):
+		accept_event()
+		next()
+
+
 func next() -> void:
-	step += 1
-	if step >= STEPS.size():
+	if step >= _steps.size() - 1:
+		is_picked = true
 		finish()
 	else:
+		step += 1
 		_show_step()
 
 
@@ -97,7 +113,7 @@ func finish() -> void:
 ## The bright place on the screen.
 func hole() -> Rect2:
 	var all := Rect2()
-	for spot: String in STEPS[step].spots:
+	for spot: String in _steps[step].spots:
 		var place := _hud.spot(spot)
 		if place.has_area():
 			all = place if not all.has_area() else all.merge(place)
@@ -105,16 +121,17 @@ func hole() -> Rect2:
 
 
 func _show_step() -> void:
-	var entry := STEPS[step]
+	var entry := _steps[step]
 	if entry.has("tab"):
 		_hud._open_tab(entry.tab)
 	_hud.prepare_spot(entry.spots[0])
-	_count.text = "%d / %d" % [step + 1, STEPS.size()]
+	_count.text = "%d / %d" % [step + 1, _steps.size()]
+	_count.visible = not _is_gift()
 	_title.text = Rules.text("tutorial_%s_title" % entry.text)
 	_text.text = Rules.text("tutorial_" + entry.text)
-	var last := step == STEPS.size() - 1
-	_skip.visible = not last
-	_next.text = Rules.text("tutorial_go" if last else "tutorial_next")
+	var last := step == _steps.size() - 1
+	_skip.visible = not last or _is_gift()
+	_next.text = Rules.text("free_chest_go" if _is_gift() else "tutorial_go" if last else "tutorial_next")
 	_card.reset_size()
 
 

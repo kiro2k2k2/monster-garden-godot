@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3p, four worlds, the ending, the mystery chest, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3q, four worlds, the ending, the mystery chest, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Play it
 
@@ -45,9 +45,9 @@ Hold it sideways. The first tap fills the screen (Options has a button for it).
 
 `phone.gd` decides if the phone menus are used (touch screen, less than 600 CSS pixels on the short side), scales the menus and lowers the 3D resolution. A text whose key ends in `_touch` replaces the normal one on touch screens. To try the phone menus on a PC: `godot --resolution 915x412 -- phone`.
 
-The pirate chest beside the monster is the mystery chest. For 500 coins it holds 2 or 3 brushes or one part of a hidden animal soul. Every worn hidden part gives +1 to Run, Climb, Swim and Fly. Price and chances are under `mystery_chest` in `data/rules.json`.
+The pirate chest beside the monster is the mystery chest. For 250 coins it always holds 2 random brushes, and with some luck also one part of a hidden animal soul. Brushes are only found there, not in the shop. The first won race of a player makes it free once: the garden congratulates and a hand points at the chest (`free_chest` in the settings of the save). Every worn hidden part gives +1 to Run, Climb, Swim and Fly. Price and chances are under `mystery_chest` in `data/rules.json`.
 
-The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
+The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Every rival has 3 seconds of nitro. Whoever falls 10% of the track behind you gets free nitro until 5%, on Moon Island from 20% until 10% (`chase` in `data/rules.json` and `data/worlds.json`). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
 
 Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. The next portal leads to **Canyon Island**: three skills in every race, even stronger rivals, and the Rock Orb (+10 Climb). Its portal leads to **Moon Island**, the last world: all four skills in every race, the strongest rivals, and the Moon Orb (+10 Run, Climb, Swim and Fly). After its boss the red dragon flies your monster home to the garden, and the World Map starts again at Noob Island. **Test > Watch the ending** shows this at any time. **Restart world** lets you choose any island you have reached.
 

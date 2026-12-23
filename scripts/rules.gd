@@ -184,8 +184,6 @@ func roll_stock() -> Dictionary:
 func price(id: String) -> int:
 	if id.begins_with("egg_"):
 		return int(data.shop.egg_price)
-	if brushes.has(id):
-		return int(data.shop.brush_price)
 	return int(fruits[id].price)
 
 

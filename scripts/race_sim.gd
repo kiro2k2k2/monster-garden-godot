@@ -102,7 +102,6 @@ func _add_rivals(main: String, row: int, difficulty: String) -> void:
 			if i == 0:
 				racer.data.name = "Rex"
 				racer.is_champion = true
-				racer.nitro_seconds = rule.leader_nitro_seconds
 				racer.nitro_from = randf_range(rule.leader_nitro_start[0], rule.leader_nitro_start[1])
 		else:
 			_dress(racer.data)
@@ -114,7 +113,7 @@ func _plan(racer: Racer) -> void:
 	var rule: Dictionary = _rule.rivals
 	racer.next_dash = randf_range(rule.first_dash[0], rule.first_dash[1])
 	racer.nitro_from = randf_range(rule.nitro_start[0], rule.nitro_start[1])
-	racer.nitro_seconds = _world.nitro_seconds
+	racer.nitro_seconds = rule.nitro_seconds
 	racer.wave = randf() * TAU
 
 
@@ -293,12 +292,13 @@ func _move_rival(racer: Racer, kind: String) -> void:
 
 
 ## Rivals that fall far behind catch up, so that even a very strong monster feels chased.
-## The gap is measured in shares of the whole track.
+## The gap is measured in shares of the whole track. An island can have its own numbers.
 func _should_chase(racer: Racer) -> bool:
 	if player.is_finished:
 		return false
 	var gap := (player.distance - racer.distance) / track.length
-	return gap > (_rule.chase.until if racer.is_chasing else _rule.chase.from)
+	var chase: Dictionary = _world.get("chase", _rule.chase)
+	return gap > (chase.until if racer.is_chasing else chase.from)
 
 
 ## Everybody from first to last.
