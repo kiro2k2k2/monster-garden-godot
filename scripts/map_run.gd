@@ -34,9 +34,9 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
-## How strong the rivals of each monster are in this world: monster seed as text -> its
-## stats when it entered. They stay the same until the next map, so training during the
-## run is a real advantage.
+## The monster that started this world, and only this one can go on: its seed as text ->
+## its stats at that moment. The rivals are made from them until the next map, so training
+## during the run is a real advantage. A save from Phase 3t or 3u can have several.
 var rival_stats: Dictionary = {}
 ## True until a map from before with its new number of rows is saved.
 var has_changed := false
@@ -103,11 +103,16 @@ func complete(stop: Vector2i) -> void:
 	place = stop
 
 
-## Fixes the strength of the rivals for this monster. Returns false if that was done before.
-func lock_rivals(monster: MonsterData) -> bool:
+## This monster takes the run and fixes the strength of the rivals. Returns false if
+## nothing changed.
+func take(monster: MonsterData) -> bool:
 	var id := str(monster.seed_number)
 	if rival_stats.has(id):
-		return false
+		var is_alone := rival_stats.size() == 1
+		rival_stats = {id: rival_stats[id]}
+		return not is_alone
+	if not rival_stats.is_empty():
+		return false  # it belongs to another one
 	var stats := {}
 	for stat in RACE_KINDS:
 		stats[stat] = monster.stats[stat]
@@ -115,7 +120,11 @@ func lock_rivals(monster: MonsterData) -> bool:
 	return true
 
 
-## The stats the rivals of this monster are made from. Empty if it never entered.
+func belongs_to(monster: MonsterData) -> bool:
+	return rival_stats.has(str(monster.seed_number))
+
+
+## The stats the rivals of this monster are made from. Empty if the run isn't its own.
 func rivals_of(monster: MonsterData) -> Dictionary:
 	return rival_stats.get(str(monster.seed_number), {})
 

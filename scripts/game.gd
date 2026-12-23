@@ -682,14 +682,27 @@ func open_map() -> void:
 		_done()
 
 
-## The selected monster is on the island now: its rivals keep the strength they have at
-## this moment until the next map. Every monster has its own, so a swap during the run
-## never brings easy races. Returns true if this monster took over from another one.
-func enter_world() -> bool:
-	if not run.lock_rivals(selected):
-		return false
-	_done()
-	return run.rival_stats.size() > 1
+## The selected monster is on the island now: the run is its own, and the rivals keep the
+## strength they have at this moment until the next map.
+func enter_world() -> void:
+	if run.take(selected):
+		_done()
+
+
+## True if another monster started the run that is going on. Then the selected one can't
+## go to the map.
+func is_run_taken() -> bool:
+	return run != null and not run.is_over() and not run.rival_stats.is_empty() and not run.belongs_to(selected)
+
+
+## The monster of the run that is going on. Null if there is none or if it was released.
+func racer() -> MonsterData:
+	if run == null or run.is_over():
+		return null
+	for monster in monsters:
+		if run.belongs_to(monster):
+			return monster
+	return null
 
 
 func open_chest(stop: Vector2i) -> Dictionary:

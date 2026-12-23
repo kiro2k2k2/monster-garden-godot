@@ -942,13 +942,17 @@ func _check_fixed_rivals() -> void:
 		monster.stats[stat] = 20.0
 		other.stats[stat] = 50.0
 	var run: Object = maps.create()
-	var good: bool = run.lock_rivals(monster)
+	var good: bool = run.take(monster)
 	for stat: String in ["run", "climb", "swim", "fly"]:
 		monster.stats[stat] = 30.0
-	good = good and not run.lock_rivals(monster) and run.lock_rivals(other)
+	good = good and not run.take(monster) and not run.take(other)
 	run = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
-	good = good and run.rivals_of(monster).run == 20.0 and run.rivals_of(other).fly == 50.0
-	_check("rivals stay at 20 when the monster trains to 30, also after a restart, each monster has its own", good)
+	good = good and run.rivals_of(monster).run == 20.0 and run.rivals_of(other).is_empty() and not run.belongs_to(other)
+	_check("rivals stay at 20 when the monster trains to 30, also after a restart, and the run belongs to it", good)
+	var several: Dictionary = run.to_save()
+	several.rival_stats = {str(monster.seed_number): run.rivals_of(monster), str(other.seed_number): {"run": 50.0, "climb": 50.0, "swim": 50.0, "fly": 50.0}}
+	var old: Object = maps.from_save(JSON.parse_string(JSON.stringify(several)))
+	_check("a run of the last version with several monsters goes to the one that opens it", old.belongs_to(monster) and old.take(other) and not old.belongs_to(monster) and old.rivals_of(other).run == 50.0)
 	_check("a new map forgets them, damaged or missing ones are ignored", maps.create(run, 2).rival_stats.is_empty()
 		and maps.from_save(run.to_save().merged({"rival_stats": {"5": {"run": 3}, "6": 7}}, true)).rival_stats.is_empty()
 		and maps.from_save(run.to_save().merged({"rival_stats": null}, true)).rival_stats.is_empty())
@@ -1635,48 +1639,80 @@ func _at_stop(world: Node, stop: Vector2i) -> bool:
 
 
 ## Answers all windows on the map until the monster waits for a new stop.
-## Another monster in the middle of a run gets rivals that fit it, however it was swapped in.
+## Only the monster that started the run can go on with it, however another one was swapped in.
 func _check_swapping(world: Node, entered: Dictionary) -> Node:
 	var first: Object = _game.selected
+	var before := JSON.stringify(_game.run.to_save())
 	var good := true
-	var parts: Array[String] = ["run"]
-	for way: String in ["select", "hatch", "release"]:
-		world.closed.emit()
-		await process_frame
+	for way: String in ["select", "hatch"]:
+		world = _garden.world
+		if world:
+			world.closed.emit()
+			await process_frame
 		if way == "hatch":
 			_game.eggs.basic += 1
-			_game.selected = _game.add_monster("basic")
+			_game.add_monster("basic")
 			_rebuild_garden()  # also loads the save, so the monsters are new objects
 			await process_frame
 			first = _game.monsters.filter(func(monster: Object) -> bool: return monster.seed_number == first.seed_number)[0]
-		elif way == "release":  # the one that hatched goes, another one takes its place
-			_garden.release(_game.selected)
-			await _until_free()
 		else:
 			_garden.select(_game.monsters.filter(func(monster: Object) -> bool: return monster != first)[0])
 			await _until_free()
-		var other: Object = _game.selected
-		good = good and other != first
-		if not _game.run.rival_stats.has(str(other.seed_number)):
-			for stat: String in ["run", "climb", "swim", "fly"]:
-				other.stats[stat] = 90.0
-		var expected: float = other.stats.run
 		_garden.open_map()
+		var words: String = _window_words()
+		good = good and _garden.world == null and _game.selected != first and first.name in words and _game.selected.name in words and _window_buttons().size() == 3
+		_window_buttons()[0].pressed.emit()
+		await process_frame
+		good = good and _garden.world == null and not _garden.hud.is_window_open() and JSON.stringify(_game.run.to_save()) == before
+	_check("a swapped in or hatched monster can't enter the map, Cancel changes nothing", good)
+	_garden.open_map()
+	_window_buttons()[2].pressed.emit()
+	await _until_free()
+	while _garden.world == null:
+		await process_frame
+	world = _garden.world
+	await _until_map_free()
+	_check("Switch back goes on with the run of the first monster", _game.selected == first and _game.run.rivals_of(first) == entered and JSON.stringify(_game.run.to_save()) == before)
+
+	# A new run with another monster, and one whose monster was released.
+	var saved := FileAccess.get_file_as_string(SAVE)
+	for way: String in ["new", "released"]:
+		world.closed.emit()
+		await process_frame
+		if way == "new":
+			_garden.select(_game.monsters.filter(func(monster: Object) -> bool: return monster != first)[0])
+		else:
+			_garden.hud._ask_release(_game.selected)
+			good = _rules.world_name(_game.run.world) in _window_words()
+			_garden.hud.close_window()
+			_garden.release(_game.selected)
+		await _until_free()
+		_garden.open_map()
+		good = good and _garden.world == null and _window_buttons().size() == (3 if way == "new" else 2)
+		_window_buttons()[1].pressed.emit()
 		world = _garden.world
 		await _until_map_free()
-		var race: Object = load("res://scripts/race.gd").new("", parts, "run", 0)
-		good = good and _game.run.rivals_of(other).run == expected and race.sim._measure.run == expected
-		race.free()
-	_check("a swapped, hatched or left over monster gets rivals with its own stats", good)
-	world.closed.emit()
+		good = good and _game.run.belongs_to(_game.selected) and _game.run.rival_stats.size() == 1 and _game.run.rivals_of(_game.selected).run == _game.selected.stats.run
+		good = good and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty() and _at_stop(world, Vector2i(1, -1))
+	_check("New run starts over with the chosen monster, also if the first one was released", good)
+	# Back to the run from before.
+	var file := FileAccess.open(SAVE, FileAccess.WRITE)
+	file.store_string(saved)
+	file.close()
+	_rebuild_garden()
 	await process_frame
-	_garden.select(first)
-	await _until_free()
 	_garden.open_map()
 	world = _garden.world
 	await _until_map_free()
-	_check("back with the first monster its rivals are the same as before", _game.selected == first and _game.run.rivals_of(first) == entered)
 	return world
+
+
+func _window_buttons() -> Array:
+	return _garden.hud._window.find_children("*", "Button", true, false)
+
+
+func _window_words() -> String:
+	return " ".join(_garden.hud._window.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text))
 
 
 func _until_map_free() -> void:

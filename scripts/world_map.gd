@@ -69,7 +69,8 @@ func _build(through_portal := false) -> void:
 		await get_tree().process_frame
 	if land:
 		land.free()
-	var was_swapped := not is_preview and Game.enter_world()
+	if not is_preview:
+		Game.enter_world()
 	land = MapLand.new(Game.run)
 	LandTheme.paint_sky(get_viewport(), Game.run.world)
 	add_child(land)
@@ -95,8 +96,6 @@ func _build(through_portal := false) -> void:
 		await _come_out_of_portal()
 	busy = false
 	_refresh()
-	if was_swapped:
-		hud.toast(Rules.text("rivals_swapped", {"name": Game.selected.name}))
 
 
 func _refresh() -> void:

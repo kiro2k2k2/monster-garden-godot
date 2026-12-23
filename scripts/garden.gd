@@ -52,6 +52,12 @@ func _ready() -> void:
 	hud.punish_wanted.connect(punish)
 	hud.start_over_wanted.connect(start_over)
 	hud.map_wanted.connect(open_map)
+	hud.new_run_wanted.connect(func() -> void:
+		Game.new_map(false, Game.run.world)
+		open_map())
+	hud.switch_back_wanted.connect(func() -> void:
+		await select(Game.racer())
+		open_map())
 	hud.ending_wanted.connect(watch_ending)
 	hud.chest_wanted.connect(open_chest)
 	hud.chest_area = _chest_area
@@ -140,8 +146,12 @@ func start_over() -> void:
 
 # --- world map ---
 
+## Only the monster that started the run can go on with it.
 func open_map() -> void:
 	if busy or world:
+		return
+	if Game.is_run_taken():
+		hud.ask_new_run()
 		return
 	Game.open_map()
 	_show_map(WorldMap.new())

@@ -1275,9 +1275,33 @@
     "en": "Two skills",
     "de": "Zwei Fähigkeiten"
   },
-  "rivals_swapped": {
-    "en": "New racer on this island: the rivals now fit the stats of {name}.",
-    "de": "Neuer Läufer auf dieser Insel: Die Rivalen passen jetzt zu den Werten von {name}."
+  "run_taken": {
+    "en": "{name} is still racing",
+    "de": "{name} ist noch unterwegs"
+  },
+  "run_taken_text": {
+    "en": "You can't enter the World Map with {selected}: {name} started the run on {world}, and only {name} can finish it.\n\nSwitch back to {name}, or start a new run on {world} with {selected}? A new run throws away the current path, lives and relics.",
+    "de": "Mit {selected} kannst du die Weltkarte nicht betreten: {name} hat den Lauf auf {world} begonnen, und nur {name} kann ihn beenden.\n\nZurück zu {name} wechseln oder mit {selected} einen neuen Lauf auf {world} starten? Ein neuer Lauf wirft den aktuellen Weg, die Leben und Relikte weg."
+  },
+  "run_left": {
+    "en": "Start a new run?",
+    "de": "Neuen Lauf starten?"
+  },
+  "run_left_text": {
+    "en": "The monster that started the run on {world} is not in your garden any more, so nobody can finish it.\n\nStart a new run on {world} with {selected}? It throws away the current path, lives and relics.",
+    "de": "Das Monster, das den Lauf auf {world} begonnen hat, ist nicht mehr in deinem Garten. Niemand kann ihn beenden.\n\nMit {selected} einen neuen Lauf auf {world} starten? Er wirft den aktuellen Weg, die Leben und Relikte weg."
+  },
+  "run_new": {
+    "en": "New run",
+    "de": "Neuer Lauf"
+  },
+  "run_switch_back": {
+    "en": "Switch back",
+    "de": "Zurück wechseln"
+  },
+  "release_racer": {
+    "en": "{name} is racing on {world} right now. Without {name} this run can't go on, and its path and relics are lost.",
+    "de": "{name} ist gerade auf {world} unterwegs. Ohne {name} kann dieser Lauf nicht weitergehen, und Weg und Relikte sind verloren."
   },
   "map_restart_where": {
     "en": "Start on:",

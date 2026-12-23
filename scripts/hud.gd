@@ -10,6 +10,9 @@ signal animation_wanted(emote: String)
 signal punish_wanted
 signal start_over_wanted
 signal map_wanted
+## Answers to the question that comes when another monster started the run.
+signal new_run_wanted
+signal switch_back_wanted
 signal ending_wanted
 signal chest_wanted
 ## The camera shall show the chest, or go back.
@@ -625,8 +628,23 @@ func _ask_hatch(egg: String) -> void:
 
 
 func _ask_release(monster: MonsterData) -> void:
-	_open_window(Rules.text("release_title", {"name": monster.name}), _paragraph(Rules.text("release_ask", {"name": monster.name})),
+	var words := Rules.text("release_ask", {"name": monster.name})
+	if monster == Game.racer():
+		words += "\n\n" + Rules.text("release_racer", {"name": monster.name, "world": Rules.world_name(Game.run.world)})
+	_open_window(Rules.text("release_title", {"name": monster.name}), _paragraph(words),
 		[["release_yes", release_wanted.emit.bind(monster)], ["release_no", Callable()]])
+
+
+## The selected monster can't go on with the run of another one.
+func ask_new_run() -> void:
+	var racer := Game.racer()
+	var names := {"selected": Game.selected.name, "world": Rules.world_name(Game.run.world)}
+	if racer == null:  # it was released
+		_open_window(Rules.text("run_left"), _paragraph(Rules.text("run_left_text", names)), [["cancel", Callable()], ["run_new", new_run_wanted.emit]])
+		return
+	names.name = racer.name
+	_open_window(Rules.text("run_taken", names), _paragraph(Rules.text("run_taken_text", names)),
+		[["cancel", Callable()], ["run_new", new_run_wanted.emit], ["run_switch_back", switch_back_wanted.emit]])
 
 
 func _ask_punish() -> void:

@@ -87,6 +87,16 @@ func _check_garden_menus(language: String) -> void:
 			["chest", hud.open_chest], ["chest-list", hud._open_chest_list], ["chest-soul", hud.show_chest_find.bind({"brushes": ["brush0", "brush1"], "souls": [{"soul": "fox", "count": 5, "shards": 3}, {"soul": "elephant", "count": 2}, {"soul": "lion", "count": 1}]})]]:
 		entry[1].call()
 		await _check_screen("%s-%s" % [language, entry[0]])
+	_game.run = load("res://scripts/map_run.gd").create()
+	_game.run.take(_game.monsters[1])
+	hud.ask_new_run()
+	await _check_screen("%s-run-taken" % language)
+	hud._ask_release(_game.monsters[1])
+	await _check_screen("%s-release-racer" % language)
+	_game.run.rival_stats = {"5": _game.run.rivals_of(_game.monsters[1])}
+	hud.ask_new_run()
+	await _check_screen("%s-run-left" % language)
+	_game.run = null
 	hud.close_window()
 	_game.settings.free_chest = "won"
 	hud.offer_free_chest()
