@@ -653,8 +653,8 @@ func open_map() -> void:
 		else:
 			run = MapRun.create()
 		_done()
-	elif run.has_grown:
-		run.has_grown = false
+	elif run.has_changed:
+		run.has_changed = false
 		_done()
 
 

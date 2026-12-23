@@ -47,7 +47,7 @@
   },
   "feeding": { "fly_seconds": 0.8, "love_added_after_seconds": 0.3, "done_after_seconds": 2.5, "cooldown_seconds": 1.0 },
   "map": {
-    "rows": 9, "rows_before": 5, "lanes": 3, "lives": 3, "chest_chance": 0.22, "second_way": 0.35,
+    "rows": 8, "rows_before": [5, 9], "lanes": 3, "lives": 3, "chest_chance": 0.22, "second_way": 0.35,
     "chest": { "coins": [5, 15], "relic_chance": 0.12 },
     "relic_event": { "choices": 3, "green": 0.64, "blue": 0.29, "purple": 0.07, "coins_if_none_left": 20 },
     "track": { "parts": 10, "random": 4, "random_if_mixed": 1, "boss": ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"] },
@@ -60,7 +60,7 @@
   "race": {
     "part_length": 30, "wall": { "before": 7, "height": 16, "after": 7 },
     "speed": { "base": 2, "factor": 1.1 },
-    "countdown": 3.2, "start_gap": 1.5, "fast_forward": 2.2, "longest_wait": 14, "stamina_drops_every": 10,
+    "countdown": 3.2, "fast_forward": 2.2, "longest_wait": 14, "stamina_drops_every": 10,
     "nitro": { "boost": 0.3, "seconds": 3, "most_from_stamina": 6 },
     "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
     "rivals": {

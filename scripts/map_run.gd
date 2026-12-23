@@ -34,8 +34,8 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
-## True until the new rows of a short map from before are saved.
-var has_grown := false
+## True until a map from before with its new number of rows is saved.
+var has_changed := false
 
 
 ## The stats of a race stop. Empty for all other kinds.
@@ -236,19 +236,24 @@ func track(stop: Vector2i) -> Array[String]:
 
 func _roll_ways(rule: Dictionary, first: int) -> void:
 	for row in range(first, rows - 1):
-		for lane in lanes:
-			var targets := _targets(lane, row)
-			# Straight on is a bit more likely.
-			var next: int = lane if randf() < 1.6 / (0.6 + targets.size()) else targets.pick_random()
-			ways.append([Vector2i(lane, row), Vector2i(next, row + 1)])
-			targets.erase(next)
-			if not targets.is_empty() and randf() < rule.second_way:
-				ways.append([Vector2i(lane, row), Vector2i(targets.pick_random(), row + 1)])
-		for lane in lanes:
-			if not ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row + 1)):
-				ways.append([Vector2i(lane, row), Vector2i(lane, row + 1)])
+		_roll_ways_from(row, rule)
 	for lane in lanes:
 		ways.append([Vector2i(lane, rows - 1), boss()])
+
+
+## The ways from one row to the next.
+func _roll_ways_from(row: int, rule: Dictionary) -> void:
+	for lane in lanes:
+		var targets := _targets(lane, row)
+		# Straight on is a bit more likely.
+		var next: int = lane if randf() < 1.6 / (0.6 + targets.size()) else targets.pick_random()
+		ways.append([Vector2i(lane, row), Vector2i(next, row + 1)])
+		targets.erase(next)
+		if not targets.is_empty() and randf() < rule.second_way:
+			ways.append([Vector2i(lane, row), Vector2i(targets.pick_random(), row + 1)])
+	for lane in lanes:
+		if not ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row + 1)):
+			ways.append([Vector2i(lane, row), Vector2i(lane, row + 1)])
 
 
 ## Lanes this stop can lead to. Two ways never cross, because a river can't run
@@ -292,7 +297,7 @@ static func from_save(saved: Variant) -> MapRun:
 	var allowed: Array[String] = race_kinds(int(Rules.world(run.world).skills)) + OTHER_KINDS
 	run.rows = saved.stops.size()
 	run.lanes = int(rule.lanes)
-	if run.rows not in [int(rule.rows), int(rule.rows_before)] or saved.shifts.size() != run.rows:
+	if run.rows not in [int(rule.rows)] + rule.rows_before.map(func(count: float) -> int: return int(count)) or saved.shifts.size() != run.rows:
 		return null
 	for row in run.rows:
 		var kinds: Variant = saved.stops[row]
@@ -326,6 +331,8 @@ static func from_save(saved: Variant) -> MapRun:
 		return null
 	if run.rows < int(rule.rows) and run.place.y < run.rows - 1:
 		run._grow(rule)
+	elif run.rows > int(rule.rows):
+		run._shrink(rule)
 	return run
 
 
@@ -338,7 +345,36 @@ func _grow(rule: Dictionary) -> void:
 	ways = ways.filter(func(way: Array) -> bool: return way[0].y < first)
 	rows = int(rule.rows)
 	_roll_rows(rule, first)
-	has_grown = true
+	has_changed = true
+
+
+## Takes one row out of a long map from before. Only a row that the monster has not
+## reached and that has no relic event can go. Without one the map stays long.
+func _shrink(rule: Dictionary) -> void:
+	var gone := rows - 2  # the last one before the resting spots
+	while gone > place.y and "relic" in stops[gone]:
+		gone -= 1
+	if gone <= place.y or gone < 1:
+		return
+	stops.remove_at(gone)
+	shifts.remove_at(gone)
+	var old_tracks := tracks
+	tracks = {}
+	for stop: Vector2i in old_tracks:
+		if stop.y != gone:
+			tracks[_moved_up(stop, gone)] = old_tracks[stop]
+	var old_ways := ways
+	ways = []
+	for way in old_ways:
+		if way[0].y != gone and way[1].y != gone:
+			ways.append([_moved_up(way[0], gone), _moved_up(way[1], gone)])
+	rows -= 1
+	_roll_ways_from(gone - 1, rule)
+	has_changed = true
+
+
+static func _moved_up(stop: Vector2i, gone: int) -> Vector2i:
+	return stop - Vector2i(0, int(stop.y > gone))
 
 
 ## Maps from before the tracks were saved get new ones.

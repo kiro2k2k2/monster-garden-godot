@@ -1,6 +1,6 @@
 class_name RaceHud
 extends Menu
-## What the player sees during a race: places, track map, nitro and dash, terrain. Also
+## What the player sees during a race: places, track map, nitro and dash, terrain, relics. Also
 ## the window before the start.
 
 signal start_wanted
@@ -27,6 +27,10 @@ var _ground := ""
 var _asks_key := ""
 var _nitro_finger := -1
 var _key_buttons: Dictionary = {}
+var _relic_icons: Dictionary = {}  # id -> icon
+## Tells what the relic under the mouse or finger does.
+var _relic_info: PanelContainer
+var _relic_wait: Tween
 
 
 func setup(sim: RaceSim) -> void:
@@ -47,7 +51,7 @@ func setup(sim: RaceSim) -> void:
 	bar.offset_top = 10
 	bar.offset_bottom = 72
 	_build_places()
-	_build_terrain()
+	_build_right()
 	_build_meters()
 	_big = _outlined("", 76)
 	_root.add_child(_big)
@@ -98,11 +102,95 @@ func _build_places() -> void:
 		_place.offset_bottom = 270
 
 
-func _build_terrain() -> void:
+func _build_right() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(column)
+	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_build_terrain(column)
+	if not Game.run.relics.is_empty():
+		_build_relics(column)
+
+
+## The relics that count in this race.
+func _build_relics(column: Control) -> void:
+	var box := PanelContainer.new()
+	column.add_child(box)
+	var lines := VBoxContainer.new()
+	box.add_child(lines)
+	if not Phone.is_phone:
+		lines.add_child(_label(Rules.text("relics"), "SmallLabel"))
+	var grid := GridContainer.new()
+	# Many relics are a bit smaller, so on a phone they stay above the dash button.
+	var is_full := Game.run.relics.size() > 8
+	grid.columns = 6 if is_full else 4
+	lines.add_child(grid)
+	for id in Game.run.relics:
+		var icon := _icon("relic_" + id, 31 if is_full else 44)
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		if not Phone.is_touch:
+			icon.mouse_entered.connect(show_relic.bind(id))
+			icon.mouse_exited.connect(hide_relic)
+		grid.add_child(icon)
+		_relic_icons[id] = icon
+	_relic_info = PanelContainer.new()
+	_relic_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_relic_info)
+	_relic_info.hide()
+
+
+## Name, rarity and effect of a relic, at the left of its icon.
+func show_relic(id: String) -> void:
+	if _relic_wait:
+		_relic_wait.kill()
+	_clear(_relic_info)
+	var relic: Dictionary = Rules.relics[id]
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 2)
+	_relic_info.add_child(lines)
+	lines.add_child(_label(Rules.item_name(relic), ""))
+	var rarity := _label(Rules.text("rarity_" + relic.rarity), "SmallLabel")
+	rarity.add_theme_color_override("font_color", MapHud.RARITY[relic.rarity])
+	lines.add_child(rarity)
+	var text := _paragraph(Rules.in_language(relic.text))
+	# Narrow, so the monster in the middle stays visible on a phone.
+	text.custom_minimum_size.x = 205 if Phone.is_phone else 250
+	lines.add_child(text)
+	_relic_info.show()
+	_relic_info.reset_size()
+	var icon: Control = _relic_icons[id]
+	var column: Control = icon.get_parent().get_parent().get_parent()
+	_relic_info.position = Vector2(column.global_position.x - _relic_info.size.x - 8.0,
+		minf(icon.global_position.y - 8.0, _root.size.y - _relic_info.size.y - 14.0))
+
+
+func hide_relic() -> void:
+	if _relic_wait:
+		_relic_wait.kill()
+	if _relic_info:
+		_relic_info.hide()
+
+
+## A finger can't stay over an icon, so the words stay for some seconds.
+func _tap_relic(at: Vector2) -> void:
+	for id: String in _relic_icons:
+		if (_relic_icons[id] as Control).get_global_rect().grow(2.0).has_point(at):
+			show_relic(id)
+			_relic_wait = create_tween()
+			_relic_wait.tween_interval(5.0)
+			_relic_wait.tween_callback(hide_relic)
+			return
+
+
+func _build_terrain(column: Control) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var box := _panel(Control.PRESET_TOP_RIGHT, Vector2(224, 0))
-	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var box := PanelContainer.new()
+	box.custom_minimum_size.x = 224
+	column.add_child(box)
 	box.add_child(row)
 	_terrain.icon = _icon("stop_run", 56)
 	_terrain.icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -280,6 +368,7 @@ func _touch(event: InputEventScreenTouch) -> void:
 		return
 	if is_window_open():
 		return
+	_tap_relic(event.position)
 	for meter: Array in [_nitro, _dash]:
 		var button: Button = meter[0]
 		if button.is_visible_in_tree() and button.get_global_rect().grow(10.0).has_point(event.position):

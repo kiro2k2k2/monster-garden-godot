@@ -678,11 +678,11 @@ func _check_random_maps() -> void:
 	for i in 300:
 		var run: Object = maps.create()
 		relic_events = relic_events and _has_good_relic_events(run)
-		good = good and run.stops[0].all(func(kind: String) -> bool: return kind in maps.RACE_KINDS) and run.stops.size() == 9 and run.stops[8] == ["rest", "rest", "rest"]
-		for row: Array in run.stops.slice(0, 8):
+		good = good and run.stops[0].all(func(kind: String) -> bool: return kind in maps.RACE_KINDS) and run.stops.size() == 8 and run.stops[7] == ["rest", "rest", "rest"]
+		for row: Array in run.stops.slice(0, 7):
 			for stat: String in maps.RACE_KINDS:
 				good = good and row.count(stat) < 2
-		for row in 9:
+		for row in 8:
 			for lane in 3:
 				good = good and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row))
 		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
@@ -690,12 +690,12 @@ func _check_random_maps() -> void:
 	_check("300 random maps follow the rules, every stop can be reached and left", good)
 	_check("every path has 1 relic event, not all in the same row", relic_events)
 	_check("a map is saved and loaded without changes", saved)
-	# Short maps from the last version: with 5 rows.
+	# Short maps from an old version: with 5 rows.
 	for i in 60:
 		var rules: Dictionary = _rules.data.map
 		rules.rows = 5
 		var short: Object = maps.create()
-		rules.rows = 9
+		rules.rows = 8
 		for k in i % 6:
 			short.complete(short.open_stops().pick_random())
 		var old: Dictionary = JSON.parse_string(JSON.stringify(short.to_save()))
@@ -704,15 +704,16 @@ func _check_random_maps() -> void:
 		if i % 6 == 5:
 			longer = longer and run.rows == 5 and run.open_stops() == [run.boss()]
 			continue
-		longer = longer and run.has_grown and run.rows == 9 and run.stops.slice(0, 4) == short.stops.slice(0, 4) and run.stops[8] == ["rest", "rest", "rest"] and run.stops.slice(4, 8).all(func(row: Array) -> bool: return "rest" not in row)
-		for row in range(1, 9):
+		longer = longer and run.has_changed and run.rows == 8 and run.stops.slice(0, 4) == short.stops.slice(0, 4) and run.stops[7] == ["rest", "rest", "rest"] and run.stops.slice(4, 7).all(func(row: Array) -> bool: return "rest" not in row)
+		for row in range(1, 8):
 			for lane in 3:
 				longer = longer and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row))
 				longer = longer and (not run.is_race(Vector2i(lane, row)) or run.track(Vector2i(lane, row)).size() == 10)
-		for step in 10 - run.cleared.size():
+		for step in 9 - run.cleared.size():
 			run.complete(run.open_stops().pick_random())
 		longer = longer and run.place == run.boss()
-	_check("a short map from before gets 4 more rows and keeps everything done", longer)
+	_check("a short map from before gets 3 more rows and keeps everything done", longer)
+	_check("a long map from before loses 1 row that was not reached, and nothing else", _shrinks_long_maps(maps))
 	var bad := true
 	var whole: Dictionary = maps.create().to_save()
 	for broken: Variant in [null, 5, {}, {"stops": 1}, whole.merged({"stops": [["run"]]}, true), whole.merged({"ways": [[1, 2]]}, true), whole.merged({"ways": []}, true),
@@ -721,14 +722,49 @@ func _check_random_maps() -> void:
 	_check("a damaged map is replaced by a new one", bad and maps.from_save(whole.merged({"relics": ["nothing", "swift", "swift"]}, true)).relics == ["swift"])
 
 
+## Maps from the last version: with 9 rows.
+func _shrinks_long_maps(maps: GDScript) -> bool:
+	var good := true
+	for i in 200:
+		var rules: Dictionary = _rules.data.map
+		rules.rows = 9
+		var long: Object = maps.create(null, 1 + i % 4)
+		rules.rows = 8
+		for k in i % 10:
+			long.complete(long.open_stops().pick_random())
+		var run: Object = maps.from_save(JSON.parse_string(JSON.stringify(long.to_save())))
+		if run == null:
+			return false
+		var done: int = long.place.y + 1
+		good = good and run.place == long.place and run.cleared == long.cleared and run.stops.slice(0, done) == long.stops.slice(0, done) and run.special_track == long.special_track
+		var can_shrink := range(maxi(1, done), 8).any(func(row: int) -> bool: return "relic" not in long.stops[row])
+		good = good and run.has_changed == can_shrink and run.rows == (8 if can_shrink else 9) and run.stops[-1] == ["rest", "rest", "rest"]
+		if not can_shrink:
+			good = good and run.stops == long.stops and run.ways == long.ways
+		for lane in 3:
+			good = good and run.stops.filter(func(row: Array) -> bool: return row[lane] == "relic").size() == 1
+			for row in run.rows:
+				var stop := Vector2i(lane, row)
+				good = good and run.ways.any(func(way: Array) -> bool: return way[1] == stop) and run.ways.any(func(way: Array) -> bool: return way[0] == stop)
+				# The track still belongs to its stop.
+				good = good and run.is_race(stop) == run.tracks.has(stop) and (not run.is_race(stop) or run.tracks[stop] in long.tracks.values())
+		good = good and run.ways.all(func(way: Array) -> bool: return way[1].y == way[0].y + 1)
+		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+		good = good and again != null and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
+		while not run.is_over():
+			run.complete(run.open_stops().pick_random())
+		good = good and run.place == run.boss() and run.cleared.size() == run.rows + 1
+	return good
+
+
 func _has_good_relic_events(run: Object) -> bool:
 	var rows := []
 	for lane in 3:
-		var found := range(9).filter(func(row: int) -> bool: return run.stops[row][lane] == "relic")
+		var found := range(8).filter(func(row: int) -> bool: return run.stops[row][lane] == "relic")
 		if found.size() != 1:
 			return false
 		rows.append(found[0])
-	return rows.min() != rows.max() and rows.min() > 0 and rows.max() < 8
+	return rows.min() != rows.max() and rows.min() > 0 and rows.max() < 7
 
 
 func _check_land() -> void:
@@ -899,8 +935,8 @@ func _check_volcano_rules() -> void:
 	var fair := true
 	for i in 200:
 		var run: Object = maps.create(null, 2)
-		good = good and _has_good_relic_events(run) and run.stops[8] == ["rest", "rest", "rest"]
-		for row in 8:
+		good = good and _has_good_relic_events(run) and run.stops[7] == ["rest", "rest", "rest"]
+		for row in 7:
 			var pairs: Array = run.stops[row].filter(func(kind: String) -> bool: return kind in maps.PAIRS)
 			for lane in 3:
 				var kind: String = run.stops[row][lane]
@@ -951,7 +987,7 @@ func _check_canyon_rules() -> void:
 	for i in 200:
 		var run: Object = maps.create(null, 3)
 		good = good and _has_good_relic_events(run)
-		for row in 8:
+		for row in 7:
 			for lane in 3:
 				var kind: String = run.stops[row][lane]
 				if kind in ["chest", "relic"]:
@@ -992,7 +1028,7 @@ func _check_canyon(world: Node) -> void:
 	world.finish_race(Vector2i(1, 0), true, "normal")
 	await _until_map_free()
 	_check("the monster walks a way with three kinds of ground", _at_stop(world, Vector2i(1, 0)))
-	while _game.run.place.y < 8:
+	while _game.run.place.y < _game.run.rows - 1:
 		_game.run.complete(_game.run.open_stops()[0])
 	world._build()
 	await _until_map_free()
@@ -1011,7 +1047,7 @@ func _check_moon_rules() -> void:
 	for i in 100:
 		var run: Object = maps.create(null, 4)
 		good = good and _has_good_relic_events(run)
-		for row in 8:
+		for row in 7:
 			for lane in 3:
 				var kind: String = run.stops[row][lane]
 				if kind in ["chest", "relic"]:
@@ -1043,7 +1079,7 @@ func _check_moon(world: Node) -> void:
 	world.finish_race(Vector2i(1, 0), true, "normal")
 	await _until_map_free()
 	_check("the monster walks a way with four kinds of ground", _at_stop(world, Vector2i(1, 0)))
-	while _game.run.place.y < 8:
+	while _game.run.place.y < _game.run.rows - 1:
 		_game.run.complete(_game.run.open_stops()[0])
 	world._build()
 	await _until_map_free()
@@ -1105,7 +1141,7 @@ func _check_volcano(world: Node) -> void:
 	world.finish_race(Vector2i(1, 0), true, "normal")
 	await _until_map_free()
 	_check("the monster walks a way with two kinds of ground", _at_stop(world, Vector2i(1, 0)))
-	while _game.run.place.y < 8:
+	while _game.run.place.y < _game.run.rows - 1:
 		_game.run.complete(_game.run.open_stops()[0])
 	world._build()
 	await _until_map_free()
@@ -1123,6 +1159,7 @@ func _check_race_rules() -> void:
 	var none: Array[String] = []
 	var sim := _new_race(none, 9.0)
 	_check("a race has 5 rivals and 3 seconds of nitro at 1 stamina", sim.racers.size() == 6 and is_equal_approx(sim.nitro, 3.0) and is_equal_approx(sim.dash_cooldown, 6.0))
+	_check("everybody starts on the start line", sim.racers.all(func(racer: RefCounted) -> bool: return racer.distance == 0.0))
 	sim.step(0.02, false)
 	_check("speed is 2 + 1.1 × the root of the stat", is_equal_approx(sim.player.speed, 5.3))
 	sim.dash()
@@ -1259,14 +1296,14 @@ func _check_islet(world: Node) -> void:
 	var islet: Node3D = world.land.islet
 	var home: Vector3 = world.monster.position
 	var good := true
-	for place: Vector2i in [Vector2i(0, 2), Vector2i(1, 5), Vector2i(2, 8), Vector2i(1, 9)]:
+	for place: Vector2i in [Vector2i(0, 2), Vector2i(1, 5), Vector2i(2, 7), Vector2i(1, 8)]:
 		var at: Vector2 = world.land.place_of(place)
 		world.monster.position = Vector3(at.x, home.y, at.y)
 		for i in 160:
 			await process_frame
 		var from_monster: float = at.y - islet.position.z
 		good = good and islet.visible and signf(islet.position.x) == (-1.0 if place.x == 0 else 1.0) and world.land.shore_distance(islet.position.x, islet.position.z) < -2.0
-		good = good and (absf(from_monster - islet.AHEAD) < 0.5 if place.y <= 8 else from_monster < 0.0)
+		good = good and (absf(from_monster - islet.AHEAD) < 0.5 if place.y <= 7 else from_monster < 0.0)
 	_check("the islet of the Special Boss swims along beside the monster, but not to the boss", good)
 	world.monster.position = home
 	islet.jump_to_target()
@@ -1348,7 +1385,7 @@ func _check_world_map() -> void:
 
 	# A long way around, always with known stops.
 	_game.run.stops = [["run", "climb", "swim"], ["fly", "chest", "run"], ["relic", "swim", "climb"], ["swim", "fly", "run"],
-		["run", "climb", "swim"], ["fly", "swim", "run"], ["climb", "run", "fly"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
+		["run", "climb", "swim"], ["fly", "swim", "run"], ["swim", "fly", "run"], ["rest", "rest", "rest"]]
 	_game.run.tracks = {}
 	_game.run._roll_tracks()
 	_game.run.ways.append([Vector2i(1, 0), Vector2i(1, 1)])
@@ -1399,7 +1436,7 @@ func _check_world_map() -> void:
 	world = _garden.world
 	await _until_map_free()
 	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
-	for i in 5:
+	for i in 4:
 		world.finish_race(_game.run.open_stops()[0], true, "normal")
 		await _until_map_free()
 	await _check_mini_race(world)

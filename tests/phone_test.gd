@@ -318,6 +318,23 @@ func _check_race() -> void:
 	_check("race: the same with nitro first", race.wants_nitro)
 	_finger(0, nitro, false)
 	_check("race: and it stops", not race.wants_nitro)
+	var icons: Dictionary = race.hud._relic_icons
+	_check("race: every relic has an icon, none is under the dash button", icons.size() == _game.run.relics.size() and icons.size() > 8
+		and icons.values().all(func(icon: Control) -> bool: return not icon.get_global_rect().intersects(race.hud._dash[0].get_global_rect().grow(10.0))))
+	_finger(0, nitro, true)
+	var told := true
+	for id: String in icons:
+		var at: Vector2 = icons[id].get_global_rect().get_center()
+		_finger(1, at, true)
+		_finger(1, at, false)
+		await _wait(2)
+		var words: Array = race.hud._relic_info.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+		told = told and race.hud._relic_info.visible and _rules.in_language(_rules.relics[id].text) in words and _screen().encloses(race.hud._relic_info.get_global_rect())
+	_check("race: a tap on a relic tells what it does, while nitro is held", told and race.wants_nitro)
+	await _shot("race-relic")
+	_finger(0, nitro, false)
+	await _wait(110)
+	_check("race: the words go away again", not race.hud._relic_info.visible)
 
 
 func _check_turning() -> void:

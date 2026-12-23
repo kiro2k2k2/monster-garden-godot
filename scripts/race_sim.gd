@@ -16,7 +16,7 @@ class Racer:
 	var nitro_seconds := 0.0
 	## Far behind the player: free nitro until it is close again.
 	var is_chasing := false
-	## How far it has come. Negative before the start line.
+	## How far it has come. Everybody starts on the start line, at 0.
 	var distance := 0.0
 	var speed := 0.0
 	var part := 0
@@ -71,11 +71,6 @@ func _init(parts: Array[String], monster: MonsterData, relics: Array[String], ma
 		_add_champion()
 	else:
 		_add_rivals(main, row, difficulty)
-	# Everybody starts in a random order, a bit apart.
-	var order := range(racers.size())
-	order.shuffle()
-	for i in racers.size():
-		racers[i].distance = -order[i] * _rule.start_gap
 
 
 func _add_rivals(main: String, row: int, difficulty: String) -> void:
