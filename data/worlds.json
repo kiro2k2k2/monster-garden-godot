@@ -16,5 +16,11 @@
 		"rivals": 1.22, "nitro_seconds": 4, "coins": 2.0, "dna_quality": { "light": 35, "medium": 50, "heavy": 15 },
 		"treasure": "rockorb", "costumes": [4, 1], "costume_needs": [3, 2],
 		"special": { "stats": 1.0, "weakest": 3, "coins": [50, 55], "wild_chance": 0.0, "is_dragon": true }
+	},
+	{
+		"id": "moon", "name": { "en": "Moon Island", "de": "Mond Insel" }, "skills": 4,
+		"rivals": 1.35, "nitro_seconds": 5, "coins": 2.5, "dna_quality": { "light": 20, "medium": 50, "heavy": 30 },
+		"treasure": "moonorb", "costumes": [1, 4], "costume_needs": [4, 3],
+		"special": { "stats": 1.0, "weakest": 4, "coins": [70, 75], "wild_chance": 1.0 }
 	}
 ]

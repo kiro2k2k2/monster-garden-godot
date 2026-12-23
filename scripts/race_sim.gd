@@ -164,10 +164,14 @@ static func full_costume(animal: String) -> Dictionary:
 func _boss_costumes() -> Array:
 	var list := []
 	for i in _world.costumes.size():
-		var fitting := Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return id != "dragon" and Rules.animals_to_wear[id].needs.size() == int(_world.costume_needs[i]))
+		var fitting := Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return Rules.animals_to_wear[id].needs.size() == int(_world.costume_needs[i]))
 		fitting.shuffle()
 		list += fitting.slice(0, int(_world.costumes[i]))
 	list.shuffle()
+	# The first one is Rex.
+	if "dragon" in list:
+		list.erase("dragon")
+		list.push_front("dragon")
 	return list
 
 

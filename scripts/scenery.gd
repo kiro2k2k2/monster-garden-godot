@@ -222,6 +222,15 @@ static func _on_volcano(outline: Array, r: int, a: float) -> Vector3:
 	return Vector3(cos(a) * out * ridge, outline[r][1] + (0.025 * sin(a * 5.0) if r in [2, 3] else 0.0), sin(a) * out * ridge)
 
 
+## The Earth stands in the sky of the moon.
+func _add_earth(at: Vector3, size: float) -> Node3D:
+	var node := MoonModels.earth().add_to(self, at, MeshPainter.toon(false, 0.0, 0.12, 0.0))
+	node.scale = Vector3.ONE * size
+	node.rotation = Vector3(0.3, 0.6, 0.35)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
 func _add_water(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, index: PackedInt32Array, foam: float, is_sea := false) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/water.gdshader")

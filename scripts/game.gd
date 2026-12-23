@@ -566,7 +566,7 @@ func new_map(keep := false, world := 1) -> void:
 ## Makes sure there is a map that can be played.
 func open_map() -> void:
 	if run == null or run.is_over():
-		if run and run.lives > 0:  # it was closed before the portal
+		if run and run.lives > 0 and not Rules.is_last_world(run.world):  # it was closed before the portal
 			run = MapRun.create(run, Rules.world_after(run.world))
 		else:
 			run = MapRun.create()

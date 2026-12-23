@@ -1,4 +1,4 @@
-"""Puts the symbols of two or three stats into one picture, for the mixed races.
+"""Puts the symbols of two to four stats into one picture, for the mixed races.
 Run it from the project folder after tools/bake_icons.gd: python3 tools/make_pair_icons.py"""
 from PIL import Image
 
@@ -28,3 +28,10 @@ for left_out in reversed(STATS):
     all_three.alpha_composite(a, (0, SIZE - a.height))
     all_three.alpha_composite(c, (SIZE - c.width, SIZE - c.height))
     all_three.save(PATH % "+".join(three))
+
+four = Image.new("RGBA", (SIZE, SIZE))
+for i, stat in enumerate(STATS):
+    icon = small(stat, 0.48)
+    cell = SIZE // 2
+    four.alpha_composite(icon, (i % 2 * cell + (cell - icon.width) // 2, i // 2 * cell + (cell - icon.height) // 2))
+four.save(PATH % "+".join(STATS))

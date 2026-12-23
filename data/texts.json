@@ -1083,9 +1083,45 @@
     "en": "{world} (beat the boss first)",
     "de": "{world} (besiege erst den Boss)"
   },
-  "map_cleared_last_text": {
-    "en": "You beat the boss of the last island so far! The next world isn't built yet, so the portal leads back to {next}. You keep your lives and relics.",
-    "de": "Du hast den Boss der bisher letzten Insel besiegt! Die nächste Welt ist noch nicht gebaut, also führt das Portal zurück nach {next}. Du behältst deine Leben und Relikte."
+  "race_all_text": {
+    "en": "A race for all four skills. The rivals on {world} are the strongest of all. Places 1 to 3 win DNA and the most coins, and sometimes a relic. A lower place costs 1 life.",
+    "de": "Ein Rennen für alle vier Fähigkeiten. Die Rivalen auf {world} sind die stärksten von allen. Platz 1 bis 3 gewinnt DNA und das meiste Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+  },
+  "race_all_title": {
+    "en": "Race for all skills",
+    "de": "Rennen für alle Fähigkeiten"
+  },
+  "map_all": {
+    "en": "All four skills",
+    "de": "Alle vier Fähigkeiten"
+  },
+  "map_special_king_text": {
+    "en": "One against one with a Beast or a King. It has all of your stats and +10 in every skill. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen ein Beast oder einen König. Er hat alle deine Statuswerte und +10 in jeder Fähigkeit. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+  },
+  "map_boss_last_text": {
+    "en": "The last race of the game, over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and finish the game. The first win on Normal also gives a light or dark egg.",
+    "de": "Das letzte Rennen des Spiels, über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und schaffen das Spiel. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei."
+  },
+  "ending_title": {
+    "en": "Congratulations!",
+    "de": "Glückwunsch!"
+  },
+  "ending_text": {
+    "en": "{name} beat all four islands. You finished Monster Garden!",
+    "de": "{name} hat alle vier Inseln geschafft. Du hast Monster Garden durchgespielt!"
+  },
+  "ending_back": {
+    "en": "Back to the garden",
+    "de": "Zurück zum Garten"
+  },
+  "ending_home": {
+    "en": "Welcome home! The World Map starts again at {world}.",
+    "de": "Willkommen zu Hause! Die Weltkarte beginnt wieder auf {world}."
+  },
+  "test_ending": {
+    "en": "Watch the ending",
+    "de": "Das Ende ansehen"
   },
   "champion_beast": {
     "en": "Beast",

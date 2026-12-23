@@ -10,6 +10,7 @@ signal animation_wanted(emote: String)
 signal punish_wanted
 signal start_over_wanted
 signal map_wanted
+signal ending_wanted
 
 const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
@@ -648,6 +649,9 @@ func _open_test() -> void:
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
 			toast(Rules.text("test_added"))))
+	lines.add_child(_button("test_ending", func() -> void:
+		close_window()
+		ending_wanted.emit()))
 	lines.add_child(_button("test_animations", _open_animations))
 	_open_window(Rules.text("test_title"), lines, [["close", Callable()]])
 

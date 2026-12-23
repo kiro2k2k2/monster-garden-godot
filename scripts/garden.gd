@@ -46,6 +46,7 @@ func _ready() -> void:
 	hud.punish_wanted.connect(punish)
 	hud.start_over_wanted.connect(start_over)
 	hud.map_wanted.connect(open_map)
+	hud.ending_wanted.connect(watch_ending)
 	_build_jukebox()  # first, so that no monster appears inside it
 	for data in Game.monsters:
 		_add_node(data)
@@ -128,10 +129,41 @@ func open_map() -> void:
 	if busy or world:
 		return
 	Game.open_map()
+	_show_map(WorldMap.new())
+
+
+func _show_map(map: WorldMap) -> void:
 	_rest(true)
-	world = WorldMap.new()
+	world = map
 	world.closed.connect(close_map)
+	world.completed.connect(_come_home)
 	add_child(world)
+
+
+## Plays the ending on a map of the last world and keeps the player's own map.
+func watch_ending() -> void:
+	if busy or world:
+		return
+	var own := Game.run
+	Game.run = MapRun.create(null, Rules.worlds.size())
+	Game.run.place = Game.run.boss()
+	var map := WorldMap.new()
+	map.is_preview = true
+	_show_map(map)
+	await map.completed
+	Game.run = own
+
+
+## After the ending.
+func _come_home() -> void:
+	close_map()
+	hud.flash()
+	Sound.play_song(Game.settings.song)
+	hud.toast(Rules.text("ending_home", {"world": Rules.world_name(1)}))
+	var monster := selected_monster()
+	monster.celebrate(3.0)
+	Sound.play("hatch")
+	Effects.burst(self, monster.position + Vector3(0, 1.2, 0), [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")], 34, 2.0)
 
 
 func close_map() -> void:

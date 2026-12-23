@@ -31,7 +31,7 @@ var _buttons: Array[Button] = []
 var _cover: ColorRect
 var _cover_sign: Control
 var _world_names: Array[Label] = []
-## Races for two and for three skills in the list of symbols, only for islands that have them.
+## Races for two, three and four skills in the list of symbols, only for islands that have them.
 var _mixed_symbols: Array[Array] = []
 var _cover_tween: Tween
 
@@ -107,7 +107,7 @@ func _build_left() -> void:
 		symbols.add_child(_icon("stop_" + kind, 26))
 		symbols.add_child(_label(_short_name(kind), "SmallLabel"))
 		if kind == "fly":
-			for mix: Array in [["stop_run+swim", "map_mixed"], ["stop_run+climb+swim", "map_triple"]]:
+			for mix: Array in [["stop_run+swim", "map_mixed"], ["stop_run+climb+swim", "map_triple"], ["stop_run+climb+swim+fly", "map_all"]]:
 				var pair: Array[Control] = [_icon(mix[0], 26), _label(Rules.text(mix[1]), "SmallLabel")]
 				_mixed_symbols.append(pair)
 				for part in pair:
@@ -280,13 +280,17 @@ func _stop_text(kind: String) -> String:
 		"chest":
 			return Rules.text("map_chest_text", {"min": int(chest.coins[0]), "max": int(chest.coins[1])})
 		"boss":
-			return Rules.text("map_boss_text", {"treasure": "%s (%s)" % [Rules.item_name(Rules.treasures[world.treasure]), Rules.treasure_text(world.treasure)]})
+			return Rules.text("map_boss_last_text" if Rules.is_last_world(Game.run.world) else "map_boss_text", {"treasure": "%s (%s)" % [Rules.item_name(Rules.treasures[world.treasure]), Rules.treasure_text(world.treasure)]})
 		"special":
 			var key := "map_special_wild_text" if special.wild_chance > 0.0 else "map_special_text"
-			return Rules.text("map_special_dragon_text" if special.get("is_dragon", false) else key,
+			if special.wild_chance == 1.0:
+				key = "map_special_king_text"
+			elif special.get("is_dragon", false):
+				key = "map_special_dragon_text"
+			return Rules.text(key,
 				{"stats": roundi(special.stats * 100), "weakest": int(special.weakest), "min": int(special.coins[0]), "max": int(special.coins[1])})
 	if MapRun.is_mixed(kind):
-		return Rules.text("race_mixed_text" if kind in MapRun.PAIRS else "race_triple_text", {"world": Rules.world_name(Game.run.world)})
+		return Rules.text(["race_mixed_text", "race_triple_text", "race_all_text"][MapRun.stats_of(kind).size() - 2], {"world": Rules.world_name(Game.run.world)})
 	return Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind)
 
 
@@ -316,6 +320,8 @@ func _short_name(kind: String) -> String:
 
 
 func long_name(kind: String) -> String:
+	if kind in MapRun.ALL_FOUR:
+		return Rules.text("race_all_title")
 	return Rules.text("map_" + kind) if MapRun.stats_of(kind).is_empty() else Rules.text("race_title", {"stat": Rules.skills_text(kind)})
 
 

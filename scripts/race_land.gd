@@ -329,7 +329,14 @@ func _build_clouds(part: int) -> void:
 		p.ball(Vector3(0, 0.1, 0), Vector3(2.1, 0.42, 1.9), tones[2], tones[3], Basis.IDENTITY, 18)
 		p.add_to(isle)
 		if world > 1:
-			var thing := _basalt() if LandTheme.id_of(world) == "volcano" else ([CanyonModels.saguaro(), CanyonModels.hoodoo()][i % 2] as MeshPainter)
+			var thing: MeshPainter
+			match LandTheme.id_of(world):
+				"volcano":
+					thing = _basalt()
+				"canyon":
+					thing = [CanyonModels.saguaro(), CanyonModels.hoodoo()][i % 2]
+				"moon":
+					thing = [MoonModels.star_plant(), MoonModels.rocket()][i % 2]
 			thing.add_to(isle, Vector3(0.2, 0.3, 0)).scale = Vector3.ONE * 0.6
 			continue
 		var trunk := _tree_trunk().add_to(isle, Vector3(0.2, 0.3, 0))
@@ -368,11 +375,16 @@ func _build_plants(isle: Isle) -> void:
 	if world > 1:
 		# Every third plant is a tree or cactus, the others are pillars and boulders.
 		var is_canyon := LandTheme.id_of(world) == "canyon"
+		var is_moon := LandTheme.id_of(world) == "moon"
 		var kinds: Array[Array] = [[], [], []]
 		for i in trunks.size():
 			kinds[i % 3].append(trunks[i])
-		_add_many((CanyonModels.saguaro() if is_canyon else burnt_tree()).build(), kinds[0])
-		_add_many((CanyonModels.hoodoo() if is_canyon else _basalt()).build(), kinds[1])
+		if is_moon:
+			_add_many(MoonModels.star_plant().build(), kinds[0])
+			_add_many(MoonModels.crystals(MoonModels.CYAN).build(MoonModels.glow()), kinds[1])
+		else:
+			_add_many((CanyonModels.saguaro() if is_canyon else burnt_tree()).build(), kinds[0])
+			_add_many((CanyonModels.hoodoo() if is_canyon else _basalt()).build(), kinds[1])
 		var rock := MeshPainter.new()
 		_rock(rock, Vector3(0, 0.3, 0), 1.5)
 		_rock(rock, Vector3(1.4, 0.1, 0.5), 0.8)
@@ -383,6 +395,9 @@ func _build_plants(isle: Isle) -> void:
 		if is_canyon:
 			_add_many(CanyonModels.barrel().build(), flowers[2].slice(0, flowers[2].size() / 3))
 			_add_many(CanyonModels.prickly_pear().build(), flowers[3].slice(0, flowers[3].size() / 4))
+		if is_moon:
+			_add_many(MoonModels.crystals(MoonModels.VIOLET).build(MoonModels.glow()), flowers[2].slice(0, flowers[2].size() / 4).map(func(place: Transform3D) -> Transform3D: return place.scaled_local(Vector3.ONE * 0.55)))
+			_add_many(_crater().build(), flowers[3])
 		return
 	_add_many(_tree_trunk().build(), trunks)
 	var leaves := MeshPainter.toon(true, 0.012)
@@ -392,6 +407,13 @@ func _build_plants(isle: Isle) -> void:
 	_add_many(_tuft().build(MeshPainter.toon(false, 0.12)), tufts).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in PETALS.size():
 		_add_many(_flower(PETALS[i]).build(MeshPainter.toon(true, 0.08, 0.0, 0.09, 0.0014)), flowers[i]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A small flat crater for the edge of the track.
+func _crater() -> MeshPainter:
+	var stone: Array = LandTheme.of(world).stone
+	return MeshPainter.new().lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.62, -0.05), Vector2(0.52, 0.12), Vector2(0.42, 0.13), Vector2(0.3, 0.03), Vector2(0, 0.02)]),
+		PackedColorArray([stone[0], stone[1], stone[1], stone[0], stone[0].darkened(0.15)]), Basis.IDENTITY, 16)
 
 
 ## The start sign flies away, so it doesn't hide the racers below it.
@@ -467,6 +489,15 @@ func _build_sea() -> void:
 				walls.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.85, 1.2)), Vector3(side * _random.randf_range(48, 85), -2, 30.0 - i * 13.0)))
 			var mountain := CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 17.0, 40.0, 0.8, 1.7) if variant == 0 else CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 9.0, 46.0, 1.0, 3.9)
 			_add_many(mountain.build(), walls).reparent(sea, false)
+	if LandTheme.id_of(world) == "moon":
+		for variant in 2:
+			var stones: Array = []
+			for i in range(variant, ceili((track.starts.back() + 150.0) / 12.0), 2):
+				var side := 1.0 if (i / 2) % 2 else -1.0
+				stones.append(Transform3D(Basis(Vector3(1, 1, 0).normalized(), _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(1.5, 5.0)), Vector3(side * _random.randf_range(24, 60), _random.randf_range(8, 42), 20.0 - i * 12.0)))
+			_drifting.append(_add_many(MoonModels.asteroid(variant * 2.3).build(), stones))
+			_drifting[-1].reparent(sea, false)
+		_add_earth(Vector3(-44, 34, -track.starts.back() - 110.0), 34.0).reparent(sea, false)
 	if LandTheme.id_of(world) == "volcano":
 		# Behind the finish, beside the way.
 		add_volcano(Vector3(-34, -2, -track.starts.back() - 95.0), 52.0).reparent(sea, false)

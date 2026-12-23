@@ -4,6 +4,8 @@ extends Node3D
 ## asks Game what it finds there.
 
 signal closed
+## The last world is won and the ending is over.
+signal completed
 
 const MONSTER := preload("res://scenes/monster.tscn")
 const HUD := preload("res://scenes/map_hud.tscn")
@@ -21,6 +23,10 @@ var rig := MapCamera.new()
 var hud: MapHud
 ## The race that runs now, or null.
 var race: Race
+## The ending while it runs.
+var ending: Ending
+## Shows nothing but the ending. Then it changes nothing.
+var is_preview := false
 
 var _press_at := Vector2.ZERO
 
@@ -44,7 +50,12 @@ func _ready() -> void:
 	add_child(monster)
 	monster.setup(Game.selected, null)
 	Game.changed.connect(_refresh)
-	_build()
+	if is_preview:
+		hud.hide()
+		await _build()
+		_play_ending()
+	else:
+		_build()
 
 
 ## The random land takes a moment to build, so a cover hides it.
@@ -299,8 +310,11 @@ func finish_race(stop: Vector2i, won: bool, difficulty: String, result := {}) ->
 		if stop == Game.run.boss():
 			_celebrate(3.0, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a"), Color("#8fd0ff")])
 			await get_tree().create_timer(1.2).timeout
+			if Rules.is_last_world(Game.run.world):
+				_play_ending()
+				return
 			var next := Rules.world_after(Game.run.world)
-			await hud.tell("map_cleared", "map_cleared_text" if next > Game.run.world else "map_cleared_last_text", "map_next",
+			await hud.tell("map_cleared", "map_cleared_text", "map_next",
 				{"world": Rules.world_name(Game.run.world), "next": Rules.world_name(next)})
 			await _go_into_portal()
 			Game.new_map(true, next)
@@ -404,6 +418,89 @@ func _come_out_of_portal() -> void:
 	await get_tree().create_timer(0.9).timeout
 	portal.queue_free()
 	rig.keys_enabled = true
+
+
+# --- the end of the game ---
+
+func _play_ending() -> void:
+	busy = true
+	await _leave_on_dragon()
+	for i in 2:
+		await get_tree().process_frame
+	ending = Ending.new(Game.selected)
+	add_child(ending)
+	_rest(true)
+	await ending.finished
+	ending.queue_free()
+	ending = null
+	if not is_preview:
+		Game.new_map(false)
+	completed.emit()
+
+
+## The red dragon comes out of the sky and stops in front of the monster, which jumps on
+## its back. Then they fly away.
+func _leave_on_dragon() -> void:
+	hud.hide()
+	rig.keys_enabled = false
+	var from := monster.position
+	var dragon := SkyDragon.new()
+	dragon.position = from
+	var points: Array[Vector3] = [Vector3(-30, 40, -62), Vector3(-27, 26, -40), Vector3(-22, 14, -18), Vector3(-13, 5.0, -1.5), Vector3(-6, 1.7, 3.0), Vector3(0, 1.2, 3.6), Vector3(6, 1.9, 3.4),
+		Vector3(13, 4.5, 0.5), Vector3(20, 9.0, -8), Vector3(26, 16, -24), Vector3(30, 26, -46), Vector3(32, 36, -72)]
+	for i in points.size():
+		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
+		dragon.path.add_point(points[i], -along, along)
+	# It stops when the seat is in front of the monster.
+	var stop := dragon.path.get_closest_offset(Vector3(0, 1.2, 3.6)) + Ending.SEAT
+	add_child(dragon)
+	var focus := Node3D.new()
+	focus.position = from + Vector3(1.5, 0.6, 1.0)
+	add_child(focus)
+	rig.target = focus
+	rig.yaw = rig.shown_yaw() + wrapf(0.3 - rig.shown_yaw(), -PI, PI)
+	rig.pitch = -0.36
+	rig.distance = 17.0
+	rig.look_ahead = 0.0
+	Sound.play("portal", -7.0)
+	monster.home_turn = rig.yaw
+	const COME := 3.2
+	const JUMP := 4.0
+	const SIT := 4.75
+	const GO := 5.3
+	const END := 7.8
+	var time := 0.0
+	var is_up := false
+	while time < END:
+		await get_tree().process_frame
+		time += get_process_delta_time()
+		var late := 1.0 - minf(time / COME, 1.0)
+		var away := maxf(time - GO, 0.0)
+		dragon.travelled = stop * (1.0 - late * late) + 5.5 * away * away + 1.5 * away
+		dragon.calm = smoothstep(COME - 1.0, COME, time) * (1.0 - smoothstep(GO, GO + 1.0, time))
+		dragon.look_at_player = 0.8 * smoothstep(COME - 0.6, COME + 0.3, time) * (1.0 - smoothstep(GO - 0.4, GO + 0.3, time))
+		var seat := dragon.position + dragon.seat(Ending.SEAT).origin
+		if time >= SIT:
+			monster.position = seat
+			if not is_up:
+				is_up = true
+				monster.arrive()
+				_celebrate(1.4, [Color("#ffd93a"), Color.WHITE, Color("#ff6a4a")])
+				Sound.play("bright")
+		elif time >= JUMP:
+			if monster.body.travel_amount == 0.0:
+				Sound.play("swish")
+				monster.start_travel("fly")
+			var t := (time - JUMP) / (SIT - JUMP)
+			monster.body.travel_amount = sin(t * PI)
+			monster.position = from.lerp(seat, t) + Vector3(0, 2.2 * sin(t * PI), 0)
+		if time > GO + 0.4:
+			focus.position = focus.position.lerp(monster.position, 1.0 - exp(-2.0 * get_process_delta_time()))
+		if time > END - 0.35 and not hud.visible:
+			hud.show()
+			hud.cover(true, true)
+	dragon.queue_free()
+	focus.queue_free()
 
 
 # --- the monster ---

@@ -6,8 +6,8 @@ extends Scenery
 ## The Special Boss has its own islet in the sea.
 const SPECIAL := Vector2i(-9, -9)
 const LANE := 9.0
-## A way with two or three kinds of ground needs more space.
-const ROWS: Array[float] = [12.0, 14.5, 18.6]
+## A way with more kinds of ground needs more space.
+const ROWS: Array[float] = [12.0, 14.5, 18.6, 20.8]
 const TERRACE := 0.85  # height of the steps in the canyon walls
 const CELL := 0.4
 const WEST := -23.0
@@ -37,6 +37,7 @@ var _gaps := PackedFloat32Array()
 var _darks := PackedFloat32Array()
 var _heights := PackedFloat32Array()
 var _shores := PackedFloat32Array()
+var _craters := PackedFloat32Array()  # only on the moon
 var _fishes: Array[Dictionary] = []
 var _drifting: Array[Node3D] = []
 var _weeds: Array[Dictionary] = []
@@ -148,6 +149,9 @@ func _measure() -> void:
 	_heights.resize(_columns * _lines)
 	_shores.resize(_columns * _lines)
 	var is_canyon := LandTheme.id_of(world) == "canyon"
+	var is_moon := LandTheme.id_of(world) == "moon"
+	if is_moon:
+		_dig_craters()
 	for iz in _lines:
 		for ix in _columns:
 			var at := iz * _columns + ix
@@ -156,12 +160,14 @@ func _measure() -> void:
 			var shore := shore_distance(x, z)
 			_shores[at] = shore
 			if shore < 0.0:
-				_heights[at] = maxf(shore * (1.3 if is_canyon else 0.32), -2.4)
+				_heights[at] = maxf(shore * (1.3 if is_canyon or is_moon else 0.32), -2.4)
 				continue
 			var free := smoothstep(1.2, 3.2, minf(_paths[at], minf(_rivers[at], _gaps[at])))
 			var height := lerpf(0.42 * smoothstep(0.0, 2.6, shore) + 0.03 * shore, MapWay.LEVEL + free * (0.1 + 0.16 * sin(x * 0.7) * cos(z * 0.55)), smoothstep(2.7, 3.6, shore))
 			if is_canyon:
 				height = _canyon_height(x, z, shore, minf(_paths[at], minf(_rivers[at], _gaps[at])))
+			elif is_moon:
+				height = lerpf(-0.1, MapWay.LEVEL, smoothstep(0.0, 0.9, shore)) + free * smoothstep(0.6, 2.0, shore) * (0.3 + 0.35 * sin(x * 0.45 + 1.0) * cos(z * 0.3)) + _craters[at]
 			# Rivers and gaps end where a stop or a path begins.
 			var open := smoothstep(0.4, 1.9, _paths[at])
 			if _rivers[at] < 2.0:
@@ -181,6 +187,28 @@ func _canyon_height(x: float, z: float, shore: float, way: float) -> float:
 	var steps := maxf(up, 0.0) / TERRACE
 	var terrace := (floorf(steps) + smoothstep(0.55, 0.95, fposmod(steps, 1.0))) * TERRACE
 	return lerpf(-0.1, MapWay.LEVEL, smoothstep(0.0, 0.7, shore)) + terrace + 0.04 * sin(x * 0.7) * cos(z * 0.55)
+
+
+## Round holes with a rim between the ways, big and small ones.
+func _dig_craters() -> void:
+	_craters.resize(_columns * _lines)
+	var taken: Array[Vector3] = []
+	for i in roundi(_length() * 3.0):
+		var spot := Vector2(_random.randf_range(-13.0, 13.0), _random.randf_range(-_length() - 7.0, 9.0))
+		var size := _random.randf_range(0.7, 2.0)
+		if way_distance(spot.x, spot.y) < minf(size * 1.3 + 1.0, REACH - 0.05) or shore_distance(spot.x, spot.y) < size * 1.2 + 0.7:
+			continue
+		if taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < (other.z + size) * 1.3):
+			continue
+		taken.append(Vector3(spot.x, spot.y, size))
+		var reach := size * 1.7 / CELL
+		var middle := Vector2((spot.x - WEST) / CELL, (SOUTH - spot.y) / CELL)
+		for iz in range(maxi(ceili(middle.y - reach), 0), mini(floori(middle.y + reach), _lines - 1) + 1):
+			for ix in range(maxi(ceili(middle.x - reach), 0), mini(floori(middle.x + reach), _columns - 1) + 1):
+				var t := Vector2(ix, iz).distance_to(middle) * CELL / size
+				var hole := -0.42 * smoothstep(1.0, 0.45, t)
+				var rim := 0.34 * exp(-pow((t - 1.05) / 0.24, 2.0))
+				_craters[iz * _columns + ix] += (hole + rim) * size
 
 
 func _all_stops() -> Array[Vector2i]:
@@ -212,10 +240,10 @@ func _build_ground() -> void:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var index := PackedInt32Array()
-	# In the canyon the red ground begins right at the shore.
-	var is_canyon := LandTheme.id_of(world) == "canyon"
-	var shore_from := 0.1 if is_canyon else 2.9
-	var steep_from := 0.0 if is_canyon else 1.5
+	# In the canyon and on the moon there is no beach.
+	var has_beach := LandTheme.id_of(world) not in ["canyon", "moon"]
+	var shore_from := 2.9 if has_beach else 0.1
+	var steep_from := 1.5 if has_beach else 0.0
 	for iz in _lines:
 		for ix in _columns:
 			var at := iz * _columns + ix
@@ -481,6 +509,9 @@ func _build_plants() -> void:
 		"canyon":
 			_build_canyon()
 			return
+		"moon":
+			_build_moon()
+			return
 	var trunks: Array = []
 	var crowns := {"green": [], "dark": [], "pink": [], "apple": []}
 	var taken: Array[Vector3] = []
@@ -656,6 +687,48 @@ func _build_canyon() -> void:
 			far.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.8, 1.35)), Vector3(side * _random.randf_range(30, 50), -0.3, 14.0 - i * 16.0)))
 		var mountain := CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 5.0, 7.5, 0.8, 1.7) if variant == 0 else CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 2.6, 9.0, 1.0, 3.9)
 		_add_many(mountain.build(), far)
+
+
+## Crystals, star plants, stones and what visitors left behind. The Earth rises behind the boss.
+func _build_moon() -> void:
+	var long := _length() / 72.0
+	var taken: Array[Vector3] = []
+	var places := {"rocket": [], "cyan": [], "violet": [], "plant": [], "stones": [], "flag": []}
+	for thing: Array in [["rocket", 0.8, 3.2, 1.7, 0.85], ["flag", 1.6, 2.4, 0.9, 1.0], ["cyan", 11, 2.4, 0.9, 0.8], ["violet", 11, 2.4, 0.9, 0.8], ["plant", 13, 2.4, 1.0, 0.8], ["stones", 16, 2.3, 1.0, 0.6]]:
+		var list: Array = places[thing[0]]
+		for i in 500:
+			if list.size() >= roundi(thing[1] * long):
+				break
+			var spot := Vector2(_random.randf_range(-13.2, 13.2), _random.randf_range(-_length() - 7.0, 9.5))
+			if way_distance(spot.x, spot.y) < thing[2] or shore_distance(spot.x, spot.y) < 1.0:
+				continue
+			if taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + thing[3]):
+				continue
+			# Not on the rim of a crater.
+			var at := ground_point(spot.x, spot.y)
+			if absf(height_at(spot.x + 0.5, spot.y) - height_at(spot.x - 0.5, spot.y)) + absf(height_at(spot.x, spot.y + 0.5) - height_at(spot.x, spot.y - 0.5)) > 0.45:
+				continue
+			taken.append(Vector3(spot.x, spot.y, thing[3]))
+			var turn := _random.randf_range(-0.5, 0.5) if thing[0] in ["flag", "rocket", "plant"] else _random.randf() * TAU
+			list.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * thing[4] * _random.randf_range(0.8, 1.2)), at))
+	var rock := MeshPainter.new()
+	_rock(rock, Vector3(0, 0.2, 0), 1.0)
+	_rock(rock, Vector3(1.0, 0.05, 0.4), 0.55)
+	_rock(rock, Vector3(-0.7, 0.0, 0.8), 0.4)
+	var meshes := {"rocket": MoonModels.rocket().build(), "flag": MoonModels.flag().build(), "cyan": MoonModels.crystals(MoonModels.CYAN).build(MoonModels.glow()),
+		"violet": MoonModels.crystals(MoonModels.VIOLET).build(MoonModels.glow()), "plant": MoonModels.star_plant().build(), "stones": rock.build()}
+	for thing: String in places:
+		_add_along(meshes[thing], places[thing])
+	_scatter(_tuft().build(MeshPainter.toon(false, 0.12, 0.3)), roundi(220 * long), 0.8, 1.5)
+	var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.MOON.stone[0], LandTheme.MOON.stone[1], Basis.IDENTITY, 8)
+	_scatter(pebble.build(), roundi(240 * long), 0.6, 1.7)
+	for variant in 2:
+		var far: Array = []
+		for i in range(variant, ceili((_length() + 40.0) / 11.0), 2):
+			var side := 1.0 if (i / 2) % 2 else -1.0
+			far.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(1.0, 2.6)), Vector3(side * _random.randf_range(25, 42), _random.randf_range(1.5, 5.0), 14.0 - i * 11.0)))
+		_drifting.append(_add_many(MoonModels.asteroid(variant * 2.3).build(), far))
+	_add_earth(Vector3(-9, 10, -_length() - 48.0), 21.0)
 
 
 ## Tumbleweeds hop across the island in the wind.

@@ -10,8 +10,9 @@ const LEVEL := 1.2
 const WATER := LEVEL - 0.3
 ## Free space around the middle of a stop.
 const PAD := 2.5
-## Half of the land between two sections of a mixed way.
+## Half of the land between two sections of a mixed way, and where there are four sections.
 const BRIDGE := 0.95
+const SHORT_BRIDGE := 0.65
 const SPEED := {"run": 5.2, "climb": 2.7, "swim": 3.4, "fly": 4.6}
 
 var from: Vector2i
@@ -74,9 +75,12 @@ func _init(way: Array, way_kind: String, a: Vector2, b: Vector2) -> void:
 	var is_turned := (from.x + from.y + to.x) % 2 != 0
 	var stats := MapRun.stats_of(kind)
 	if stats.size() > 1:
-		var step := (end - begin + BRIDGE * 2.0) / stats.size()
+		var land := 2.0 * (SHORT_BRIDGE if stats.size() == 4 else BRIDGE)
+		var step := (end - begin + land) / stats.size()
+		# Where every race has all skills, at least the order is different.
+		var first := (from.x + from.y * 2 + to.x + 4) % 4 if stats.size() == 4 else 0
 		for i in stats.size():
-			sections.append(Section.new(stats[i], begin + i * step, begin + (i + 1) * step - BRIDGE * 2.0, is_turned != (i == 2)))
+			sections.append(Section.new(stats[(i + first) % stats.size()], begin + i * step, begin + (i + 1) * step - land, is_turned != (i == 2)))
 	else:
 		sections.append(Section.new(kind, begin, end, is_turned))
 

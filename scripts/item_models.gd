@@ -47,6 +47,8 @@ static func create(id: String) -> Node3D:
 			return _single(_fire_orb())
 		"rockorb":
 			return _single(_rock_orb())
+		"moonorb":
+			return _single(_moon_orb())
 	return _single(_fruit(id))
 
 
@@ -68,6 +70,27 @@ static func _fire_orb() -> MeshPainter:
 		var out := Vector3(cos(a), 0, sin(a))
 		_curved(p, PackedVector3Array([Vector3(0, -0.33, 0) + out * 0.06, Vector3(0, -0.27, 0) + out * 0.21, Vector3(0, -0.12, 0) + out * 0.28]), PackedFloat32Array([0.09, 0.07, 0.008]), Color("#2c2734"), Color("#7a7088"))
 	p.lathe(Vector3(0, -0.4, 0), PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.21, 0.05), Vector2(0.12, 0.11), Vector2(0, 0.11)]), PackedColorArray([Color("#2c2734"), Color("#2c2734"), Color("#5a5068"), Color("#7a7088"), Color("#7a7088")]), Basis.IDENTITY, 9)
+	return p
+
+
+## A pale ball with craters in a golden crescent, with two small stars.
+static func _moon_orb() -> MeshPainter:
+	var p := MeshPainter.new()
+	p.ball(Vector3.ZERO, Vector3.ONE * 0.26, Color("#8f9fe0"), Color("#fbfcff"), Basis.IDENTITY, 28)
+	for hole: Array in [[Vector3(-0.08, 0.08, 0.225), 0.065], [Vector3(0.1, 0.0, 0.235), 0.045], [Vector3(-0.03, -0.11, 0.23), 0.05], [Vector3(0.08, 0.14, 0.195), 0.032]]:
+		var out: Vector3 = hole[0].normalized()
+		var side := Vector3.UP.cross(out).normalized()
+		var turn := Basis(side, out, side.cross(out))
+		p.ball(out * 0.255, Vector3(hole[1], 0.012, hole[1]), Color("#7f8fd0"), Color("#a8b6ec"), turn, 12)
+	var points := PackedVector3Array()
+	var sizes := PackedFloat32Array()
+	for i in 21:
+		var a := lerpf(-2.75, 0.35, i / 20.0)
+		points.append(Vector3(cos(a), sin(a), 0) * 0.33)
+		sizes.append(0.006 + 0.055 * sin(PI * i / 20.0))
+	p.tube(points, sizes, MapModels.GOLD, MapModels.GOLD_LIGHT, 12)
+	MapModels._star(p, Vector3(0.27, 0.27, 0.06), 0.095, Color("#ffc83a"), Color("#fff8c0"))
+	MapModels._star(p, Vector3(-0.29, 0.25, 0.06), 0.06, Color("#8fd8ff"), Color.WHITE)
 	return p
 
 

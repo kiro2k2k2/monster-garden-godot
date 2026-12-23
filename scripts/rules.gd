@@ -91,6 +91,10 @@ func world_name(number: int) -> String:
 	return in_language(world(number).name)
 
 
+func is_last_world(number: int) -> bool:
+	return number == worlds.size()
+
+
 ## The world behind the portal. After the last one it begins again.
 func world_after(number: int) -> int:
 	return number % worlds.size() + 1

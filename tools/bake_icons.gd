@@ -81,7 +81,7 @@ func _run() -> void:
 		var model: Node3D = models.create(id)
 		view.add_child(model)
 		model.rotation.y = -0.35 if id != "coin" else 0.3
-		if id in ["monkeystaff", "fireorb", "rockorb", "hand", "glove", "heart", "heart_broken", "horns"] or id.begins_with("relic_") or id.begins_with("stop_") and id != "stop_chest":
+		if id in ["monkeystaff", "fireorb", "rockorb", "moonorb", "hand", "glove", "heart", "heart_broken", "horns"] or id.begins_with("relic_") or id.begins_with("stop_") and id != "stop_chest":
 			model.rotation.y = 0.0
 		var box := AABB()
 		for part: Node in [model] + model.get_children():

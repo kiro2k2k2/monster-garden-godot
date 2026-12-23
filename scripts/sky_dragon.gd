@@ -1,6 +1,6 @@
 class_name SkyDragon
 extends Node3D
-## A long red dragon for the intro. Its body follows its head along a path, and things
+## A long red dragon for the intro and the ending. Its body follows its head along a path, and things
 ## can sit on its back.
 
 const SEGMENTS := 100
@@ -93,7 +93,7 @@ func _place() -> void:
 	var head := spine(0.0)
 	var camera := get_viewport().get_camera_3d()
 	if camera and look_at_player > 0.0:
-		var way := (camera.global_position + Vector3(-3, 0, 0) - head.origin).normalized()
+		var way := (to_local(camera.global_position) + Vector3(-3, 0, 0) - head.origin).normalized()
 		var side := Vector3.UP.cross(way).normalized()
 		head.basis = Basis(head.basis.get_rotation_quaternion().slerp(Basis(side, way.cross(side), way).get_rotation_quaternion(), look_at_player))
 	head.basis = head.basis * Basis(Vector3.BACK, sin(_time * 1.7) * 0.08)

@@ -49,6 +49,8 @@ func _ready() -> void:
 			Scenery.burnt_tree().add_to(palm)
 		"canyon":
 			CanyonModels.saguaro().add_to(palm)
+		"moon":
+			MoonModels.star_plant().add_to(palm)
 		_:
 			Scenery.palm_trunk().add_to(palm)
 			Scenery.palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))

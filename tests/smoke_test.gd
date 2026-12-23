@@ -51,6 +51,7 @@ func _run() -> void:
 	_check_boss_rules()
 	_check_volcano_rules()
 	_check_canyon_rules()
+	_check_moon_rules()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -428,6 +429,10 @@ func _check_damaged_saves() -> void:
 	_write(SAVE, JSON.stringify(older))
 	_game.start()
 	_check("whoever beat the volcano before finds Canyon Island open", still_closed and _game.worlds_open == 3)
+	older.first_wins = ["noob", "volcano", "canyon"]
+	_write(SAVE, JSON.stringify(older))
+	_game.start()
+	_check("and whoever beat the canyon finds Moon Island open", _game.worlds_open == 4)
 	_write(SAVE, whole)
 	_game.start()
 	_game.save()
@@ -534,7 +539,7 @@ func _check_land() -> void:
 	var smooth := true
 	var fits := true
 	for i in 6:
-		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create(null, 1 + ways_seen % 3))
+		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create(null, 1 + ways_seen % 4))
 		ways_seen += 1
 		root.add_child(land)
 		for way: Object in land.ways:
@@ -780,11 +785,96 @@ func _check_canyon(world: Node) -> void:
 	await _until_map_free()
 	world.finish_race(_game.run.boss(), true, "normal")
 	await _until_map_free()
-	_check("its boss gives the Rock Orb and the portal leads to Noob Island", _game.fruits.get("rockorb", 0) == 1 and _game.run.world == 1 and "canyon" in _game.first_wins)
+	_check("its boss gives the Rock Orb and the portal leads to Moon Island", _game.fruits.get("rockorb", 0) == 1 and _game.run.world == 4 and _game.worlds_open == 4 and "canyon" in _game.first_wins)
 	var before: Dictionary = _game.selected.stats.duplicate()
 	_game.take_fruit("rockorb")
 	_game.give_fruit(_game.selected, "rockorb")
 	_check("the Rock Orb gives 10 climbing and nothing else", is_equal_approx(_game.selected.stats.climb, before.climb + 10.0) and _game.selected.stats.run == before.run and _game.selected.stats.fly == before.fly and _game.fruits.rockorb == 0)
+
+
+func _check_moon_rules() -> void:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	for i in 100:
+		var run: Object = maps.create(null, 4)
+		good = good and _has_good_relic_events(run)
+		for row in 8:
+			for lane in 3:
+				var kind: String = run.stops[row][lane]
+				if kind in ["chest", "relic"]:
+					continue
+				var parts: Array = run.track(Vector2i(lane, row))
+				good = good and kind == "run+climb+swim+fly" and parts.size() == 10 and ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return parts.count(stat) in [2, 3])
+		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+		good = good and again != null and again.world == 4 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
+	_check("every race on Moon Island has 2 or 3 parts of all four stats", good)
+	var none: Array[String] = []
+	var track: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	var dressed := true
+	for i in 30:
+		var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "boss", 9, "normal", 4)
+		var worn: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> String: return racer.data.equip.values()[0])
+		dressed = dressed and worn[0] == "dragon" and worn.count("dragon") == 1 and worn.slice(1).all(func(id: String) -> bool: return _rules.animals_to_wear[id].needs.size() == 3) and sim.racers[2].nitro_seconds == 5
+	_check("on Moon Island Rex is the dragon and the others have 5 seconds of nitro", dressed)
+	var champion: RefCounted = load("res://scripts/race_sim.gd").new(track, monster, none, "special", 0, "normal", 4).racers[1]
+	_check("its Special Boss is a Beast or a King with 10 more in all four", champion.data.beast_level > 0 and ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return is_equal_approx(champion.data.stats[stat], monster.stats[stat] + 10.0)))
+
+
+## Moon Island: a race, the boss, the Moon Orb and the ending on the dragon.
+func _check_moon(world: Node) -> void:
+	await _open_race(world, Vector2i(1, 0), "")
+	_check("Moon Island races need all four skills", world.land.world == 4 and world.race.land.world == 4 and world.land.ways[1].sections.size() == 4)
+	world.race.hud.back_wanted.emit()
+	await _until_map_free()
+	world.finish_race(Vector2i(1, 0), true, "normal")
+	await _until_map_free()
+	_check("the monster walks a way with four kinds of ground", _at_stop(world, Vector2i(1, 0)))
+	while _game.run.place.y < 8:
+		_game.run.complete(_game.run.open_stops()[0])
+	world._build()
+	await _until_map_free()
+	world.finish_race(_game.run.boss(), true, "normal")
+	await _watch_ending("the last boss")
+	_check("its boss gives the Moon Orb, and the map begins again at Noob Island", _game.fruits.get("moonorb", 0) == 1 and "moon" in _game.first_wins
+		and _game.run.world == 1 and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.worlds_open == 4)
+	var before: Dictionary = _game.selected.stats.duplicate()
+	_game.take_fruit("moonorb")
+	_game.give_fruit(_game.selected, "moonorb")
+	_check("the Moon Orb gives 10 in all four stats", ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return is_equal_approx(_game.selected.stats[stat], before[stat] + 10.0)))
+	var own: Object = _game.run
+	_garden.watch_ending()
+	await _watch_ending("the Test window")
+	_check("watching the ending there changes nothing", _game.run == own and _game.fruits.moonorb == 0)
+	# Whoever closes the game during the ending starts at Noob Island too.
+	_game.run = load("res://scripts/map_run.gd").create(null, 4)
+	_game.run.complete(_game.run.boss())
+	_game.open_map()
+	_check("a won last map starts over at Noob Island", _game.run.world == 1 and not _game.run.is_over())
+	_garden.open_map()
+	await _until_map_free()
+
+
+## Presses every button until the monster is home again.
+func _watch_ending(from: String) -> void:
+	var seen := false
+	var title := false
+	for i in 1200:
+		await process_frame
+		if not _garden.world:
+			break
+		var world: Node = _garden.world
+		if world.ending:
+			seen = true
+			world.ending.skip()
+			title = title or world.ending._title != null
+			if world.ending._end.visible:
+				world.ending.leave()
+		elif world.hud._window:
+			for button: Button in world.hud._window.find_children("*", "Button", true, false):
+				button.pressed.emit()
+				break
+	_check("after %s the dragon flies the monster home to the garden" % from, seen and title and _garden.world == null and _garden.island.visible and _garden.hud.visible)
 
 
 ## Volcano Island from the choice of the island to the Fire Orb.
@@ -1119,6 +1209,8 @@ func _check_world_map() -> void:
 	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
 	await _check_volcano(world)
 	await _check_canyon(world)
+	await _check_moon(world)
+	world = _garden.world
 	world.rig.yaw = 2.0
 	world.rig.zoom(100.0)
 	for i in 60:

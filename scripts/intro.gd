@@ -9,7 +9,6 @@ signal finished
 const MONSTER := preload("res://scenes/monster.tscn")
 const THEME := preload("res://scenes/ui_theme.tres")
 const TITLE := "Monster Garden"
-const TITLE_COLORS: Array[Color] = [Color("#ff5a4a"), Color("#ff9a2a"), Color("#ffd02a"), Color("#5fcf4a"), Color("#3fb4f0"), Color("#9a6cf0"), Color("#ff6fa8")]
 const BAR := 1.875
 ## The dragon slows down, stops, and the eggs open.
 const SLOW := BAR * 3.6
@@ -28,7 +27,7 @@ var time := -1.0
 
 var _camera := Camera3D.new()
 var _dragon := SkyDragon.new()
-var _letters: Array[Node3D] = []
+var _title := SkyTitle.new(TITLE)
 var _clouds: Array[Node3D] = []
 var _eggs: Array[Node3D] = []
 var _monsters: Array[Monster] = []
@@ -50,7 +49,8 @@ func _ready() -> void:
 	_camera.position = Vector3(0, 0.6, 19)
 	add_child(_camera)
 	_camera.make_current()
-	_build_title()
+	_title.position.y = 2.15
+	add_child(_title)
 	_build_clouds()
 	_build_dragon()
 	_build_eggs()
@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 			time = Sound.song_position()
 	else:
 		_hint.modulate.a = 0.75 + 0.25 * sin(_clock * 4.0)
-	_move_title(delta)
+	_title.move(delta, time / BEAT if time > OPEN else -1.0)
 	for i in _clouds.size():
 		_clouds[i].position.x += delta * (0.6 + 0.2 * (i % 4))
 		if _clouds[i].position.x > CLOUDS_END:
@@ -224,59 +224,7 @@ func _build_dragon() -> void:
 		_behind.append(behind)
 
 
-# --- name of the game ---
-
-func _build_title() -> void:
-	var font := FontVariation.new()
-	font.base_font = load("res://assets/fonts/Fredoka.ttf")
-	font.variation_opentype = {"wght": 700}
-	const SIZE := 200
-	const PIXEL := 0.0094
-	var widths: Array[float] = []
-	var all := 0.0
-	for letter in TITLE:
-		var wide := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x * PIXEL + (0.2 if letter != " " else 0.0)
-		widths.append(wide)
-		all += wide
-	var x := -all / 2.0
-	for i in TITLE.length():
-		var at := x + widths[i] / 2.0
-		x += widths[i]
-		if TITLE[i] == " ":
-			continue
-		var letter := Node3D.new()
-		var bend := at / (all / 2.0)
-		letter.position = Vector3(at, 2.15 - 0.55 * bend * bend, 0)
-		letter.rotation.z = -bend * 0.11
-		letter.set_meta("home", letter.position)
-		add_child(letter)
-		_letters.append(letter)
-		# A stack of dark letters makes it look thick, then a light one, then the colour.
-		for layer in 8:
-			var color := Color("#3a1d52") if layer < 6 else (Color("#fff8e8") if layer == 6 else TITLE_COLORS[i % TITLE_COLORS.size()])
-			var sign := Label3D.new()
-			sign.text = TITLE[i]
-			sign.font = font
-			sign.font_size = SIZE
-			sign.pixel_size = PIXEL
-			sign.outline_size = 62 if layer < 6 else (42 if layer == 6 else 20)
-			sign.modulate = color
-			sign.outline_modulate = color
-			sign.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
-			sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			sign.position.z = (layer - 7) * 0.06
-			letter.add_child(sign)
-
-
-func _move_title(delta: float) -> void:
-	for i in _letters.size():
-		var home: Vector3 = _letters[i].get_meta("home")
-		var beat := absf(sin(PI * (time / BEAT / 2.0 - i * 0.09))) if time > OPEN else 0.0
-		var pop := clampf(_clock * 3.0 - i * 0.16, 0.0, 1.0)
-		_letters[i].position = home + Vector3(0, 0.08 * sin(_clock * 2.0 - i * 0.5) + 0.22 * beat, 0)
-		_letters[i].scale = Vector3.ONE * maxf(0.01, pop + 0.35 * sin(pop * PI))
-		_letters[i].rotation.y = lerp_angle(_letters[i].rotation.y, 0.12 * sin(_clock * 1.3 - i * 0.3), minf(delta * 5.0, 1.0))
-
+# --- sky ---
 
 func _build_clouds() -> void:
 	var cloud := MeshPainter.new()

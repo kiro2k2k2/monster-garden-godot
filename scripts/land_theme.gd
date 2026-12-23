@@ -64,10 +64,33 @@ const CANYON := {
 	"earth": [],  # it has layers instead
 	"rubble": [Color("#b86a50"), Color("#ecac80"), Color("#d98a62"), Color("#f8d8b0")],
 }
-const THEMES := {"noob": NOOB, "volcano": VOLCANO, "canyon": CANYON}
+const MOON := {
+	"ground": {
+		"grass_a": Color("#a6a8bc"), "grass_b": Color("#9092aa"), "grass_c": Color("#c2c4d4"),
+		"sand_a": Color("#8c8eaa"), "sand_b": Color("#6c6e8c"), "earth": Color("#7c7e9c"),
+	},
+	# A dark sea full of stars, as if the island floats in space.
+	"sea": {
+		"shallow": Color("#6fc8ff"), "middle": Color("#2c3f9a"), "deep": Color("#12184a"), "horizon": Color("#2a2f72"),
+		"glint": Color("#4a5fc8"), "foam": Color("#d0f0ff"), "clearness": 0.0, "speed": 0.5, "stars": 1.0,
+	},
+	"sky": {"top": Color("#060922"), "middle": Color("#121848"), "horizon": Color("#3a3f8a"), "stars": 1.0},
+	"stone": [Color("#74768e"), Color("#c0c2d2")],
+	"tuft": [Color("#3f6ad0"), Color("#b0e8ff")],
+	"splash": [Color.WHITE, Color("#8fd0ff")],
+	"cover": Color("#1c2260"),
+	"islet": [Color("#5c5e7c"), Color("#7c7e9c"), Color("#c0c2d2"), Color("#a6a8bc")], "islet_foam": Color("#a8e4ff"),
+	"edge": Color("#b4b6c8"),
+	"earth": [Color("#9a9cb4"), Color("#83859f"), Color("#a2a4ba"), Color("#74768f"), Color("#64668a"), Color("#4c4e78")],
+	"rubble": [Color("#64668a"), Color("#a2a4ba"), Color("#83859f"), Color("#c0c2d2")],
+}
+const THEMES := {"noob": NOOB, "volcano": VOLCANO, "canyon": CANYON, "moon": MOON}
+## The colours that are written in the shaders, for changes from night to day.
+const DAY_SKY := {"top": Color(0.25, 0.60, 0.91), "middle": Color(0.50, 0.81, 0.96), "horizon": Color(0.86, 0.96, 0.95), "stars": 0.0}
+const DAY_SEA := {"shallow": Color(0.50, 0.92, 0.88), "middle": Color(0.20, 0.74, 0.86), "deep": Color(0.13, 0.55, 0.80), "horizon": Color(0.66, 0.90, 0.95), "glint": Color(0.80, 0.97, 0.98), "foam": Color.WHITE, "stars": 0.0}
 
 
-## "noob", "volcano" or "canyon".
+## "noob", "volcano", "canyon" or "moon".
 static func id_of(world: int) -> String:
 	# The garden is also shown in the editor, where there are no Rules.
 	return Rules.world(world).id if world > 1 else "noob"
@@ -84,10 +107,22 @@ static func paint(material: ShaderMaterial, colors: Dictionary) -> void:
 
 ## The sky belongs to the garden scene, so 1 brings its own colours back.
 static func paint_sky(viewport: Viewport, world: int) -> void:
-	var environment := viewport.find_world_3d().environment
-	if not environment or not environment.sky:
+	var material := _sky_material(viewport)
+	if not material:
 		return
-	var material: ShaderMaterial = environment.sky.sky_material
 	var colors: Dictionary = of(world).sky
-	for key: String in ["top", "middle", "horizon"]:
+	for key: String in DAY_SKY:
 		material.set_shader_parameter(key, colors.get(key))
+
+
+## 0 is the night on the moon, 1 is the day at home.
+static func paint_morning(viewport: Viewport, sea: ShaderMaterial, day: float) -> void:
+	var material := _sky_material(viewport)
+	for pair: Array in [[material, MOON.sky, DAY_SKY], [sea, MOON.sea, DAY_SEA]]:
+		for key: String in pair[2] if pair[0] else {}:
+			pair[0].set_shader_parameter(key, lerp(pair[1][key], pair[2][key], day))
+
+
+static func _sky_material(viewport: Viewport) -> ShaderMaterial:
+	var environment := viewport.find_world_3d().environment
+	return environment.sky.sky_material if environment and environment.sky else null

@@ -12,6 +12,8 @@ uniform float foam_width = 0.05;
 // How much of the ground can be seen at the shore.
 uniform float clearness = 0.22;
 uniform float speed = 1.0;
+// Stars that shine in the deep water.
+uniform float stars = 0.0;
 
 varying vec3 world_pos;
 
@@ -47,6 +49,19 @@ void fragment() {
 	float dist = length(world_pos - CAMERA_POSITION_WORLD);
 	float near = 1.0 - smoothstep(18.0, 60.0, dist);
 	col = mix(col, glint, smoothstep(0.045, 0.03, abs(a - b)) * 0.35 * near);
+
+	if (stars > 0.0) {
+		vec2 q = world_pos.xz * 0.62;
+		vec2 cell = floor(q);
+		float dice = hash(cell + 500.0);
+		vec2 middle_of = vec2(0.3) + 0.4 * vec2(hash(cell + 40.0), hash(cell + 90.0));
+		float size = 0.05 + 0.1 * fract(dice * 57.0);
+		vec2 off = abs(fract(q) - middle_of);
+		// Four thin rays make it a star.
+		float shape = smoothstep(size, 0.0, off.x + off.y) + smoothstep(size * 2.4, 0.0, max(off.x, off.y) + 9.0 * min(off.x, off.y));
+		float twinkle = 0.65 + 0.35 * sin(TIME * (1.0 + 2.0 * fract(dice * 91.0)) + dice * 60.0);
+		col += vec3(0.95, 0.95, 1.0) * step(0.72, dice) * shape * twinkle * stars * smoothstep(0.35, 0.7, depth) * (1.0 - smoothstep(70.0, 130.0, dist));
+	}
 
 	// Foam at the shore, plus one ring that rolls in.
 	float shore = 1.0 - smoothstep(foam_width, foam_width + 0.012, depth + wobble * 0.05);

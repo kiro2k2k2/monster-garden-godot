@@ -4,11 +4,12 @@ extends RefCounted
 ## monster came. The rules come from genRun() in the browser game.
 
 ## Stops that are not races. A race stop has its stat as kind: "run", "climb"... On an
-## island with mixed races it has two or three: "run+swim", "run+climb+swim".
+## island with mixed races it has more: "run+swim", "run+climb+swim".
 const OTHER_KINDS: Array[String] = ["chest", "relic", "rest", "boss"]
 const RACE_KINDS: Array[String] = ["run", "climb", "swim", "fly"]
 const PAIRS: Array[String] = ["run+climb", "run+swim", "run+fly", "climb+swim", "climb+fly", "swim+fly"]
 const TRIPLES: Array[String] = ["run+climb+swim", "run+climb+fly", "run+swim+fly", "climb+swim+fly"]
+const ALL_FOUR: Array[String] = ["run+climb+swim+fly"]
 const START := Vector2i(1, -1)
 
 ## Number of the island, see worlds.json.
@@ -46,12 +47,12 @@ static func stats_of(stop_kind: String) -> Array[String]:
 
 
 static func is_mixed(stop_kind: String) -> bool:
-	return stop_kind in PAIRS or stop_kind in TRIPLES
+	return stop_kind in PAIRS or stop_kind in TRIPLES or stop_kind in ALL_FOUR
 
 
-## The kinds of races for an island where every race has 1, 2 or 3 main stats.
+## The kinds of races for an island where every race has 1 to 4 main stats.
 static func race_kinds(skills: int) -> Array[String]:
-	return [RACE_KINDS, PAIRS, TRIPLES][skills - 1]
+	return [RACE_KINDS, PAIRS, TRIPLES, ALL_FOUR][skills - 1]
 
 
 ## A new random map. "before" keeps its lives and relics, after a won boss.
@@ -166,8 +167,9 @@ func _roll_mixed(first: int) -> void:
 				continue
 			var best := ""
 			var least := INF
-			for mix in race_kinds(int(Rules.world(world).skills)):
-				if mix in used or (row > 0 and stops[row - 1][lane] == mix):
+			var mixes := race_kinds(int(Rules.world(world).skills))
+			for mix in mixes:
+				if mixes.size() > 1 and (mix in used or (row > 0 and stops[row - 1][lane] == mix)):
 					continue
 				var score := randf() * 1.6
 				for stat in stats_of(mix):
@@ -216,7 +218,10 @@ func _mixed_track(mix: String) -> Array[String]:
 		parts.append(main[i % main.size()])
 	parts.shuffle()
 	for i in int(rule.random_if_mixed):
-		parts.insert(randi_range(1, parts.size()), RACE_KINDS.pick_random())
+		var kinds := RACE_KINDS.duplicate()
+		if mix in ALL_FOUR:  # no stat more than three times
+			kinds = kinds.filter(func(stat: String) -> bool: return parts.count(stat) < 3)
+		parts.insert(randi_range(1, parts.size()), kinds.pick_random())
 	return parts
 
 
