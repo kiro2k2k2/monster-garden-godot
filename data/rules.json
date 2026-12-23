@@ -1,6 +1,6 @@
 {
   "source": "Numbers taken from the browser game's index.html.",
-  "garden": { "max_monsters": 12, "name_length": 14 },
+  "garden": { "max_monsters": 6, "name_length": 14 },
   "start": { "coins": 20, "fruits": { "apple": 3 }, "eggs": { "basic": 2, "light": 1, "dark": 1 }, "monster": "basic" },
   "stats": {
     "order": ["run", "climb", "swim", "fly", "stamina"],

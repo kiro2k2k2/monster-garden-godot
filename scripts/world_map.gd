@@ -39,6 +39,8 @@ func _ready() -> void:
 	hud = HUD.instantiate()
 	add_child(hud)
 	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
+	hud.free_camera_wanted.connect(rig.set_free)
+	rig.free_changed.connect(hud.show_free_camera)
 	hud.back_wanted.connect(func() -> void:
 		if not busy:
 			_point_at(MapHud.NOWHERE)
@@ -61,6 +63,7 @@ func _ready() -> void:
 ## The random land takes a moment to build, so a cover hides it.
 func _build(through_portal := false) -> void:
 	busy = true
+	rig.set_free(false)
 	hud.cover(true, through_portal)
 	for i in 2:
 		await get_tree().process_frame
@@ -69,6 +72,8 @@ func _build(through_portal := false) -> void:
 	land = MapLand.new(Game.run)
 	LandTheme.paint_sky(get_viewport(), Game.run.world)
 	add_child(land)
+	rig.flight.ground = func(x: float, z: float) -> float: return maxf(land.height_at(x, z), MapWay.WATER)
+	rig.flight.room = land.camera_room()
 	var at := land.place_of(Game.run.place)
 	monster.home_turn = 0.0
 	monster.appear_at(Vector3(at.x, MapWay.LEVEL + PLACE_IN_FRONT, at.y), true)
@@ -155,7 +160,8 @@ func _point_at(stop: Vector2i) -> void:
 func _hits(screen: Vector2, middle: Vector3, radius: float) -> bool:
 	var from := rig.camera.project_ray_origin(screen)
 	var way := rig.camera.project_ray_normal(screen)
-	return (from + way * (middle - from).dot(way)).distance_to(middle) < radius
+	var along := (middle - from).dot(way)
+	return along > 0.0 and (from + way * along).distance_to(middle) < radius
 
 
 # --- stops ---
@@ -353,6 +359,7 @@ func new_map(keep: bool, world := 1) -> void:
 
 ## A portal opens in the gate of the boss and takes the monster along.
 func _go_into_portal() -> void:
+	rig.set_free(false)
 	hud.hide()
 	rig.keys_enabled = false
 	var from := monster.position
@@ -437,6 +444,7 @@ func _play_ending() -> void:
 ## The red dragon comes out of the sky and stops in front of the monster, which jumps on
 ## its back. Then they fly away.
 func _leave_on_dragon() -> void:
+	rig.set_free(false)
 	hud.hide()
 	rig.keys_enabled = false
 	var from := monster.position

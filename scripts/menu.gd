@@ -5,6 +5,8 @@ extends CanvasLayer
 
 ## True when a window opens, false when it closes.
 signal window_opened(open: bool)
+## The camera button was pressed.
+signal free_camera_wanted(on: bool)
 
 var _window: Control
 ## Some questions can't be skipped.
@@ -13,6 +15,8 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _flash: ColorRect
+var _camera_button: Button
+var _is_camera_free := false
 
 @onready var _root: Control = $Root
 
@@ -64,6 +68,37 @@ func float_text(message: String, at: Vector2, color: Color) -> void:
 	tween.tween_property(label, "position:y", label.position.y - 60.0, 1.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(1.2)
 	tween.tween_callback(label.queue_free)
+
+
+# --- camera button ---
+
+const CAMERA_BUTTON := 64.0
+
+
+## In the corner at the bottom left. Pressed in while the camera is free.
+func _build_camera_button() -> void:
+	_camera_button = _button("", func() -> void: free_camera_wanted.emit(not _is_camera_free), "Plain")
+	_camera_button.toggle_mode = true
+	_camera_button.custom_minimum_size = Vector2(CAMERA_BUTTON, CAMERA_BUTTON)
+	_root.add_child(_camera_button)
+	_camera_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+	_camera_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var icon := _icon("camera", 0)
+	_camera_button.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)
+	_show_camera_button()
+
+
+func _show_camera_button() -> void:
+	_camera_button.set_pressed_no_signal(_is_camera_free)
+	_camera_button.tooltip_text = Rules.text("camera_lock" if _is_camera_free else "camera_free")
+
+
+## Shows what the camera does now, and says how to fly.
+func show_free_camera(on: bool) -> void:
+	_is_camera_free = on
+	_show_camera_button()
+	toast(Rules.text("camera_free_on" if on else "camera_free_off"))
 
 
 # --- windows ---

@@ -42,6 +42,8 @@ func _ready() -> void:
 		_show_surroundings()
 	rig.follow_changed.connect(func(on: bool) -> void: hud.toast(Rules.text("follow_on" if on else "follow_off")))
 	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
+	hud.free_camera_wanted.connect(rig.set_free)
+	rig.free_changed.connect(hud.show_free_camera)
 	hud.hatch_wanted.connect(hatch)
 	hud.feed_wanted.connect(feed)
 	hud.select_wanted.connect(select)
@@ -144,6 +146,7 @@ func open_map() -> void:
 
 
 func _show_map(map: WorldMap) -> void:
+	rig.set_free(false)
 	_rest(true)
 	world = map
 	world.closed.connect(close_map)
@@ -359,7 +362,7 @@ func hatch(egg: String) -> void:
 	if busy:
 		return
 	if Game.is_full():
-		hud.toast(Rules.text("garden_full"))
+		hud.toast(Rules.text("garden_full", {"count": int(Rules.data.garden.max_monsters)}))
 		return
 	var old := selected_monster()
 	var data := Game.add_monster(egg)

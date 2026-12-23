@@ -41,6 +41,8 @@ static func create(id: String) -> Node3D:
 			return _single(_pointing_hand())
 		"glove":
 			return _single(glove())
+		"camera":
+			return _single(_camera())
 		"mystery_chest":
 			return MysteryChest.new()
 		"monkeystaff":
@@ -202,6 +204,21 @@ static func glove() -> MeshPainter:
 		_curved(p, PackedVector3Array([Vector3(x * 0.8, 0.12, 0), Vector3(x, 0.3, 0.02), Vector3(x * 1.18, high + 0.03, 0.045)]), PackedFloat32Array([0.09, 0.095, 0.085]), GLOVE, GLOVE_LIGHT, true)
 	_curved(p, PackedVector3Array([Vector3(0.2, -0.1, 0), Vector3(0.38, 0.0, 0.03), Vector3(0.51, 0.15, 0.05)]), PackedFloat32Array([0.09, 0.095, 0.08]), GLOVE, GLOVE_LIGHT, true)
 	_cuff(p, Basis.IDENTITY)
+	return p
+
+
+## Camera for the button that sets the view free.
+static func _camera() -> MeshPainter:
+	var p := MeshPainter.new()
+	var boxy := func(v: Vector3) -> Vector3: return v.sign() * Vector3(pow(absf(v.x), 0.42), pow(absf(v.y), 0.5), pow(absf(v.z), 0.5))
+	var front := Basis(Vector3.RIGHT, PI / 2.0)
+	p.ball(Vector3(-0.02, 0.3, 0), Vector3(0.2, 0.12, 0.13), Color("#7a4fc0"), Color("#a884ea"), Basis.IDENTITY, 24, boxy)
+	p.ball(Vector3(0.33, 0.29, 0), Vector3(0.09, 0.08, 0.09), Color("#d8402b"), Color("#ff8a5a"), Basis.IDENTITY, 16, boxy)
+	p.ball(Vector3.ZERO, Vector3(0.52, 0.31, 0.2), Color("#7a4fc0"), Color("#b394f0"), Basis.IDENTITY, 32, boxy)
+	p.lathe(Vector3(0, -0.02, 0.18), PackedVector2Array([Vector2(0.25, 0), Vector2(0.25, 0.1), Vector2(0.19, 0.12), Vector2(0.18, 0.06), Vector2(0, 0.08)]),
+		PackedColorArray([Color("#fff3d8"), Color("#fff3d8"), Color("#fff3d8"), Color("#2f7fd0"), Color("#8fdcff")]), front, 28)
+	p.ball(Vector3(-0.07, 0.06, 0.28), Vector3(0.05, 0.05, 0.02), Color.WHITE, Color.WHITE, Basis.IDENTITY, 10)
+	p.ball(Vector3(-0.37, 0.17, 0.19), Vector3(0.07, 0.05, 0.03), Color("#fff0a0"), Color.WHITE, Basis.IDENTITY, 10)
 	return p
 
 

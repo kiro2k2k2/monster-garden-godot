@@ -304,19 +304,14 @@ func _swim(fish: Dictionary) -> void:
 	node.scale = Vector3.ONE * 1.4 * clampf(minf(t, 1.0 - t) * 12.0, 0.01, 1.0)
 
 
-## Clouds below the flying racers, and small islands beside the way.
+## A few soft clouds around the flying racers, and small islands beside the way.
 func _build_clouds(part: int) -> void:
 	var from := track.starts[part]
 	var level := track.levels[part]
-	for layer in 2:
-		var places: Array = []
-		for i in 13:
-			var side := _random.randf_range(-8.5, 8.5)
-			var along := from + 2.5 + (i + _random.randf_range(-0.4, 0.4)) * 2.05
-			places.append(Transform3D(Basis(Vector3.UP, _random.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * _random.randf_range(0.7, 1.35)), Vector3(side, level + (_random.randf_range(-4.5, -2.4) if layer else _random.randf_range(-2.0, -0.7)), -along)))
-		var node := _add_many(_cloud(1.0).build(MeshPainter.toon(false, 0.0, 0.3, 0.0)), places)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_drifting.append(node)
+	for i in 4:
+		var side := _random.randf_range(1.5, 4.5) * (1.0 if i % 2 else -1.0)
+		var along := from + 4.0 + (i + _random.randf_range(-0.2, 0.2)) * 6.5
+		add_child(SoftCloud.new(Vector3(side, level + _random.randf_range(1.4, 3.6), -along), _random.randf_range(5.0, 7.0)))
 	for i in 3:
 		var side := -1.0 if i % 2 else 1.0
 		var isle := Node3D.new()

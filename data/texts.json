@@ -292,8 +292,8 @@
     "de": "Sag Hallo zu {name}!"
   },
   "garden_full": {
-    "en": "The garden is full. Release a monster first.",
-    "de": "Der Garten ist voll. Lass zuerst ein Monster frei."
+    "en": "You can have {count} monsters at most. Release one first.",
+    "de": "Du kannst höchstens {count} Monster haben. Lass zuerst eins frei."
   },
   "hatch_title": {
     "en": "Hatch a {egg}?",
@@ -443,9 +443,25 @@
     "en": "Help",
     "de": "Hilfe"
   },
+  "camera_free": {
+    "en": "Free camera",
+    "de": "Freie Kamera"
+  },
+  "camera_lock": {
+    "en": "Back to your monster",
+    "de": "Zurück zu deinem Monster"
+  },
+  "camera_free_on": {
+    "en": "Free camera! WASD: fly · Q / E: down, up · Drag: look around · Camera button: back",
+    "de": "Freie Kamera! WASD: fliegen · Q / E: runter, hoch · Ziehen: umsehen · Kamera-Knopf: zurück"
+  },
+  "camera_free_off": {
+    "en": "The camera is back at your monster",
+    "de": "Die Kamera ist wieder bei deinem Monster"
+  },
   "help_text": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nH: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nH: alle Menüs aus- oder einblenden"
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nCamera button: fly around freely, press again to come back\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nH: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nKamera-Knopf: frei umherfliegen, nochmal drücken: zurück\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nH: alle Menüs aus- oder einblenden"
   },
   "soul_link": {
     "en": "Soul Link",
@@ -1008,8 +1024,8 @@
     "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand."
   },
   "map_help": {
-    "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom",
-    "de": "Klick auf einen Stopp: wählen\nZiehen: Kamera drehen\nRad: Zoomen"
+    "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom\nCamera button: fly freely",
+    "de": "Klick auf einen Stopp: wählen\nZiehen: Kamera drehen\nRad: Zoomen\nKamera-Knopf: frei fliegen"
   },
   "map_continue": {
     "en": "Continue",

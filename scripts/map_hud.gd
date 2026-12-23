@@ -45,6 +45,7 @@ func _ready() -> void:
 	_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_camera_button()
 	_build_toast()
 	_build_cover()
 
@@ -165,8 +166,11 @@ func refresh(busy: bool) -> void:
 	_clear(_relics)
 	_no_relics.visible = run.relics.is_empty()
 	_relics.visible = not run.relics.is_empty()
+	# Many relics are a bit smaller, so the panel stays above the camera button.
+	var is_full := run.relics.size() > 8
+	_relics.columns = 5 if is_full else 4
 	for id in run.relics:
-		var icon := _icon("relic_" + id, 40)
+		var icon := _icon("relic_" + id, 31 if is_full else 40)
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		icon.tooltip_text = "%s (%s)\n%s" % [Rules.item_name(Rules.relics[id]), Rules.text("rarity_" + Rules.relics[id].rarity), Rules.in_language(Rules.relics[id].text)]
 		_relics.add_child(icon)

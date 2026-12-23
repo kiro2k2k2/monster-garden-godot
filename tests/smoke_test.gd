@@ -359,7 +359,22 @@ func _check_hatching() -> void:
 		_garden._nodes[_game.monsters[-2]].selected = false
 	_garden.hatch("basic")
 	await process_frame
-	_check("12 monsters are the limit", _game.monsters.size() == 12 and not _garden.busy)
+	_check("6 monsters are the limit, and no egg is used up", _game.monsters.size() == 6 and not _garden.busy and _game.eggs.basic == 17)
+	# A garden from the time when 12 were allowed.
+	for i in 2:
+		_game.monsters.append(load("res://scripts/monster_data.gd").hatch("basic"))
+	_game.save()
+	_rebuild_garden()
+	await process_frame
+	_garden.hatch("basic")
+	await process_frame
+	_check("an older garden keeps its 8 monsters, but gets no new one", _game.monsters.size() == 8 and _garden._nodes.size() == 8 and _game.eggs.basic == 17)
+	for i in 3:
+		_garden.release(_game.monsters[0])
+		await _until_free()
+	_garden.hatch("basic")
+	await _until_free()
+	_check("with 5 left there is room again", _game.monsters.size() == 6 and _game.eggs.basic == 16)
 	_rebuild_garden()
 	await process_frame
 
@@ -374,8 +389,8 @@ func _check_choosing() -> void:
 	_check("an empty name is refused", not _game.rename(first, "   "))
 	_garden.release(first)
 	await _until_free()
-	_check("releasing removes it and chooses another", _game.monsters.size() == 11 and first not in _game.monsters and _garden.selected_monster().selected)
-	_check("one model per monster", get_nodes_in_group("monsters").size() == 11)
+	_check("releasing removes it and chooses another", _game.monsters.size() == 5 and first not in _game.monsters and _garden.selected_monster().selected)
+	_check("one model per monster", get_nodes_in_group("monsters").size() == 5)
 
 
 func _check_menus() -> void:
@@ -1343,6 +1358,7 @@ func _check_world_map() -> void:
 		await process_frame
 	var center: Vector2 = root.get_camera_3d().unproject_position(world.monster.global_position)
 	_check("the camera stays with the monster when it spins and zooms", world.rig.distance == world.rig.max_distance and Rect2(Vector2.ZERO, world.hud._root.size).grow(-40.0).has_point(center))
+	await _check_free_camera(world.rig, world.hud, world.monster, "map")
 	world.closed.emit()
 	await process_frame
 	_check("back in the garden everything goes on", _garden.world == null and _garden.island.visible and _garden.hud.visible and root.get_camera_3d() == _garden.rig.camera
@@ -1494,6 +1510,32 @@ func _check_camera() -> void:
 			if eye.y < maxf(_garden.island.height_at(eye.x, eye.z), 0.0) + 0.3 or eye.length() > 60.0:
 				inside = false
 	_check("camera stays above ground and near the island", inside)
+	rig.reset()
+	await _check_free_camera(rig, _garden.hud, _garden.selected_monster(), "garden")
+
+
+## The camera button: fly far away, look around, and come back to the monster.
+func _check_free_camera(rig: Node, hud: Node, monster: Node3D, place: String) -> void:
+	hud._camera_button.pressed.emit()
+	var start: Vector3 = rig.camera.global_position
+	var above := true
+	var farthest := 0.0
+	for way: Vector3 in [Vector3.FORWARD, Vector3.LEFT, Vector3.DOWN, Vector3.UP, Vector3.BACK]:
+		for i in 40:
+			rig.flight.fly(way, 0.05, true)
+			rig.flight.turn(Vector2(4, 0))
+			await process_frame
+			var eye: Vector3 = rig.camera.global_position
+			farthest = maxf(farthest, eye.distance_to(start))
+			above = above and eye.y > 0.45 and rig.flight.room.expand(start).grow(0.1).has_point(eye)
+	_check("%s: the free camera flies away from the monster and stays above the ground" % place, above and rig.flight.is_on and hud._camera_button.button_pressed
+		and farthest > 10.0)
+	hud._camera_button.pressed.emit()
+	for i in 80:
+		await process_frame
+	var seen: Vector2 = rig.camera.unproject_position(monster.global_position + Vector3(0, 0.8, 0))
+	_check("%s: the camera button leads back to the monster" % place, not rig.flight.is_on and not hud._camera_button.button_pressed
+		and not rig.camera.is_position_behind(monster.global_position) and Rect2(Vector2.ZERO, hud._root.size).grow(-100.0).has_point(seen))
 
 
 # --- helpers ---

@@ -60,6 +60,7 @@ func _build() -> void:
 	_build_list()
 	_build_monster_panel()
 	_build_items()
+	_build_camera_button()
 	_build_toast()
 
 
@@ -445,11 +446,12 @@ func _fill_items() -> void:
 	_fit_items.call_deferred()
 
 
-## As wide as the cards need, but never under the side panels.
+## As wide as the cards need, but never over the camera button.
 func _fit_items() -> void:
 	var scroll := _items.get_parent() as ScrollContainer
 	var needed := _items.get_combined_minimum_size()
-	scroll.custom_minimum_size = Vector2(minf(needed.x, _root.size.x - 50.0), needed.y + (10.0 if needed.x > _root.size.x - 50.0 else 0.0))
+	var most := _root.size.x - 50.0 - 2.0 * (CAMERA_BUTTON + 14.0)
+	scroll.custom_minimum_size = Vector2(minf(needed.x, most), needed.y + (10.0 if needed.x > most else 0.0))
 	_items_box.reset_size()
 
 
@@ -503,7 +505,7 @@ func _card_button(parent: Control, title: String, action: Callable, possible: bo
 
 func _ask_hatch(egg: String) -> void:
 	if Game.is_full():
-		toast(Rules.text("garden_full"))
+		toast(Rules.text("garden_full", {"count": int(Rules.data.garden.max_monsters)}))
 		return
 	_open_window(Rules.text("hatch_title", {"egg": Rules.text("egg_" + egg)}), _paragraph(Rules.text("hatch_ask_" + egg)),
 		[["keep_egg", Callable()], ["hatch_it", hatch_wanted.emit.bind(egg)]])

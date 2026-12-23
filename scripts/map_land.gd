@@ -15,6 +15,7 @@ const SOUTH := 15.0
 const FAR := 9.0  # "far away" in the distance fields
 const REACH := 3.4  # how far the distance fields are exact
 const SKY := Color(0.42, 0.74, 0.96)
+const SKY_LIGHT := Color(0.66, 0.88, 1.0)
 const GAP_FLOOR := -3.8
 const DARK_CROWN := Color(0.16, 0.50, 0.42)
 const LIGHT_CROWN := Color(0.42, 0.80, 0.50)
@@ -42,6 +43,7 @@ var _fishes: Array[Dictionary] = []
 var _drifting: Array[Node3D] = []
 var _weeds: Array[Dictionary] = []
 var _time := 0.0
+var _haze: StandardMaterial3D
 
 
 func _init(map_run: MapRun) -> void:
@@ -75,6 +77,11 @@ func place_of(stop: Vector2i) -> Vector2:
 ## North end of the island.
 func _length() -> float:
 	return (run.rows + 1) * row_length
+
+
+## Where the free camera may fly: far over the sea, but not to its end.
+func camera_room() -> AABB:
+	return AABB(Vector3(-45, 0, -_length() - 45.0), Vector3(90, 60, _length() + 90.0))
 
 
 func way_to_from(stop: Vector2i, start: Vector2i) -> MapWay:
@@ -439,24 +446,47 @@ func _build_mounds(way: MapWay, part: MapWay.Section) -> void:
 	rocks.add_to(self)
 
 
-## Clouds and no floor.
+## Blue sky instead of a floor, and clouds in the air.
 func _build_gap(way: MapWay, part: MapWay.Section) -> void:
-	# Blue sky hides the ground below.
-	var sky := MeshPainter.new()
+	_build_haze(way, part)
+	# A few soft clouds in the air, as high as the monster flies.
+	var long := part.end - part.begin
+	var count := 3 if long > 5.0 else 2
+	for i in count:
+		var side := _random.randf_range(0.5, 1.0) * (1.0 if i % 2 else -1.0)
+		var at := way.beside(part.begin + long * (i + 0.5) / count, side)
+		add_child(SoftCloud.new(Vector3(at.x, MapWay.LEVEL + _random.randf_range(1.0, 1.9), at.y), _random.randf_range(3.3, 4.3)))
+
+
+## The walls of a gap fade into the sky below: thin blue layers, one over the other.
+func _build_haze(way: MapWay, part: MapWay.Section) -> void:
+	const LAYERS := 9
+	const EDGE := 24
 	var middle := way.spot((part.begin + part.end) / 2.0)
 	var ahead := way.direction((part.begin + part.end) / 2.0)
-	sky.ball(Vector3(middle.x, GAP_FLOOR + 1.0, middle.y), Vector3(3.2, 0.1, (part.end - part.begin) / 2.0 + 3.0), SKY, SKY, Basis(Vector3.UP, atan2(ahead.x, ahead.y)), 12)
-	sky.add_to(self, Vector3.ZERO, MeshPainter.toon(false, 0.0, 0.9, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for layer in 2:
-		var places: Array = []
-		var count := ceili((part.end - part.begin) / (1.5 if layer == 0 else 1.0))
-		for i in count + 1:
-			var at := way.beside(part.begin + (part.end - part.begin) * i / count, _random.randf_range(0.45, 1.25) * (1.0 if (i + layer) % 2 else -1.0))
-			var size := _random.randf_range(0.4, 0.68)
-			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, _random.randf_range(-1.7, -0.9) if layer else _random.randf_range(-0.4, 0.2), at.y)))
-		var node := _add_many(_cloud(1.0).build(MeshPainter.toon(false, 0.0, 0.12, 0.0)), places)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_drifting.append(node)
+	var turn := Basis(Vector3.UP, atan2(ahead.x, ahead.y))
+	var long := (part.end - part.begin) / 2.0 + 3.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in LAYERS:
+		var up := lerpf(GAP_FLOOR + 0.5, -0.15, i / (LAYERS - 1.0))
+		tool.set_color(Color(SKY.lerp(SKY_LIGHT, i / (LAYERS - 1.0)), 1.0 if i == 0 else 0.26))
+		for k in EDGE:
+			for a: float in [-1.0, TAU * k / EDGE, TAU * (k + 1) / EDGE]:
+				var out := Vector3.ZERO if a < 0.0 else Vector3(cos(a) * 3.2, 0, sin(a) * long)
+				tool.add_vertex(Vector3(middle.x, up, middle.y) + turn * out)
+	if not _haze:
+		_haze = StandardMaterial3D.new()
+		_haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_haze.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_haze.vertex_color_use_as_albedo = true
+		_haze.vertex_color_is_srgb = true
+	tool.set_material(_haze)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## A flag at the beginning of every way shows what comes next.

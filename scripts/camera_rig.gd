@@ -4,6 +4,8 @@ extends Node3D
 ## It can't leave the garden area or go through the ground or water.
 
 signal follow_changed(on: bool)
+## The camera button: free from the garden, or locked on it again.
+signal free_changed(on: bool)
 
 const MIN_DISTANCE := 2.6
 const MAX_DISTANCE := 34.0
@@ -24,6 +26,7 @@ var follow_target: Node3D
 var following := false
 ## False while a window with text or buttons is open.
 var keys_enabled := true
+var flight := FreeFlight.new()
 
 var _point := START_POINT
 var _yaw := START_YAW
@@ -40,6 +43,9 @@ var _dragging := false
 
 
 func _process(delta: float) -> void:
+	if flight.is_on:
+		flight.update(camera, delta, keys_enabled)
+		return
 	_fly(delta)
 	if following and follow_target:
 		_point = follow_target.global_position + Vector3(0, 0.8, 0)
@@ -63,7 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				zoom(1.0 / 0.88)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_dragging = event.pressed
-				if event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
+				if event.double_click and not flight.is_on and event.button_index == MOUSE_BUTTON_LEFT:
 					reset()
 	elif event is InputEventMouseMotion and _dragging:
 		if event.button_mask == 0:
@@ -75,15 +81,47 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func rotate_view(pixels: Vector2) -> void:
+	if flight.is_on:
+		flight.turn(pixels)
+		return
 	_yaw -= pixels.x * 0.006
 	_pitch = clampf(_pitch - pixels.y * 0.005, MIN_PITCH, MAX_PITCH)
 
 
 func zoom(factor: float) -> void:
+	if flight.is_on:
+		flight.glide((1.0 - factor) * 10.0)
+		return
 	_distance = clampf(_distance * factor, MIN_DISTANCE, MAX_DISTANCE)
 
 
+## Frees the camera from every lock, or brings it back to the monster in the middle.
+func set_free(on: bool) -> void:
+	if on == flight.is_on:
+		return
+	if on:
+		set_following(false)
+		flight.ground = func(x: float, z: float) -> float: return maxf(island.height_at(x, z), 0.0)
+		flight.begin(camera)
+		free_changed.emit(true)
+	else:
+		reset()
+
+
+## Glides back from the place where the free camera is.
+func _end_free() -> void:
+	if not flight.is_on:
+		return
+	flight.is_on = false
+	_now_yaw = camera.global_rotation.y
+	_now_pitch = camera.global_rotation.x
+	_now_point = camera.global_position - camera.global_basis.z * _now_distance
+	_yaw = _now_yaw + wrapf(_yaw - _now_yaw, -PI, PI)
+	free_changed.emit(false)
+
+
 func reset() -> void:
+	_end_free()
 	set_following(false)
 	_point = START_POINT
 	_yaw = _now_yaw + wrapf(START_YAW - _now_yaw, -PI, PI)
@@ -93,6 +131,7 @@ func reset() -> void:
 
 ## Brings the middle of the garden back into view, for example for hatching.
 func look_at_middle() -> void:
+	_end_free()
 	set_following(false)
 	_point = START_POINT
 	_distance = clampf(_distance, 4.0, 11.0)
@@ -100,6 +139,7 @@ func look_at_middle() -> void:
 
 ## Comes near to something, for example the mystery chest while it opens.
 func look_at_place(place: Vector3, near: float) -> void:
+	_end_free()
 	set_following(false)
 	_point = place
 	_distance = minf(_distance, near)
@@ -110,6 +150,7 @@ func set_following(on: bool) -> void:
 		return
 	following = on
 	if on:
+		_end_free()
 		_distance = minf(_distance, 6.0)
 	follow_changed.emit(on)
 
@@ -127,13 +168,7 @@ func fly(way: Vector3, delta: float, fast := false) -> void:
 func _fly(delta: float) -> void:
 	if not keys_enabled:
 		return
-	var way := Vector3(
-		_key(KEY_D, KEY_RIGHT) - _key(KEY_A, KEY_LEFT),
-		_key(KEY_E, KEY_PAGEUP) - _key(KEY_Q, KEY_PAGEDOWN),
-		_key(KEY_S, KEY_DOWN) - _key(KEY_W, KEY_UP))
+	var way := FreeFlight.pressed_way()
 	if way != Vector3.ZERO:
 		fly(way, delta, Input.is_key_pressed(KEY_SHIFT))
 
-
-func _key(letter: Key, other: Key) -> float:
-	return float(Input.is_physical_key_pressed(letter) or Input.is_key_pressed(other))

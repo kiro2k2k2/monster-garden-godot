@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3m, four worlds, the ending, the mystery chest and a garden view for every island.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3n, four worlds, the ending, the mystery chest, a garden view for every island and a free camera.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -19,6 +19,7 @@ Current state: **Phase 3m, four worlds, the ending, the mystery chest and a gard
 | W A S D or arrow keys | Fly |
 | Q / E | Down / up |
 | Shift | Fly faster |
+| Camera button, bottom left | Free camera in the garden and on the world map: W A S D flies where you look, Q / E down and up, Shift faster, dragging looks around, the wheel moves forward and back. Press it again to return to your monster |
 | Space | Follow the selected monster, on and off |
 | Double-click | Reset the camera |
 | Click a monster | It does a trick |
@@ -41,7 +42,7 @@ The **Test** button gives coins, eggs and DNA, and can unlock all islands (choos
 
 ## Saves
 
-Progress is saved after every change in `garden_save.json`, with a backup next to it. On Windows it is in `%APPDATA%\monster_garden`. The browser build keeps its save in the browser, so each browser has its own garden. Delete the save to start over.
+Progress is saved after every change in `garden_save.json`, with a backup next to it. On Windows it is in `%APPDATA%\monster_garden`. The browser build keeps its save in the browser, so each browser has its own garden. Delete the save to start over. The limit of 6 monsters is `max_monsters` in `data/rules.json`; a garden that already has more keeps them, but gets no new one until there is room.
 
 ## Where things are
 
@@ -49,7 +50,7 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 |---|---|
 | `data/` | Rules, fruits, brushes, animals, songs and texts (English and German). Change balance numbers here. |
 | `scenes/` | `main.tscn` is the garden, `monster.tscn` one monster, `hud.tscn` the menus |
-| `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. `world_map.gd` does the same for the map: `map_run.gd` holds the random paths, `map_land.gd` builds the island from them. |
+| `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. `world_map.gd` does the same for the map: `map_run.gd` holds the random paths, `map_land.gd` builds the island from them. `free_flight.gd` is the free camera of both, `soft_cloud.gd` a cloud of the flying parts. |
 | `shaders/` | Cartoon shading, outlines, ground, water and sky |
 | `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
 | `tools/` | Music and sound makers, item pictures and the one-file browser build |

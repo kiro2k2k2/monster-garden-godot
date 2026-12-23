@@ -1,7 +1,10 @@
 class_name MapCamera
 extends Node3D
 ## Looks down at the monster and always stays with it. It can spin around the
-## monster and zoom, but not fly away. The races use it too.
+## monster and zoom, but only flies away while it is free. The races use it too.
+
+## The camera button: free, or locked on the monster again.
+signal free_changed(on: bool)
 
 const MIN_DISTANCE := 6.0
 const MAX_DISTANCE := 70.0
@@ -28,6 +31,7 @@ var max_distance := MAX_DISTANCE
 ## Follows without any delay, for a target that already moves smoothly.
 var is_stiff := false
 var camera := Camera3D.new()
+var flight := FreeFlight.new()
 
 var _now_yaw := 0.0
 var _now_distance := START_DISTANCE
@@ -44,6 +48,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if flight.is_on:
+		flight.update(camera, delta, keys_enabled)
+		return
 	if keys_enabled:
 		var turn := int(_pressed(KEY_E, KEY_RIGHT)) - int(_pressed(KEY_Q, KEY_LEFT))
 		yaw += turn * KEY_SPEED * delta
@@ -57,6 +64,21 @@ func _pressed(key: Key, other: Key) -> bool:
 ## The way it looks right now, while it still turns.
 func shown_yaw() -> float:
 	return _now_yaw
+
+
+## Frees the camera from the monster, or lets it glide back.
+func set_free(on: bool) -> void:
+	if on == flight.is_on:
+		return
+	if on:
+		flight.begin(camera)
+	else:
+		flight.is_on = false
+		_now_yaw = camera.global_rotation.y
+		_now_pitch = camera.global_rotation.x
+		_now_point = camera.global_position - camera.global_basis.z * _now_distance - _ahead()
+		reset()
+	free_changed.emit(on)
 
 
 ## Goes to the monster at once, without gliding.
@@ -73,9 +95,13 @@ func _place(ease: float) -> void:
 	_now_pitch = lerpf(_now_pitch, pitch, ease * 0.4 if ease < 1.0 else 1.0)
 	camera.fov = lerpf(camera.fov, fov, ease)
 	var back := Basis.from_euler(Vector3(_now_pitch, _now_yaw, 0)) * Vector3.BACK
-	# Far away it looks further ahead, so the whole island fits.
-	var ahead := Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * (look_ahead + look_ahead_far * smoothstep(START_DISTANCE, 110.0, _now_distance))
+	var ahead := _ahead()
 	camera.look_at_from_position(_now_point + ahead + back * _now_distance, _now_point + ahead)
+
+
+## Far away it looks further ahead, so the whole island fits.
+func _ahead() -> Vector3:
+	return Vector3(-sin(_now_yaw), 0, -cos(_now_yaw)) * _now_distance * (look_ahead + look_ahead_far * smoothstep(START_DISTANCE, 110.0, _now_distance))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -87,18 +113,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				zoom(1.0 / 0.88)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_dragging = event.pressed
-				if event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
+				if event.double_click and not flight.is_on and event.button_index == MOUSE_BUTTON_LEFT:
 					reset()
 	elif event is InputEventMouseMotion and _dragging:
 		if event.button_mask == 0:
 			_dragging = false  # button was released outside the window
 			return
-		yaw -= event.relative.x * 0.006
+		if flight.is_on:
+			flight.turn(event.relative)
+		else:
+			yaw -= event.relative.x * 0.006
 	elif event is InputEventMagnifyGesture:
 		zoom(1.0 / event.factor)
 
 
 func zoom(factor: float) -> void:
+	if flight.is_on:
+		flight.glide((1.0 - factor) * 10.0)
+		return
 	distance = clampf(distance * factor, MIN_DISTANCE, max_distance)
 
 
