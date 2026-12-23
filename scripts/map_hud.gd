@@ -45,6 +45,7 @@ func _ready() -> void:
 	_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_hide_button()
 	_build_camera_button()
 	_build_toast()
 	_build_cover()
@@ -213,6 +214,7 @@ func show_stop(stop: Vector2i) -> void:
 		return
 	if stop != NOWHERE:
 		Sound.play("click", -14.0)
+		show_menus(true)  # the box tells what the stop is
 	_chosen = stop
 	_fill_box()
 	stop_chosen.emit(stop)
@@ -543,6 +545,7 @@ func _build_cover() -> void:
 
 ## White and without a sign after a portal.
 func cover(on: bool, is_white := false) -> void:
+	show_menus(true)
 	_show_world()
 	if _cover_tween:
 		_cover_tween.kill()

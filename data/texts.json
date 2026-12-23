@@ -443,6 +443,14 @@
     "en": "Help",
     "de": "Hilfe"
   },
+  "menus_hide": {
+    "en": "Hide all menus (H)",
+    "de": "Alle Menüs ausblenden (H)"
+  },
+  "menus_show": {
+    "en": "Show the menus (H)",
+    "de": "Menüs einblenden (H)"
+  },
   "camera_free": {
     "en": "Free camera",
     "de": "Freie Kamera"
@@ -460,8 +468,8 @@
     "de": "Die Kamera ist wieder bei deinem Monster"
   },
   "help_text": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nCamera button: fly around freely, press again to come back\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nH: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nKamera-Knopf: frei umherfliegen, nochmal drücken: zurück\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nH: alle Menüs aus- oder einblenden"
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nCamera button: fly freely with WASD, press again to come back\nWhile flying: Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nEye button or H: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nKamera-Knopf: mit WASD frei fliegen, nochmal drücken: zurück\nBeim Fliegen: Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf oder H: alle Menüs aus- oder einblenden"
   },
   "soul_link": {
     "en": "Soul Link",

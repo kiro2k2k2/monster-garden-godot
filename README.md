@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3n, four worlds, the ending, the mystery chest, a garden view for every island and a free camera.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3o, four worlds, the ending, the mystery chest, a garden view for every island and a free camera.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -16,16 +16,13 @@ Current state: **Phase 3n, four worlds, the ending, the mystery chest, a garden 
 |---|---|
 | Drag with the mouse | Rotate the camera |
 | Mouse wheel | Zoom |
-| W A S D or arrow keys | Fly |
-| Q / E | Down / up |
-| Shift | Fly faster |
-| Camera button, bottom left | Free camera in the garden and on the world map: W A S D flies where you look, Q / E down and up, Shift faster, dragging looks around, the wheel moves forward and back. Press it again to return to your monster |
+| Camera button, bottom left | Free camera in the garden and on the world map: W A S D or the arrow keys fly where you look, Q / E down and up, Shift faster, dragging looks around, the wheel moves forward and back. Press it again to return to your monster. Without it the camera stays there |
 | Space | Follow the selected monster, on and off |
 | Double-click | Reset the camera |
 | Click a monster | It does a trick |
 | Click a name in the monster list | This monster comes to the middle |
 | F | Feed the first fruit you have |
-| H | Hide or show all menus |
+| Eye button above the camera button, or H | Hide or show all menus, in the garden and on the world map. The eye stays, a bit see-through |
 | Esc | Close a window |
 
 The pirate chest beside the monster is the mystery chest. For 500 coins it holds 2 or 3 brushes or one part of a hidden animal soul. Every worn hidden part gives +1 to Run, Climb, Swim and Fly. Price and chances are under `mystery_chest` in `data/rules.json`.

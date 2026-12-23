@@ -60,16 +60,9 @@ func _build() -> void:
 	_build_list()
 	_build_monster_panel()
 	_build_items()
+	_build_hide_button()
 	_build_camera_button()
 	_build_toast()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
-		return
-	super(event)
-	if event.physical_keycode == KEY_H and not is_window_open():
-		_root.visible = not _root.visible
 
 
 # --- used by the garden ---

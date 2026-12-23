@@ -1,7 +1,7 @@
 class_name CameraRig
 extends Node3D
-## Flying camera: rotates around a point that you can fly across the garden.
-## It can't leave the garden area or go through the ground or water.
+## Rotates around the monster in the middle and zooms. It only flies around while the
+## camera button has set it free. It can't go through the ground or water.
 
 signal follow_changed(on: bool)
 ## The camera button: free from the garden, or locked on it again.
@@ -11,9 +11,6 @@ const MIN_DISTANCE := 2.6
 const MAX_DISTANCE := 34.0
 const MIN_PITCH := -1.45
 const MAX_PITCH := 0.12
-const FLY_RADIUS := 15.0
-const MAX_HEIGHT := 9.0
-const FLY_SPEED := 6.0
 const SMOOTH := 9.0
 
 const START_POINT := Vector3(0.0, 1.9, 0.4)
@@ -46,7 +43,6 @@ func _process(delta: float) -> void:
 	if flight.is_on:
 		flight.update(camera, delta, keys_enabled)
 		return
-	_fly(delta)
 	if following and follow_target:
 		_point = follow_target.global_position + Vector3(0, 0.8, 0)
 	var ease := 1.0 - exp(-SMOOTH * delta)
@@ -153,22 +149,3 @@ func set_following(on: bool) -> void:
 		_end_free()
 		_distance = minf(_distance, 6.0)
 	follow_changed.emit(on)
-
-
-## Moves the view by a direction: x right, y up, z back.
-func fly(way: Vector3, delta: float, fast := false) -> void:
-	set_following(false)
-	var speed := FLY_SPEED * (2.2 if fast else 1.0) * clampf(_distance / 12.0, 0.6, 1.6)
-	_point += Basis(Vector3.UP, _yaw) * way.limit_length() * speed * delta
-	var flat := Vector2(_point.x, _point.z).limit_length(FLY_RADIUS)
-	var ground := maxf(island.height_at(flat.x, flat.y), 0.0)
-	_point = Vector3(flat.x, clampf(_point.y, ground + 0.3, MAX_HEIGHT), flat.y)
-
-
-func _fly(delta: float) -> void:
-	if not keys_enabled:
-		return
-	var way := FreeFlight.pressed_way()
-	if way != Vector3.ZERO:
-		fly(way, delta, Input.is_key_pressed(KEY_SHIFT))
-

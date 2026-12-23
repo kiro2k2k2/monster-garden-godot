@@ -41,6 +41,8 @@ static func create(id: String) -> Node3D:
 			return _single(_pointing_hand())
 		"glove":
 			return _single(glove())
+		"eye":
+			return _single(_eye())
 		"camera":
 			return _single(_camera())
 		"mystery_chest":
@@ -204,6 +206,17 @@ static func glove() -> MeshPainter:
 		_curved(p, PackedVector3Array([Vector3(x * 0.8, 0.12, 0), Vector3(x, 0.3, 0.02), Vector3(x * 1.18, high + 0.03, 0.045)]), PackedFloat32Array([0.09, 0.095, 0.085]), GLOVE, GLOVE_LIGHT, true)
 	_curved(p, PackedVector3Array([Vector3(0.2, -0.1, 0), Vector3(0.38, 0.0, 0.03), Vector3(0.51, 0.15, 0.05)]), PackedFloat32Array([0.09, 0.095, 0.08]), GLOVE, GLOVE_LIGHT, true)
 	_cuff(p, Basis.IDENTITY)
+	return p
+
+
+## Open eye for the button that hides and shows the menus.
+static func _eye() -> MeshPainter:
+	var p := MeshPainter.new()
+	var almond := func(v: Vector3) -> Vector3: return Vector3(v.x, v.y * (1.0 - 0.75 * v.x * v.x), v.z)
+	p.ball(Vector3.ZERO, Vector3(0.56, 0.36, 0.14), Color("#dfe6fa"), Color.WHITE, Basis.IDENTITY, 36, almond)
+	p.ball(Vector3(0, 0, 0.1), Vector3(0.24, 0.24, 0.08), Color("#6a3fc0"), Color("#a884ea"), Basis.IDENTITY, 26)
+	p.ball(Vector3(0, 0, 0.16), Vector3(0.12, 0.12, 0.05), Color("#23103a"), Color("#23103a"), Basis.IDENTITY, 18)
+	p.ball(Vector3(-0.08, 0.09, 0.2), Vector3(0.05, 0.05, 0.03), Color.WHITE, Color.WHITE, Basis.IDENTITY, 10)
 	return p
 
 

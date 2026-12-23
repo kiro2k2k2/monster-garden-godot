@@ -15,6 +15,9 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _flash: ColorRect
+## Stays when the menus are hidden, so that a tap brings them back.
+var _corner: Control
+var _hide_button: Button
 var _camera_button: Button
 var _is_camera_free := false
 
@@ -24,6 +27,8 @@ var _is_camera_free := false
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo() and event.physical_keycode == KEY_ESCAPE and _window and not _must_answer:
 		close_window()
+	elif event.is_pressed() and not event.is_echo() and event.physical_keycode == KEY_H and _hide_button and not is_window_open():
+		show_menus(not _root.visible)
 
 
 func is_window_open() -> bool:
@@ -70,9 +75,38 @@ func float_text(message: String, at: Vector2, color: Color) -> void:
 	tween.tween_callback(label.queue_free)
 
 
-# --- camera button ---
+# --- buttons in the corner ---
 
-const CAMERA_BUTTON := 64.0
+const CAMERA_BUTTON := 58.0
+
+
+## Hides and shows the menus, above the camera button. It does the same as the H key.
+func _build_hide_button() -> void:
+	if _corner:
+		_corner.free()
+	_corner = Control.new()
+	_corner.theme = _root.theme
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_corner)
+	move_child(_corner, 0)  # windows cover it
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hide_button = _button("", func() -> void: show_menus(not _root.visible), "Plain")
+	_hide_button.custom_minimum_size = Vector2(CAMERA_BUTTON, CAMERA_BUTTON)
+	_corner.add_child(_hide_button)
+	_hide_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+	_hide_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hide_button.position.y -= CAMERA_BUTTON + 8.0
+	var icon := _icon("eye", 0)
+	_hide_button.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	show_menus(_root.visible)
+
+
+func show_menus(on: bool) -> void:
+	_root.visible = on
+	if _hide_button:
+		_hide_button.modulate.a = 1.0 if on else 0.45
+		_hide_button.tooltip_text = Rules.text("menus_hide" if on else "menus_show")
 
 
 ## In the corner at the bottom left. Pressed in while the camera is free.
@@ -106,6 +140,7 @@ func show_free_camera(on: bool) -> void:
 ## Each action is [text key, what to do]. The window closes by itself.
 func _open_window(title: String, content: Control, actions: Array, at_side := false) -> void:
 	close_window()
+	show_menus(true)  # nobody should miss a question
 	var shade := ColorRect.new()
 	shade.color = Color(0.15, 0.1, 0.25, 0.0 if at_side else 0.4)
 	_root.add_child(shade)

@@ -1502,8 +1502,8 @@ func _check_camera() -> void:
 	var inside := true
 	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]:
 		rig.rotate_view(Vector2(137, -900 if way.y >= 0 else 900))
+		rig.look_at_place(_garden.island.ground_point(way.x * 6.0, way.z * 6.0) + Vector3.UP * 0.5, 6.0)
 		for i in 120:
-			rig.fly(way, 0.05, true)
 			rig.zoom(0.9 if i % 60 < 30 else 1.12)
 			await process_frame
 			var eye: Vector3 = rig.camera.global_position
@@ -1533,12 +1533,41 @@ func _check_free_camera(rig: Node, hud: Node, monster: Node3D, place: String) ->
 	hud._camera_button.pressed.emit()
 	for i in 80:
 		await process_frame
+	# Locked again: the keys must not move it.
+	var locked: Vector3 = rig.camera.global_position
+	for key: Key in [KEY_W, KEY_A, KEY_S, KEY_D]:
+		_press(key, true)
+		for i in 10:
+			await process_frame
+		_press(key, false)
+	_check("%s: W A S D do nothing while the camera is locked" % place, rig.camera.global_position.distance_to(locked) < 0.3)
+	# The eye button and H.
+	hud._hide_button.pressed.emit()
+	var hidden: bool = not hud._root.visible and hud._hide_button.is_visible_in_tree() and hud._hide_button.modulate.a < 1.0
+	hud._hide_button.pressed.emit()
+	var shown: bool = hud._root.visible and hud._hide_button.modulate.a == 1.0
+	for i in 2:
+		var h := InputEventKey.new()
+		h.physical_keycode = KEY_H
+		h.pressed = true
+		hud._unhandled_key_input(h)
+		shown = shown and hud._root.visible == (i == 1)
+	_check("%s: the eye button and H hide the menus and bring them back" % place, hidden and shown)
 	var seen: Vector2 = rig.camera.unproject_position(monster.global_position + Vector3(0, 0.8, 0))
 	_check("%s: the camera button leads back to the monster" % place, not rig.flight.is_on and not hud._camera_button.button_pressed
 		and not rig.camera.is_position_behind(monster.global_position) and Rect2(Vector2.ZERO, hud._root.size).grow(-100.0).has_point(seen))
 
 
 # --- helpers ---
+
+func _press(key: Key, on: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = on
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 
 func _open_garden() -> void:
 	_garden = load("res://scenes/main.tscn").instantiate()
