@@ -4,6 +4,10 @@ A cute 3D monster garden for Windows and the browser. "Monster Garden" and all n
 
 Current state: **Phase 3p, four worlds, the ending, the mystery chest, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
+## Play it
+
+https://kiro2k2k2.github.io/monster-garden-godot/ (saves stay in your own browser)
+
 ## Open it
 
 1. Get Godot 4.8 (standard version, not .NET).
@@ -84,6 +88,8 @@ python3 tools/make_single_html.py
 ```
 
 The last step creates `build/MonsterGarden.html`, which opens with a double-click, and `build/site/`, the same game as separate files for a web page.
+
+The public page is the branch `gh-pages`. To update it, copy the files of `build/site/` over the ones there and push. Keep `.nojekyll` and `licences.txt`. It shares its browser storage with the first Monster Garden at `/racer-monsters/`, so only use storage keys that start with `monster-garden-godot/`, and never clear the whole storage.
 
 After changing `item_models.gd`, make the item pictures again. This one needs a screen, so no `--headless`:
 
