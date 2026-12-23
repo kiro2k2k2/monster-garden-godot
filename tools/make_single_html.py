@@ -91,10 +91,27 @@ page = page.replace(BAR, waiting + BAR)
 SITE = ROOT / "build" / "site"
 shutil.rmtree(SITE, ignore_errors=True)
 SITE.mkdir()
-(SITE / "index.html").write_text(page, encoding="utf-8")
 for file in WEB.iterdir():
-    if file.name.endswith((".wasm", ".pck", ".js")):
+    if file.name.endswith((".wasm", ".js")):
         shutil.copy(file, SITE)
+# Some hosts don't serve .pck files, so the game data is sent as text.
+(SITE / "index.pck.txt").write_bytes(base64.b64encode((WEB / "index.pck").read_bytes()))
+site_loader = """<script>
+(function () {
+	const realFetch = window.fetch.bind(window);
+	window.fetch = async (url, options) => {
+		if (!/index\\.pck$/.test(String(url && url.url || url))) return realFetch(url, options);
+		const answer = await realFetch('index.pck.txt', options);
+		if (!answer.ok) return answer;
+		const text = atob(await answer.text());
+		const bytes = new Uint8Array(text.length);
+		for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+		return new Response(bytes);
+	};
+})();
+</script>
+"""
+(SITE / "index.html").write_text(page.replace(TAG, site_loader + TAG), encoding="utf-8")
 
 engine = (WEB / "index.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
 page = page.replace(TAG, "\n".join(packed) + "\n" + loader + "<script>" + engine + "</script>")
