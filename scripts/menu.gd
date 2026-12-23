@@ -77,7 +77,7 @@ func float_text(message: String, at: Vector2, color: Color) -> void:
 
 # --- buttons in the corner ---
 
-const CAMERA_BUTTON := 58.0
+const CAMERA_BUTTON := 54.0
 
 
 ## Hides and shows the menus, above the camera button. It does the same as the H key.
