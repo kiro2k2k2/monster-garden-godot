@@ -3,11 +3,12 @@
 1. Export first:  godot --headless --export-release Web
 2. Then run:      python3 tools/make_single_html.py
 Result: build/MonsterGarden.html
+        build/site/ has the same game as separate files, for a web page. It loads faster.
 
 Browsers don't let a page on your disk load other files next to it. So the engine
 and the game data are put inside the page, compressed.
 """
-import base64, gzip, pathlib, sys
+import base64, gzip, pathlib, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "build" / "web"
@@ -86,6 +87,14 @@ BAR = '<progress id="status-progress">'
 if page.count(BAR) != 1:
     sys.exit("The loading bar was not found in index.html.")
 page = page.replace(BAR, waiting + BAR)
+
+SITE = ROOT / "build" / "site"
+shutil.rmtree(SITE, ignore_errors=True)
+SITE.mkdir()
+(SITE / "index.html").write_text(page, encoding="utf-8")
+for file in WEB.iterdir():
+    if file.name.endswith((".wasm", ".pck", ".js")):
+        shutil.copy(file, SITE)
 
 engine = (WEB / "index.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
 page = page.replace(TAG, "\n".join(packed) + "\n" + loader + "<script>" + engine + "</script>")

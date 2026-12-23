@@ -67,7 +67,7 @@ func _lowest(at: Vector3) -> float:
 
 func update(camera: Camera3D, delta: float, keys_enabled: bool) -> void:
 	if keys_enabled:
-		var way := pressed_way()
+		var way := pressed_way() + Phone.way
 		if way != Vector3.ZERO:
 			fly(way, delta, Input.is_key_pressed(KEY_SHIFT))
 	var ease := 1.0 - exp(-SMOOTH * delta)

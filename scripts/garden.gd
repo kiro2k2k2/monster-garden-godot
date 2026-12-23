@@ -100,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_at = event.position
-		elif event.position.distance_to(_press_at) < 6.0:
+		elif Phone.is_tap(event, _press_at):
 			var monster := _monster_at(event.position)
 			if monster:
 				monster.greet()

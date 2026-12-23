@@ -49,7 +49,10 @@ func _ready() -> void:
 	animals.assign(data.dna.animals.keys())
 
 
+## With a touch screen a text with "_touch" at the end of its key comes first.
 func text(key: String, values: Dictionary = {}) -> String:
+	if Phone.is_touch and texts.has(key + "_touch"):
+		key += "_touch"
 	var entry: Dictionary = texts.get(key, {})
 	return String(entry.get(language, entry.get("en", key))).format(values)
 

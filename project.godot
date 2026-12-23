@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Rules="*res://scripts/rules.gd"
 Game="*res://scripts/game.gd"
 Sound="*res://scripts/sound.gd"
+Phone="*res://scripts/phone.gd"
 
 [display]
 

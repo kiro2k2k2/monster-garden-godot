@@ -1506,5 +1506,53 @@
   "back": {
     "en": "Back",
     "de": "Zurück"
+  },
+  "turn_phone": {
+    "en": "Turn your phone sideways",
+    "de": "Dreh dein Handy quer"
+  },
+  "full_screen": {
+    "en": "Full screen on / off",
+    "de": "Vollbild an / aus"
+  },
+  "camera_free_on_touch": {
+    "en": "Free camera! Joystick: fly · Arrows: up, down · Drag: look around · Camera button: back",
+    "de": "Freie Kamera! Joystick: fliegen · Pfeile: hoch, runter · Wischen: umsehen · Kamera-Knopf: zurück"
+  },
+  "help_text_touch": {
+    "en": "Drag: rotate camera · Two fingers: zoom · Double-tap: reset\nCamera button: fly freely with the joystick, tap again to come back\nTap a monster: it does a trick\nTap its name in the list: it comes to the middle\nTap the jukebox: next song\nTap the pirate chest: mystery chest\nEye button: hide or show all menus\nSmall arrows open and close the panels at the sides\nTap the open tab (Eggs, Fruit, DNA) again: hide the cards",
+    "de": "Wischen: Kamera drehen · Zwei Finger: Zoomen · Doppelt tippen: Zurücksetzen\nKamera-Knopf: mit dem Joystick frei fliegen, nochmal tippen: zurück\nTipp auf ein Monster: es macht einen Trick\nTipp auf seinen Namen in der Liste: es kommt in die Mitte\nTipp auf die Jukebox: nächstes Lied\nTipp auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf: alle Menüs aus- oder einblenden\nKleine Pfeile öffnen und schließen die Felder an den Seiten\nTipp nochmal auf den offenen Reiter (Eier, Früchte, DNA): Karten ausblenden"
+  },
+  "map_help_touch": {
+    "en": "Tap a stop: choose it\nDrag: spin the camera\nTwo fingers: zoom",
+    "de": "Tipp auf einen Stopp: wählen\nWischen: Kamera drehen\nZwei Finger: Zoomen"
+  },
+  "animations_click_touch": {
+    "en": "When you tap a monster",
+    "de": "Beim Tippen auf ein Monster"
+  },
+  "tutorial_list_touch": {
+    "en": "Here are all your monsters. Tap one to make it the active monster in your garden. The small arrow opens and closes the list.",
+    "de": "Hier sind alle deine Monster. Tipp eins an, damit es dein aktives Monster im Garten wird. Der kleine Pfeil öffnet und schließt die Liste."
+  },
+  "tutorial_fruit_touch": {
+    "en": "Fruit you buy in the Shop lands here. It raises your monster's love, and more love means it can dash more often in races. And if it is being naughty, you can punish it with the Naughty! button below its stats.",
+    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! unter seinen Werten bestrafen."
+  },
+  "intro_begin_touch": {
+    "en": "Tap to begin",
+    "de": "Tippen zum Anfangen"
+  },
+  "intro_skip_touch": {
+    "en": "Tap: skip",
+    "de": "Tippen: überspringen"
+  },
+  "race_nitro_touch": {
+    "en": "NITRO · hold",
+    "de": "NITRO · halten"
+  },
+  "race_dash_touch": {
+    "en": "DASH · tap",
+    "de": "DASH · tippen"
   }
 }

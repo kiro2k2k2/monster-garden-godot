@@ -129,7 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_at = event.position
-		elif event.position.distance_to(_press_at) < 6.0:
+		elif Phone.is_tap(event, _press_at):
 			var stop := _stop_at(event.position)
 			if stop == MapHud.NOWHERE and _hits(event.position, monster.global_position + Vector3(0, 0.8, 0), 0.85):
 				monster.greet()

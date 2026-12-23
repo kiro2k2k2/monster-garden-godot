@@ -34,6 +34,10 @@ var _world_names: Array[Label] = []
 ## Races for two, three and four skills in the list of symbols, only for islands that have them.
 var _mixed_symbols: Array[Array] = []
 var _cover_tween: Tween
+var _help: Label
+## On phones.
+static var _left_open := false
+static var _right_open := false
 
 
 func _ready() -> void:
@@ -60,6 +64,8 @@ func _build_top() -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	bar.offset_left = LEFT_WIDTH + 22
 	bar.offset_right = -(RIGHT_WIDTH + 22)
+	if Phone.is_phone:
+		bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	bar.add_child(_top_button("map_back", back_wanted.emit))
 	var sign := PanelContainer.new()
 	bar.add_child(sign)
@@ -79,19 +85,32 @@ func _top_button(key: String, action: Callable) -> Button:
 func _build_left() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 5)
-	_panel(Control.PRESET_TOP_LEFT, Vector2(LEFT_WIDTH, 0)).add_child(lines)
+	var box := _panel(Control.PRESET_TOP_LEFT, Vector2(LEFT_WIDTH, 0))
+	box.add_child(lines)
 	_hearts = HBoxContainer.new()
 	_hearts.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(_hearts)
 	for i in int(Rules.data.map.lives):
-		_hearts.add_child(_icon("heart", 42))
+		_hearts.add_child(_icon("heart", 30 if Phone.is_phone else 42))
 	var purse := HBoxContainer.new()
 	purse.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(purse)
 	purse.add_child(_icon("coin", 24))
 	_coins = _label("", "")
 	purse.add_child(_coins)
-	lines.add_child(HSeparator.new())
+	if Phone.is_phone:
+		box.position.y = Hud.PHONE_TOP
+		var more := VBoxContainer.new()
+		# It ends above the corner buttons.
+		var scroll := _scrolling(more, func() -> Vector2: return Vector2(LEFT_WIDTH, _root.size.y - Hud.PHONE_TOP - 2.0 * CAMERA_BUTTON - 116.0))
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		lines.add_child(scroll)
+		_hearts.add_child(_fold_button(scroll, _left_open, func(on: bool) -> void:
+			_left_open = on
+			box.reset_size()))
+		lines = more
+	else:
+		lines.add_child(HSeparator.new())
 	lines.add_child(_label(Rules.text("relics"), ""))
 	_no_relics = _label(Rules.text("relics_none"), "SmallLabel")
 	_no_relics.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -131,7 +150,19 @@ func _build_right() -> void:
 	box.add_child(lines)
 	_name_label = _label("", "TitleLabel")
 	_name_label.clip_text = true
-	lines.add_child(_name_label)
+	var top := HBoxContainer.new()
+	lines.add_child(top)
+	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_name_label)
+	if Phone.is_phone:
+		place.position.y = Hud.PHONE_TOP
+		var more := VBoxContainer.new()
+		more.add_theme_constant_override("separation", 3)
+		lines.add_child(more)
+		lines = more
+		top.add_child(_fold_button(more, _right_open, func(on: bool) -> void:
+			_right_open = on
+			place.reset_size()))
 	for stat in Rules.stats:
 		var row := _stat_row(lines, Color(Rules.data.stats.colors[stat]))
 		row[0].text = Rules.text("stat_" + stat)
@@ -141,8 +172,9 @@ func _build_right() -> void:
 	var restart := _top_button("map_restart", _ask_restart)
 	restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	restart.custom_minimum_size = Vector2(150, 40)
-	place.add_child(restart)
+	(lines if Phone.is_phone else place).add_child(restart)
 	var help := _label(Rules.text("map_help"), "SmallLabel")
+	_help = help
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.add_theme_color_override("font_color", Color.WHITE)
 	help.add_theme_color_override("font_outline_color", AlignBar.LINE)
@@ -161,7 +193,7 @@ func refresh(busy: bool) -> void:
 	_busy = busy
 	var run := Game.run
 	_show_world()
-	for i in _hearts.get_child_count():
+	for i in int(Rules.data.map.lives):
 		(_hearts.get_child(i) as Control).modulate = Color.WHITE if i < run.lives else Color(0.25, 0.2, 0.35, 0.45)
 	_coins.text = Rules.text("coins", {"count": Game.coins})
 	_clear(_relics)
@@ -174,6 +206,10 @@ func refresh(busy: bool) -> void:
 		var icon := _icon("relic_" + id, 31 if is_full else 40)
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		icon.tooltip_text = "%s (%s)\n%s" % [Rules.item_name(Rules.relics[id]), Rules.text("rarity_" + Rules.relics[id].rarity), Rules.in_language(Rules.relics[id].text)]
+		if Phone.is_touch:  # there are no tooltips
+			icon.gui_input.connect(func(event: InputEvent) -> void:
+				if event is InputEventMouseButton and event.pressed:
+					toast(icon.tooltip_text))
 		_relics.add_child(icon)
 	_fill_stats()
 	for button in _buttons:
@@ -227,6 +263,7 @@ func chosen() -> Vector2i:
 
 func _fill_box() -> void:
 	_clear(_box)
+	_help.visible = not Phone.is_phone or _chosen == NOWHERE
 	_box.visible = not _busy
 	if _busy:
 		return
@@ -338,8 +375,10 @@ func _ask_restart() -> void:
 	lines.add_theme_constant_override("separation", 12)
 	lines.add_child(_paragraph(Rules.text("map_restart_text")))
 	lines.add_child(_label(Rules.text("map_restart_where"), ""))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := GridContainer.new()
+	row.columns = 2 if Phone.is_phone else Rules.worlds.size()
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 8)
 	lines.add_child(row)
 	for number in range(1, Rules.worlds.size() + 1):
 		var choose := _button("", func() -> void:
@@ -454,7 +493,7 @@ func ask_rest() -> String:
 	lines.add_child(_small(Rules.text("rest_life" if Game.run.lives < int(Rules.data.map.lives) else "rest_full")))
 	for stat in MapRun.RACE_KINDS:
 		lines = _rest_card(row, "stop_" + stat, Rules.text("mini_race_title", {"stat": Rules.text("stat_" + stat)}), stat)
-		var dna := _icon("dna_" + Rules.dna_for(stat), 44)
+		var dna := _icon("dna_" + Rules.dna_for(stat), 36 if Phone.is_phone else 44)
 		dna.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		lines.add_child(dna)
 		lines.add_child(_small("%s\n%s" % [Rules.text("dna_" + Rules.dna_for(stat)),
@@ -463,7 +502,7 @@ func ask_rest() -> String:
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 12)
 	var text := _paragraph(Rules.text("rest_choose"))
-	text.custom_minimum_size.x = 860
+	text.custom_minimum_size.x = 740 if Phone.is_phone else 860
 	all.add_child(text)
 	all.add_child(row)
 	_open_window(Rules.text("map_rest"), all, [])
@@ -485,9 +524,9 @@ func _rest_card(parent: Control, icon: String, title: String, answer: String) ->
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(card)
 	var all := VBoxContainer.new()
-	all.custom_minimum_size.x = 160
+	all.custom_minimum_size.x = 118 if Phone.is_phone else 160
 	card.add_child(all)
-	var picture := _icon(icon, 72)
+	var picture := _icon(icon, 48 if Phone.is_phone else 72)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	all.add_child(picture)
 	var name_label := _label(title, "")

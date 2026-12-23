@@ -32,6 +32,7 @@ var max_distance := MAX_DISTANCE
 var is_stiff := false
 var camera := Camera3D.new()
 var flight := FreeFlight.new()
+var _touch := TouchView.new()
 
 var _now_yaw := 0.0
 var _now_distance := START_DISTANCE
@@ -105,6 +106,8 @@ func _ahead() -> Vector3:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _touch.handle(event, self):
+		return
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -119,12 +122,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_mask == 0:
 			_dragging = false  # button was released outside the window
 			return
-		if flight.is_on:
-			flight.turn(event.relative)
-		else:
-			yaw -= event.relative.x * 0.006
+		rotate_view(event.relative)
 	elif event is InputEventMagnifyGesture:
 		zoom(1.0 / event.factor)
+
+
+func rotate_view(pixels: Vector2) -> void:
+	if flight.is_on:
+		flight.turn(pixels)
+	else:
+		yaw -= pixels.x * 0.006
 
 
 func zoom(factor: float) -> void:

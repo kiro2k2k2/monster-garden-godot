@@ -20,8 +20,35 @@ var _corner: Control
 var _hide_button: Button
 var _camera_button: Button
 var _is_camera_free := false
+var _pad: FlyPad
+## What was hidden to make room for the joystick.
+var _away: Array[Control] = []
+## Called when the size of the screen changes, each as [weak reference to its Control, what to do].
+var _fitters: Array[Array] = []
 
 @onready var _root: Control = $Root
+
+
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_on_size_changed)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_on_size_changed)
+
+
+func _on_size_changed() -> void:
+	_fit_all.call_deferred()
+
+
+func _fit_all() -> void:
+	_fitters = _fitters.filter(func(entry: Array) -> bool: return entry[0].get_ref() != null)
+	for entry in _fitters:
+		entry[1].call()
+
+
+func _when_resized(part: Control, fit: Callable) -> void:
+	_fitters.append([weakref(part), fit])
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -39,6 +66,7 @@ func _clear_all() -> void:
 	close_window()
 	if _toast_tween:
 		_toast_tween.kill()
+	_away.clear()
 	_clear(_root)
 
 
@@ -99,6 +127,10 @@ func _build_hide_button() -> void:
 	var icon := _icon("eye", 0)
 	_hide_button.add_child(icon)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	_pad = FlyPad.new()
+	_pad.hide()
+	_corner.add_child(_pad)
+	_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	show_menus(_root.visible)
 
 
@@ -132,7 +164,69 @@ func _show_camera_button() -> void:
 func show_free_camera(on: bool) -> void:
 	_is_camera_free = on
 	_show_camera_button()
+	_make_room_for_pad(on and Phone.has_touched)
 	toast(Rules.text("camera_free_on" if on else "camera_free_off"))
+
+
+## The joystick needs the lower part of the screen, so the other menus go away.
+func _make_room_for_pad(on: bool) -> void:
+	_pad.visible = on
+	if on:
+		for part: Control in _root.get_children():
+			if part.visible and part != _camera_button and part != _flash and part != _toast.get_parent():
+				part.hide()
+				_away.append(part)
+		return
+	for part in _away:
+		if is_instance_valid(part):
+			part.show()
+	_away.clear()
+
+
+# --- phones ---
+
+## Space for the content of a window, without its title and its buttons.
+func _room() -> Vector2:
+	return _root.size - Vector2(76, 148)
+
+
+## The wanted size on a PC, and on a phone not more than there is room for.
+func _at_most(wanted: Vector2) -> Vector2:
+	return wanted.min(_room()) if Phone.is_phone else wanted
+
+
+## Puts something into a list that scrolls as soon as it is bigger than "room" allows.
+func _scrolling(content: Control, room: Callable) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fit := func() -> void:
+		var needed := content.get_combined_minimum_size()
+		var most: Vector2 = room.call()
+		var bar := Vector2(12.0 if needed.y > most.y else 0.0, 12.0 if needed.x > most.x else 0.0)
+		scroll.custom_minimum_size = (needed + bar).min(most)
+	content.minimum_size_changed.connect(fit)
+	_when_resized(scroll, fit)
+	fit.call()
+	return scroll
+
+
+## On a phone a panel is folded up. A tap on this button opens it.
+func _fold_button(content: Control, is_open: bool, changed: Callable) -> Button:
+	var button := _button("", Callable(), "Plain")
+	button.toggle_mode = true
+	button.custom_minimum_size = Vector2(44, 40)
+	button.button_pressed = is_open
+	content.visible = is_open
+	button.toggled.connect(func(on: bool) -> void:
+		content.visible = on
+		button.queue_redraw()
+		changed.call(on))
+	button.draw.connect(func() -> void:
+		var way := -1.0 if button.button_pressed else 1.0
+		var middle := Vector2(button.size.x - 22.0, button.size.y / 2.0)
+		button.draw_colored_polygon([middle + Vector2(-8, -4 * way), middle + Vector2(8, -4 * way), middle + Vector2(0, 6 * way)], AlignBar.LINE))
+	return button
 
 
 # --- windows ---
@@ -162,7 +256,13 @@ func _open_window(title: String, content: Control, actions: Array, at_side := fa
 	lines.add_theme_constant_override("separation", 10)
 	box.add_child(lines)
 	lines.add_child(_label(title, "TitleLabel"))
-	lines.add_child(content)
+	if Phone.is_phone and content is not ScrollContainer and content.find_children("*", "ScrollContainer", true, false).is_empty():
+		lines.add_child(_scrolling(content, _room))
+	else:
+		lines.add_child(content)
+	if Phone.is_phone and not content.find_children("*", "LineEdit", true, false).is_empty():
+		# At the top, because the keyboard covers the lower half.
+		center.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	lines.add_child(row)
@@ -234,6 +334,8 @@ func _button(key: String, action: Callable, style := "") -> Button:
 	button.text = Rules.text(key) if key != "" else ""
 	button.theme_type_variation = style
 	button.focus_mode = Control.FOCUS_NONE
+	if Phone.is_phone:
+		button.custom_minimum_size.y = 36.0  # easier to hit
 	button.pressed.connect(Sound.play.bind("click", -14.0))
 	if action.is_valid():
 		button.pressed.connect(action)

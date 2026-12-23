@@ -25,6 +25,7 @@ var _shown_place := 0
 var _ground := ""
 ## "nitro" or "dash" while the player chooses a new key.
 var _asks_key := ""
+var _nitro_finger := -1
 var _key_buttons: Dictionary = {}
 
 
@@ -35,6 +36,14 @@ func setup(sim: RaceSim) -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	bar.offset_left = -330
 	bar.offset_right = 330
+	if Phone.is_phone:
+		# Between the panels at both sides.
+		var fit := func() -> void:
+			var half := minf(330.0, _root.size.x / 2.0 - 250.0)
+			bar.offset_left = -half
+			bar.offset_right = half
+		_when_resized(bar, fit)
+		fit.call()
 	bar.offset_top = 10
 	bar.offset_bottom = 72
 	_build_places()
@@ -79,6 +88,14 @@ func _build_places() -> void:
 	_place.offset_top = -124
 	_place.offset_right = 300
 	_place.offset_bottom = -12
+	if Phone.is_phone:
+		# Below the names, because the nitro button is in the corner.
+		_place.add_theme_font_size_override("font_size", 60)
+		_place.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_place.offset_left = 24
+		_place.offset_top = 190
+		_place.offset_right = 300
+		_place.offset_bottom = 270
 
 
 func _build_terrain() -> void:
@@ -107,12 +124,27 @@ func _build_meters() -> void:
 	_nitro = _meter(row, "race_nitro", NITRO, 330)
 	_dash = _meter(row, "race_dash", DASH, 250)
 	var hold: Button = _nitro[0]
-	hold.button_down.connect(nitro_held.emit.bind(true))
-	hold.button_up.connect(nitro_held.emit.bind(false))
-	(_dash[0] as Button).button_down.connect(dash_wanted.emit)
+	# Fingers are handled in _touch().
+	hold.button_down.connect(func() -> void:
+		if Phone.fingers.is_empty():
+			nitro_held.emit(true))
+	hold.button_up.connect(func() -> void:
+		if _nitro_finger < 0:
+			nitro_held.emit(false))
+	(_dash[0] as Button).button_down.connect(func() -> void:
+		if Phone.fingers.is_empty():
+			dash_wanted.emit())
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	if Phone.is_phone:
+		# One for each thumb.
+		var space := Control.new()
+		space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(space)
+		row.move_child(space, 1)
+		row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 
 
 ## A big button with a bar. It also works with the mouse or a finger.
@@ -120,7 +152,7 @@ func _meter(parent: Control, key: String, color: Color, wide: float) -> Array:
 	var button := Button.new()
 	button.theme_type_variation = "Plain"
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(wide, 70)
+	button.custom_minimum_size = Vector2(230, 96) if Phone.is_phone else Vector2(wide, 70)
 	parent.add_child(button)
 	var lines := VBoxContainer.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,7 +171,7 @@ func _meter(parent: Control, key: String, color: Color, wide: float) -> Array:
 	bar.show_percentage = false
 	bar.max_value = 1.0
 	bar.step = 0.001
-	bar.custom_minimum_size.y = 20
+	bar.custom_minimum_size.y = 34 if Phone.is_phone else 20
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fill: StyleBoxFlat = _root.theme.get_stylebox("fill", "ProgressBar").duplicate()
 	fill.bg_color = color
@@ -238,7 +270,30 @@ static func key_name(what: String) -> String:
 	return OS.get_keycode_string(code)
 
 
+## Every finger counts, so nitro can be held while another finger taps dash or turns the
+## camera. The buttons themselves only notice the first finger.
+func _touch(event: InputEventScreenTouch) -> void:
+	if not event.pressed:
+		if event.index == _nitro_finger:
+			_nitro_finger = -1
+			nitro_held.emit(false)
+		return
+	if is_window_open():
+		return
+	for meter: Array in [_nitro, _dash]:
+		var button: Button = meter[0]
+		if button.is_visible_in_tree() and button.get_global_rect().grow(10.0).has_point(event.position):
+			if meter == _dash:
+				dash_wanted.emit()
+			elif _nitro_finger < 0:
+				_nitro_finger = event.index
+				nitro_held.emit(true)
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_touch(event)
+		return
 	if event is not InputEventKey or event.is_echo():
 		return
 	if _asks_key != "":
@@ -255,6 +310,7 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	# The key can be let go while another window is in front.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_nitro_finger = -1
 		nitro_held.emit(false)
 
 
@@ -267,7 +323,7 @@ func _take_key(code: Key) -> void:
 
 
 func _show_keys() -> void:
-	for what: String in ["nitro", "dash"]:
+	for what: String in _key_buttons:
 		_key_buttons[what].text = Rules.text("key_press" if _asks_key == what else "key_change_" + what, {"key": key_name(what)})
 		var meter := _nitro if what == "nitro" else _dash
 		meter[3].text = Rules.text("race_" + what, {"key": key_name(what)})
@@ -306,7 +362,7 @@ func show_intro(title: String) -> void:
 	var keys := HBoxContainer.new()
 	keys.add_theme_constant_override("separation", 10)
 	lines.add_child(keys)
-	for what: String in ["nitro", "dash"]:
+	for what: String in ([] if Phone.is_touch else ["nitro", "dash"]):
 		var button := _button("", func() -> void:
 			_asks_key = what
 			_show_keys(), "Plain")

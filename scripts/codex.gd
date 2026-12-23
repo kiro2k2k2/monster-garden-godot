@@ -25,7 +25,7 @@ func _init(hud: Hud) -> void:
 		row.add_child(tab)
 		_tabs[page] = tab
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(780, 440)
+	_scroll.custom_minimum_size = _hud._at_most(Vector2(780, 440)) - Vector2(0, 50 if Phone.is_phone else 0)
 	add_child(_scroll)
 	open(_last_page)
 

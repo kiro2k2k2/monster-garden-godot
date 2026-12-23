@@ -12,6 +12,8 @@ const MAX_DISTANCE := 34.0
 const MIN_PITCH := -1.45
 const MAX_PITCH := 0.12
 const SMOOTH := 9.0
+## On a phone the picture moves up by this part of its height, above the cards at the bottom.
+const PHONE_LIFT := 0.09
 
 const START_POINT := Vector3(0.0, 1.9, 0.4)
 const START_YAW := 0.32
@@ -24,6 +26,7 @@ var following := false
 ## False while a window with text or buttons is open.
 var keys_enabled := true
 var flight := FreeFlight.new()
+var _touch := TouchView.new()
 
 var _point := START_POINT
 var _yaw := START_YAW
@@ -40,6 +43,9 @@ var _dragging := false
 
 
 func _process(delta: float) -> void:
+	if Phone.is_phone:
+		var lift := 0.0 if flight.is_on else PHONE_LIFT * 2.0 * tan(deg_to_rad(camera.fov) / 2.0) * _now_distance
+		camera.v_offset = lerpf(camera.v_offset, -lift, 1.0 - exp(-SMOOTH * delta))
 	if flight.is_on:
 		flight.update(camera, delta, keys_enabled)
 		return
@@ -57,6 +63,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _touch.handle(event, self):
+		return
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:

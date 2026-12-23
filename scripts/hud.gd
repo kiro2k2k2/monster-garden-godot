@@ -20,6 +20,8 @@ const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
 const LIST_WIDTH := 206
 const PANEL_WIDTH := 272
+## On phones the panels hang below the top bar.
+const PHONE_TOP := 58.0
 ## Widths in the Soul Link menu.
 const SOUL_NAME := 116
 const SOUL_CELL := 42
@@ -52,6 +54,12 @@ var _love_label: Label
 var _dash_label: Label
 var _items: HBoxContainer
 var _items_box: PanelContainer
+var _items_place: Control
+## On phones. They stay open for another language.
+static var _list_open := false
+static var _stats_open := false
+var _list_fold: Button
+var _stats_fold: Button
 var _tab_buttons: Dictionary = {}
 var _shop_grid: Control
 
@@ -149,6 +157,13 @@ func throw_from() -> Vector2:
 	return _items_box.get_global_rect().get_center()
 
 
+## Opens or closes the panels on a phone, so that the tutorial can show the place.
+func prepare_spot(place: String) -> void:
+	if Phone.is_phone:
+		_list_fold.button_pressed = place == "list"
+		_stats_fold.button_pressed = place == "stats"
+
+
 func is_window_open() -> bool:
 	return _window != null or _tutorial != null
 
@@ -165,6 +180,8 @@ func _build_top() -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	bar.offset_left = LIST_WIDTH + 14
 	bar.offset_right = -(PANEL_WIDTH + 14)
+	if Phone.is_phone:
+		bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var purse := PanelContainer.new()
 	purse.theme_type_variation = "ItemCard"
@@ -200,7 +217,9 @@ func _build_list() -> void:
 	var lines := VBoxContainer.new()
 	box.add_child(lines)
 	_list_title = _label("", "")
-	lines.add_child(_list_title)
+	var top := HBoxContainer.new()
+	lines.add_child(top)
+	top.add_child(_list_title)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lines.add_child(scroll)
@@ -208,6 +227,15 @@ func _build_list() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
+	if Phone.is_phone:
+		box.position.y = PHONE_TOP
+		_list_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list_fold = _fold_button(scroll, _list_open, func(on: bool) -> void:
+			_list_open = on
+			box.reset_size()
+			_fit_items())
+		top.add_child(_list_fold)
+		_when_resized(_list_box, _fit_list)
 
 
 func _fill_list() -> void:
@@ -262,11 +290,17 @@ func _fill_list() -> void:
 			away.disabled = _busy
 			row.add_child(away)
 	var scroll := _list.get_parent() as ScrollContainer
-	scroll.custom_minimum_size.y = minf(Game.monsters.size() * 48.0, 340.0)
+	_fit_list()
 	if Game.selected != _listed:
 		_listed = Game.selected
 		if not get_tree().process_frame.is_connected(_show_chosen_row):
 			get_tree().process_frame.connect(_show_chosen_row, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _fit_list() -> void:
+	# On a phone it ends above the corner buttons.
+	var most := _root.size.y - PHONE_TOP - 2.0 * CAMERA_BUTTON - 110.0 if Phone.is_phone else 340.0
+	(_list.get_parent() as Control).custom_minimum_size.y = minf(Game.monsters.size() * 48.0, most)
 
 
 ## Scrolls a long list to the selected monster.
@@ -308,20 +342,33 @@ func _build_monster_panel() -> void:
 	_align_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_align_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(_align_label)
+	var more := lines
+	if Phone.is_phone:
+		place.position.y = PHONE_TOP
+		more = VBoxContainer.new()
+		more.add_theme_constant_override("separation", 3)
+		var scroll := _scrolling(more, func() -> Vector2: return Vector2(PANEL_WIDTH, _root.size.y - PHONE_TOP - 150.0))
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		lines.add_child(scroll)
+		_stats_fold = _fold_button(scroll, _stats_open, func(on: bool) -> void:
+			_stats_open = on
+			place.reset_size()
+			_fit_items())
+		top.add_child(_stats_fold)
 	for stat in Rules.stats:
-		var row := _stat_row(lines, Color(Rules.data.stats.colors[stat]))
+		var row := _stat_row(more, Color(Rules.data.stats.colors[stat]))
 		row[0].text = Rules.text("stat_" + stat)
 		_stat_rows[stat] = row
-	var love := _stat_row(lines, Color("#ff6f9c"))
+	var love := _stat_row(more, Color("#ff6f9c"))
 	_love_name = love[0]
 	_love_bar = love[1]
 	_love_label = love[2]
 	_dash_label = _label("", "SmallLabel")
-	lines.add_child(_dash_label)
+	more.add_child(_dash_label)
 	_naughty = _button("naughty", _ask_punish)
 	_naughty.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_naughty.custom_minimum_size = Vector2(150, 40)
-	place.add_child(_naughty)
+	(more if Phone.is_phone else place).add_child(_naughty)
 
 
 func _fill_monster_panel() -> void:
@@ -365,7 +412,11 @@ func _build_items() -> void:
 	place.add_theme_constant_override("separation", 6)
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(place)
+	_items_place = place
 	place.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	if Phone.is_phone:
+		place.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 8)
+	_when_resized(place, _fit_items)
 	place.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	place.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	place.alignment = BoxContainer.ALIGNMENT_END
@@ -374,7 +425,7 @@ func _build_items() -> void:
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.add_child(tabs)
 	for tab in TABS:
-		var button := _button(tab, _open_tab.bind(tab), "Plain")
+		var button := _button(tab, _press_tab.bind(tab), "Plain")
 		button.toggle_mode = true
 		button.custom_minimum_size.x = 90
 		tabs.add_child(button)
@@ -390,15 +441,25 @@ func _build_items() -> void:
 	scroll.add_child(_items)
 
 
+## On a phone another tap on the open tab folds the cards away, for a better view.
+func _press_tab(tab: String) -> void:
+	if Phone.is_phone and tab == _tab and _items_box.visible:
+		_items_box.hide()
+		_tab_buttons[tab].button_pressed = false
+	else:
+		_open_tab(tab)
+
+
 func _open_tab(tab: String) -> void:
 	_tab = tab
+	_items_box.show()
 	(_items.get_parent() as ScrollContainer).scroll_horizontal = 0
 	_fill_items()
 
 
 func _fill_items() -> void:
 	for tab: String in _tab_buttons:
-		_tab_buttons[tab].button_pressed = tab == _tab
+		_tab_buttons[tab].button_pressed = tab == _tab and _items_box.visible
 	_clear(_items)
 	match _tab:
 		"eggs":
@@ -444,6 +505,13 @@ func _fit_items() -> void:
 	var scroll := _items.get_parent() as ScrollContainer
 	var needed := _items.get_combined_minimum_size()
 	var most := _root.size.x - 50.0 - 2.0 * (CAMERA_BUTTON + 14.0)
+	if Phone.is_phone:
+		# Between the open panels.
+		var left: float = 22.0 + (LIST_WIDTH if _list_open else CAMERA_BUTTON)
+		var right: float = 22.0 + PANEL_WIDTH if _stats_open else 14.0
+		_items_place.offset_left = left
+		_items_place.offset_right = -right
+		most = _root.size.x - left - right - 40.0
 	scroll.custom_minimum_size = Vector2(minf(needed.x, most), needed.y + (10.0 if needed.x > most else 0.0))
 	_items_box.reset_size()
 
@@ -481,14 +549,15 @@ func _card(parent: Control, icon: String, title: String, count: int, note := "")
 ## be made new in between.
 func _feed_button(parent: Control, title: String, kind: String, id: String, quality := "", possible := true, style := "") -> void:
 	var button := _card_button(parent, title, feed_wanted.emit.bind(kind, id, quality), possible, style)
-	button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	if not Phone.is_touch:  # a finger may only want to move the cards
+		button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	button.disabled = not possible or not _can_feed
 
 
 func _card_button(parent: Control, title: String, action: Callable, possible: bool, style := "") -> Button:
 	var button := _button("", action, style)
 	button.text = title
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", 15 if Phone.is_phone else 13)
 	button.disabled = _busy or not possible
 	parent.add_child(button)
 	return button
@@ -531,6 +600,7 @@ func _ask_rename() -> void:
 		rename.call()
 		close_window())
 	_open_window(Rules.text("rename_title", {"name": monster.name}), lines, [["cancel", Callable()], ["confirm", rename]])
+	field.select_all()  # first, so that the keyboard of a phone knows it too
 	field.grab_focus()
 	field.select_all()
 
@@ -615,6 +685,8 @@ func _open_options() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(button)
 	lines.add_child(HSeparator.new())
+	if Phone.can_fill_screen():
+		lines.add_child(_button("full_screen", Phone.switch_full_screen, "Plain"))
 	lines.add_child(_button("cheats_on" if Game.cheats else "cheats_off", _switch_cheats, "Plain"))
 	lines.add_child(_button("tutorial_again", start_tutorial, "Plain"))
 	var away := _button("delete_all", _ask_start_over, "Plain")
@@ -694,7 +766,7 @@ func _open_animations() -> void:
 func _open_shop() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(840, 440)
+	scroll.custom_minimum_size = _at_most(Vector2(840, 440))
 	_shop_grid = VBoxContainer.new()
 	_shop_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_shop_grid)
@@ -723,7 +795,7 @@ func _fill_shop() -> void:
 
 func _shop_section() -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 4 if Phone.is_phone else 5
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shop_grid.add_child(grid)
 	return grid
@@ -765,7 +837,7 @@ func _open_souls() -> void:
 		heads.add_child(head)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = 376
+	scroll.custom_minimum_size.y = minf(376.0, _room().y - 78.0) if Phone.is_phone else 376.0
 	lines.add_child(scroll)
 	_souls = GridContainer.new()
 	_souls.columns = AnimalParts.SLOTS.size() + 2

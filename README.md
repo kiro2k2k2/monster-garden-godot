@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3o, four worlds, the ending, the mystery chest, a garden view for every island and a free camera.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3p, four worlds, the ending, the mystery chest, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -24,6 +24,22 @@ Current state: **Phase 3o, four worlds, the ending, the mystery chest, a garden 
 | F | Feed the first fruit you have |
 | Eye button above the camera button, or H | Hide or show all menus, in the garden and on the world map. The eye stays, a bit see-through |
 | Esc | Close a window |
+
+### On a phone
+
+Hold it sideways. The first tap fills the screen (Options has a button for it).
+
+| Finger | What it does |
+|---|---|
+| Drag | Rotate the camera |
+| Two fingers | Zoom |
+| Double-tap | Reset the camera |
+| Camera button | Free camera with a joystick at the left and arrows for up and down at the right. Another finger looks around |
+| Small arrows in the panels | Open and close the monster list, the stats, the relics |
+| Tap the open tab (Eggs, Fruit, DNA) again | Hide the cards |
+| Race: NITRO at the left, DASH at the right | Hold and tap at the same time, a third finger turns the camera |
+
+`phone.gd` decides if the phone menus are used (touch screen, less than 600 CSS pixels on the short side), scales the menus and lowers the 3D resolution. A text whose key ends in `_touch` replaces the normal one on touch screens. To try the phone menus on a PC: `godot --resolution 915x412 -- phone`.
 
 The pirate chest beside the monster is the mystery chest. For 500 coins it holds 2 or 3 brushes or one part of a hidden animal soul. Every worn hidden part gives +1 to Run, Climb, Swim and Fly. Price and chances are under `mystery_chest` in `data/rules.json`.
 
@@ -61,12 +77,13 @@ The island and the monster are built by code (`island.gd`, `monster_builder.gd`)
 ```
 godot --headless --import
 godot --headless --fixed-fps 20 -s tests/smoke_test.gd
+godot --headless --fixed-fps 20 --resolution 915x412 -s tests/phone_test.gd -- phone
 mkdir -p build/web
 godot --headless --export-release Web
 python3 tools/make_single_html.py
 ```
 
-The last step creates `build/MonsterGarden.html`, which opens with a double-click.
+The last step creates `build/MonsterGarden.html`, which opens with a double-click, and `build/site/`, the same game as separate files for a web page.
 
 After changing `item_models.gd`, make the item pictures again. This one needs a screen, so no `--headless`:
 

@@ -108,6 +108,7 @@ func _show_step() -> void:
 	var entry := STEPS[step]
 	if entry.has("tab"):
 		_hud._open_tab(entry.tab)
+	_hud.prepare_spot(entry.spots[0])
 	_count.text = "%d / %d" % [step + 1, STEPS.size()]
 	_title.text = Rules.text("tutorial_%s_title" % entry.text)
 	_text.text = Rules.text("tutorial_" + entry.text)
@@ -128,6 +129,10 @@ func _process(delta: float) -> void:
 	if middle.y < size.y / 2.0:
 		y = minf(maxf(wanted.end.y + 24.0 + HAND, size.y * 0.5), size.y - card.y - 12.0)
 	var place := Vector2((size.x - card.x) / 2.0, y)
+	if Phone.is_phone and Rect2(place, card).intersects(wanted):
+		# Beside it, with room for the hand.
+		place.x = wanted.position.x - HAND - 24.0 - card.x if middle.x > size.x / 2.0 else wanted.end.x + HAND + 24.0
+		place.x = clampf(place.x, 12.0, size.x - card.x - 12.0)
 	_card.position = place if _time < 0.1 else _card.position.lerp(place, ease)
 	# The hand comes from the left, from below at the top bar, or from the right.
 	var push := absf(sin(_time * 4.5)) * 10.0
