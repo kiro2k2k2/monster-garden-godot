@@ -195,7 +195,7 @@ func _build_top() -> void:
 
 
 func _show_cheats() -> void:
-	_bar_buttons.test.visible = Game.settings.get("cheats", true)
+	_bar_buttons.test.visible = Game.cheats
 
 
 # --- list of monsters ---
@@ -620,21 +620,42 @@ func _open_options() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(button)
 	lines.add_child(HSeparator.new())
-	var cheats := _button("", Callable(), "Plain")
-	cheats.toggle_mode = true
-	cheats.button_pressed = Game.settings.cheats
-	cheats.text = Rules.text("cheats_on" if Game.settings.cheats else "cheats_off")
-	cheats.toggled.connect(func(on: bool) -> void:
-		Game.set_option("cheats", on)
-		cheats.text = Rules.text("cheats_on" if on else "cheats_off")
-		_show_cheats())
-	lines.add_child(cheats)
+	lines.add_child(_button("cheats_on" if Game.cheats else "cheats_off", _switch_cheats, "Plain"))
 	lines.add_child(_button("tutorial_again", start_tutorial, "Plain"))
 	var away := _button("delete_all", _ask_start_over, "Plain")
 	away.add_theme_color_override("font_color", Color("#b3202e"))
 	away.disabled = _busy
 	lines.add_child(away)
 	_open_window(Rules.text("options"), lines, [["close", Callable()]])
+
+
+## Turning the tester tools on needs the password, turning them off doesn't.
+func _switch_cheats() -> void:
+	if not Game.cheats:
+		_ask_cheat_password()
+		return
+	Game.cheats = false
+	_show_cheats()
+	_open_options()
+
+
+func _ask_cheat_password() -> void:
+	var lines := VBoxContainer.new()
+	lines.add_child(_paragraph(Rules.text("cheats_ask")))
+	var field := LineEdit.new()
+	field.secret = true
+	lines.add_child(field)
+	var unlock := func() -> void:
+		if Game.unlock_cheats(field.text):
+			toast(Rules.text("cheats_on"))
+			_show_cheats()
+			_open_options()
+		else:
+			toast(Rules.text("cheats_wrong"))
+			_ask_cheat_password()
+	field.text_submitted.connect(func(_text: String) -> void: unlock.call())
+	_open_window(Rules.text("cheats_title"), lines, [["cancel", _open_options], ["confirm", unlock]])
+	field.grab_focus()
 
 
 func _ask_start_over() -> void:
@@ -652,7 +673,7 @@ func _open_test() -> void:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
-			toast(Rules.text("test_added"))))
+			toast(Rules.text("test_worlds_done" if entry[0] == "test_worlds" else "test_added"))))
 	lines.add_child(_button("test_ending", func() -> void:
 		close_window()
 		ending_wanted.emit()))

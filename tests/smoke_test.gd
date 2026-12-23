@@ -38,6 +38,7 @@ func _run() -> void:
 	await _check_hatching()
 	await _check_choosing()
 	await _check_menus()
+	await _check_cheats()
 	await _check_restart()
 	_check_damaged_saves()
 	await _check_walking()
@@ -406,6 +407,47 @@ func _check_menus() -> void:
 	_check("all %d texts exist in English and German" % _rules.texts.size(), missing == 0)
 
 
+func _check_cheats() -> void:
+	var hud: Node = _garden.hud
+	_check("testing cheats are off at the start", not _game.cheats and not hud._bar_buttons.test.visible)
+	# The real password stays secret, so this check uses its own.
+	var lock: Dictionary = _rules.data.cheat_lock
+	_rules.data.cheat_lock = {"salt": "salt", "rounds": 2.0, "hash": ("salt" + "saltopen".sha256_text()).sha256_text()}
+	for password: String in ["", "wrong", "Open"]:
+		_type_cheat_password(password)
+		_check("the password '%s' is refused and asked again" % password, not _game.cheats and not hud._bar_buttons.test.visible
+			and hud._window.find_children("*", "LineEdit", true, false).size() == 1)
+	_type_cheat_password("open")
+	_check("the right password shows the Test button", _game.cheats and hud._bar_buttons.test.visible)
+	hud._open_options()
+	hud._switch_cheats()
+	_check("turning them off needs no password", not _game.cheats and not hud._bar_buttons.test.visible)
+	_type_cheat_password("open")
+	hud._open_test()
+	var worlds: int = _game.worlds_open
+	for button: Button in hud._window.find_children("*", "Button", true, false):
+		if button.text == _rules.text("test_worlds"):
+			button.pressed.emit()
+	_check("opening all islands says where to choose them", _game.worlds_open == _rules.worlds.size() and hud._toast_label.text == _rules.text("test_worlds_done"))
+	_game.worlds_open = worlds
+	hud.close_window()
+	# Saves from before the password still have the old option.
+	_game.settings.cheats = true
+	_game.save()
+	_rebuild_garden()
+	await process_frame
+	_check("after a restart they are off, also with an old save", not _game.cheats and not _game.settings.has("cheats") and not _garden.hud._bar_buttons.test.visible)
+	_rules.data.cheat_lock = lock
+	_check("the game holds a hash, not a password", lock.hash.length() == 64 and lock.hash.is_valid_hex_number())
+
+
+func _type_cheat_password(password: String) -> void:
+	_garden.hud._ask_cheat_password()
+	var field: LineEdit = _garden.hud._window.find_children("*", "LineEdit", true, false)[0]
+	field.text = password
+	field.text_submitted.emit(password)
+
+
 # --- saving ---
 
 func _check_restart() -> void:
@@ -551,7 +593,7 @@ func _check_sound() -> void:
 	_game.choose_song("lull")
 	_game.start()
 	_check("volume and song are saved", _game.settings == {"music": 0.0, "sounds": 0.8, "song": "lull", "key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE,
-		"language": "en", "cheats": true, "tutorial_done": true, "tutorial_gift": true})
+		"language": "en", "tutorial_done": true, "tutorial_gift": true})
 	_game.set_volume("music", 0.5)
 
 
@@ -1326,9 +1368,6 @@ func _until_map_free() -> void:
 
 
 func _check_start_over() -> void:
-	_game.set_option("cheats", false)
-	_garden.hud._show_cheats()
-	_check("the Test button can be hidden", not _garden.hud._bar_buttons.test.visible)
 	_garden.start_over()
 	for i in 3:
 		await process_frame
@@ -1336,7 +1375,7 @@ func _check_start_over() -> void:
 		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
 	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")
 		and (not FileAccess.file_exists(SAVE + ".backup") or JSON.parse_string(FileAccess.get_file_as_string(SAVE + ".backup")).monsters.size() == 1)
-		and _game.settings.song == "lull" and _game.run == null and not _game.settings.cheats and not _garden.hud.is_window_open())
+		and _game.settings.song == "lull" and _game.run == null and not _garden.hud.is_window_open())
 
 
 func _check_animations() -> void:

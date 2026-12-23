@@ -22,8 +22,10 @@ var brushes: Dictionary = {}
 var dna: Dictionary = {}
 var stock: Dictionary = {}
 ## Volumes from 0 to 1, the chosen song, the language ("" = not chosen yet), and if
-## the tester tools are shown, the tutorial was seen and its gift was given.
+## the tutorial was seen and its gift was given.
 var settings: Dictionary = {}
+## If the tester tools are shown. Off at every start and never saved.
+var cheats := false
 ## Parts found in the mystery chest: "fox" -> 0 to 5. All monsters can wear them.
 var hidden_souls: Dictionary = {}
 ## The try at the world map, or null before the first visit.
@@ -46,6 +48,7 @@ var save_works := true
 # --- saving ---
 
 func start() -> void:
+	cheats = false
 	load_message = ""
 	_empty()
 	if _use(_parse(_read_browser_save())) or _use(_read_save(save_path)):
@@ -217,7 +220,7 @@ func _use(saved: Variant) -> bool:
 		for key: String in ["key_nitro", "key_dash"]:
 			if saved_settings.get(key) is float:
 				settings[key] = int(saved_settings[key])
-		for option: String in ["cheats", "tutorial_done", "tutorial_gift"]:
+		for option: String in ["tutorial_done", "tutorial_gift"]:
 			if saved_settings.get(option) is bool:
 				settings[option] = saved_settings[option]
 	return true
@@ -237,7 +240,7 @@ func _empty() -> void:
 	worlds_open = 1
 	first_wins = []
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
-		"language": "", "cheats": true, "tutorial_done": false, "tutorial_gift": false,
+		"language": "", "tutorial_done": false, "tutorial_gift": false,
 		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
 	Rules.language = "en"
 	dna = {}
@@ -499,6 +502,17 @@ func set_volume(kind: String, volume: float) -> void:
 func set_option(option: String, on: bool) -> void:
 	settings[option] = on
 	save()
+
+
+## Turns the tester tools on if the password is right. The rules only hold its salted
+## hash, repeated many times so that guessing takes longer.
+func unlock_cheats(password: String) -> bool:
+	var lock: Dictionary = Rules.data.cheat_lock
+	var hashed := password.strip_edges()
+	for i in int(lock.rounds):
+		hashed = (lock.salt + hashed).sha256_text()
+	cheats = hashed == lock.hash
+	return cheats
 
 
 func choose_language(language: String) -> void:

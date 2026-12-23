@@ -727,6 +727,18 @@
     "en": "Testing cheats: off",
     "de": "Test-Cheats: aus"
   },
+  "cheats_title": {
+    "en": "Turn on testing cheats",
+    "de": "Test-Cheats anschalten"
+  },
+  "cheats_ask": {
+    "en": "Type the password. The cheats turn off again when the game is closed.",
+    "de": "Gib das Passwort ein. Die Cheats gehen wieder aus, wenn das Spiel geschlossen wird."
+  },
+  "cheats_wrong": {
+    "en": "Wrong password",
+    "de": "Falsches Passwort"
+  },
   "delete_all": {
     "en": "Delete all data and start over",
     "de": "Alle Daten löschen und neu anfangen"
@@ -1234,6 +1246,10 @@
   "test_worlds": {
     "en": "Open all islands",
     "de": "Alle Inseln öffnen"
+  },
+  "test_worlds_done": {
+    "en": "All islands are unlocked! Choose one with World Map, then Restart world.",
+    "de": "Alle Inseln sind freigeschaltet! Wähle eine über Weltkarte, dann Welt neu starten."
   },
   "boss_normal": {
     "en": "Normal",

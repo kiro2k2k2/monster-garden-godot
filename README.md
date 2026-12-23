@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3j, four worlds, the ending and the mystery chest.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3k, four worlds, the ending and the mystery chest.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -35,7 +35,7 @@ Behind the portal lies **Volcano Island**: every race needs two skills, the riva
 
 Food can be given every second, even while the monster still eats.
 
-The **Test** button gives coins, eggs and DNA, and can open all islands.
+The **Test** button gives coins, eggs and DNA, and can unlock all islands (choose one with **World Map**, then **Restart world**). It is hidden until the testing cheats are turned on in **Options**, which needs a password. They are off again at every start. `cheat_lock` in `data/rules.json` only holds a salted hash of the password.
 
 ## Saves
 
