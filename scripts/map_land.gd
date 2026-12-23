@@ -173,7 +173,9 @@ func _measure() -> void:
 			if _rivers[at] < 2.0:
 				height = lerpf(height, MapWay.LEVEL - 1.1, smoothstep(1.55, 0.75, _rivers[at]) * open)
 			if _gaps[at] < 2.3:
-				height = lerpf(height, GAP_FLOOR, smoothstep(2.0, 1.15, _gaps[at]) * open * smoothstep(1.4, 2.4, _rivers[at]))
+				# A river keeps its bank, but it doesn't fill the middle of a gap beside it.
+				var dry := maxf(smoothstep(1.4, 2.4, _rivers[at]), smoothstep(0.6, 1.4, _rivers[at] - _gaps[at]))
+				height = lerpf(height, GAP_FLOOR, smoothstep(2.0, 1.15, _gaps[at]) * open * dry)
 			_heights[at] = height
 
 
