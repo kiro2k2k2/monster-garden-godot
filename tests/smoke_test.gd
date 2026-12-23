@@ -1240,9 +1240,20 @@ func _watch_ending(from: String) -> void:
 
 ## Volcano Island from the choice of the island to the Fire Orb.
 func _check_volcano(world: Node) -> void:
+	# Without the cheats there is no choice, only a fresh start.
+	_game.run.relics.assign(["swift"])
+	_game.run.world = 2
 	world.hud._ask_restart()
+	var all: Array = world.hud._window.find_children("*", "Button", true, false)
+	var is_simple := all.size() == 2
+	all[1].pressed.emit()
+	await _until_map_free()
+	_check("Restart world always starts fresh at Noob Island", is_simple and _game.run.world == 1 and world.land.world == 1 and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
+	_game.cheats = true
+	world.hud._ask_restart()
+	_game.cheats = false
 	var buttons: Array = world.hud._window.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return "Vol" in button.text or "Vulkan" in button.text)
-	_check("Restart world offers Volcano Island after the first boss", buttons.size() == 1 and not buttons[0].disabled)
+	_check("with the testing cheats Restart world offers Volcano Island after the first boss", buttons.size() == 1 and not buttons[0].disabled)
 	buttons[0].pressed.emit()
 	await _until_map_free()
 	_check("Volcano Island is there", _game.run.world == 2 and _game.run.place == Vector2i(1, -1) and world.land.world == 2 and _game.run.lives == 3)

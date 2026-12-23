@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3w, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3x, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Play it
 
@@ -49,13 +49,13 @@ The pirate chest beside the monster is the mystery chest. For 250 coins it alway
 
 The **World Map** button opens Noob Island: pick a path of 8 stops, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Everybody starts side by side on the start line, and the relics of this run are shown at the right: point at one, or tap it, to read what it does. Every rival has 3 seconds of nitro. Whoever falls 10% of the track behind you gets free nitro until 5%, on Moon Island from 20% until 10% (`chase` in `data/rules.json` and `data/worlds.json`). The strength of the rivals is fixed when a monster enters an island (`MapRun.rival_stats`): training during the run doesn't make them stronger. The run belongs to that monster until it ends: with another one selected, World Map asks if you want to switch back or start a new run from Noob Island. They fit the new stats on the next island, after a lost run or after Restart world. Relics for a stat give a fixed amount or a percentage of the monster's own stat, whichever is higher (`effect` and `percent` in `data/relics.json`). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
 
-Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. The next portal leads to **Canyon Island**: three skills in every race, even stronger rivals, and the Rock Orb (+10 Climb). Its portal leads to **Moon Island**, the last world: all four skills in every race, the strongest rivals, and the Moon Orb (+10 Run, Climb, Swim and Fly). After its boss the red dragon flies your monster home to the garden, and the World Map starts again at Noob Island. **Test > Watch the ending** shows this at any time. **Restart world** lets you choose any island you have reached.
+Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. The next portal leads to **Canyon Island**: three skills in every race, even stronger rivals, and the Rock Orb (+10 Climb). Its portal leads to **Moon Island**, the last world: all four skills in every race, the strongest rivals, and the Moon Orb (+10 Run, Climb, Swim and Fly). After its boss the red dragon flies your monster home to the garden, and the World Map starts again at Noob Island. **Test > Watch the ending** shows this at any time. **Restart world** always starts a fresh run on Noob Island.
 
 The garden island always stays the same, but the sky, the sea and the horizon around it follow the island of your map: lava and a smoking volcano, canyons at sunset, or a sea of stars with the Earth in the sky.
 
 Food can be given every second, even while the monster still eats.
 
-The **Test** button gives coins, eggs and DNA, and can unlock all islands (choose one with **World Map**, then **Restart world**). It is hidden until the testing cheats are turned on in **Options**, which needs a password. They are off again at every start. `cheat_lock` in `data/rules.json` only holds a salted hash of the password.
+The **Test** button gives coins, eggs and DNA, and can unlock all islands (choose one with **World Map**, then **Restart world**, which only offers the islands while the cheats are on). It is hidden until the testing cheats are turned on in **Options**, which needs a password. They are off again at every start. `cheat_lock` in `data/rules.json` only holds a salted hash of the password.
 
 ## Saves
 

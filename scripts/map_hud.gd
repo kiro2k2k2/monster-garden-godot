@@ -370,10 +370,15 @@ func long_name(kind: String) -> String:
 
 # --- windows ---
 
+## Always back to the first island. Only the testing cheats offer the others.
 func _ask_restart() -> void:
+	var words := _paragraph(Rules.text("map_restart_text", {"first": Rules.world_name(1)}))
+	if not Game.cheats:
+		_open_window(Rules.text("map_restart"), words, [["cancel", Callable()], ["map_start_over", restart_wanted.emit.bind(1)]])
+		return
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 12)
-	lines.add_child(_paragraph(Rules.text("map_restart_text")))
+	lines.add_child(words)
 	lines.add_child(_label(Rules.text("map_restart_where"), ""))
 	var row := GridContainer.new()
 	row.columns = 2 if Phone.is_phone else Rules.worlds.size()

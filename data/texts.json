@@ -1096,8 +1096,8 @@
     "de": "Welt neu starten"
   },
   "map_restart_text": {
-    "en": "This throws away your current path, lives and relics and builds a brand new map. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock. Your rivals then fit the stats your monster has now.",
-    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und baut eine ganz neue Karte. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand. Deine Rivalen passen dann zu den Werten, die dein Monster jetzt hat."
+    "en": "This throws away your current path, lives and relics and starts a fresh run on {first}, the first world. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock. Your rivals then fit the stats your monster has now.",
+    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und startet einen neuen Lauf auf {first}, der ersten Welt. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand. Deine Rivalen passen dann zu den Werten, die dein Monster jetzt hat."
   },
   "map_help": {
     "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom\nCamera button: fly freely",
@@ -1304,8 +1304,8 @@
     "de": "{name} ist gerade auf {world} unterwegs. Ohne {name} kann dieser Lauf nicht weitergehen, und Weg und Relikte sind verloren."
   },
   "map_restart_where": {
-    "en": "Start on:",
-    "de": "Starte auf:"
+    "en": "Testing cheats are on, so you can start on any open island:",
+    "de": "Die Test Cheats sind an, also kannst du auf jeder offenen Insel beginnen:"
   },
   "world_locked": {
     "en": "{world} (beat the boss first)",

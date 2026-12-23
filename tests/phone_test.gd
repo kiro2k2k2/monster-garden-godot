@@ -274,6 +274,10 @@ func _check_map() -> void:
 	world.rig.reset()
 	hud._ask_restart()
 	await _check_screen("map-restart")
+	_game.cheats = true
+	hud._ask_restart()
+	await _check_screen("map-restart-cheats")
+	_game.cheats = false
 	hud.close_window()
 	hud.choose_relic(_three_relics())
 	await _check_screen("map-relics")
