@@ -45,6 +45,8 @@ static func create(id: String) -> Node3D:
 			return _single(_monkey_staff())
 		"fireorb":
 			return _single(_fire_orb())
+		"rockorb":
+			return _single(_rock_orb())
 	return _single(_fruit(id))
 
 
@@ -66,6 +68,37 @@ static func _fire_orb() -> MeshPainter:
 		var out := Vector3(cos(a), 0, sin(a))
 		_curved(p, PackedVector3Array([Vector3(0, -0.33, 0) + out * 0.06, Vector3(0, -0.27, 0) + out * 0.21, Vector3(0, -0.12, 0) + out * 0.28]), PackedFloat32Array([0.09, 0.07, 0.008]), Color("#2c2734"), Color("#7a7088"))
 	p.lathe(Vector3(0, -0.4, 0), PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.21, 0.05), Vector2(0.12, 0.11), Vector2(0, 0.11)]), PackedColorArray([Color("#2c2734"), Color("#2c2734"), Color("#5a5068"), Color("#7a7088"), Color("#7a7088")]), Basis.IDENTITY, 9)
+	return p
+
+
+## A ball of layered canyon stone with golden veins, on a stand of three rocks.
+static func _rock_orb() -> MeshPainter:
+	var p := MeshPainter.new()
+	const RINGS := 26
+	const AROUND := 32
+	var rows: Array[PackedVector3Array] = []
+	var colors: Array[PackedColorArray] = []
+	var layers: Array[Color] = [Color("#9c3f2a"), Color("#d9683a"), Color("#f7b070"), Color("#b84a2c"), Color("#ffd9a0"), Color("#e07a42"), Color("#8f3826")]
+	for r in RINGS + 1:
+		var row := PackedVector3Array()
+		var tints := PackedColorArray()
+		for s in AROUND + 1:
+			var a := TAU * s / AROUND
+			var polar := PI * r / RINGS
+			var v := Vector3(sin(polar) * cos(a), cos(polar), sin(polar) * sin(a))
+			# Every layer sticks out a bit differently.
+			var level := (v.y + 1.0) * 3.4 + 0.22 * sin(a * 2.0 + 0.6)
+			row.append(v * 0.29 * (1.0 + 0.035 * sin(floorf(level) * 2.4) + 0.02 * sin(a * 7.0)))
+			tints.append(layers[clampi(floori(level), 0, 6)])
+		rows.append(row)
+		colors.append(tints)
+	p.sheet(rows, colors)
+	for points: Array in [[Vector3(-0.19, 0.17, 0.17), Vector3(-0.08, 0.08, 0.282), Vector3(-0.11, -0.04, 0.28), Vector3(-0.01, -0.15, 0.256)], [Vector3(-0.08, 0.08, 0.282), Vector3(0.05, 0.12, 0.27), Vector3(0.16, 0.04, 0.248)]]:
+		_curved(p, PackedVector3Array(points), PackedFloat32Array([0.008, 0.024, 0.02, 0.006] if points.size() == 4 else [0.02, 0.018, 0.006]), MapModels.GOLD, MapModels.GOLD_LIGHT)
+	p.ball(Vector3(0.1, 0.2, 0.2), Vector3(0.06, 0.035, 0.03), Color("#fff0d0"), Color.WHITE, Basis(Vector3.BACK, -0.5), 10)
+	for i in 3:
+		var a := PI / 2.0 + TAU * i / 3.0
+		p.ball(Vector3(cos(a) * 0.17, -0.31, sin(a) * 0.17), Vector3(0.13, 0.1, 0.11), Color("#5a3a3a"), Color("#a8705a"), Basis(Vector3.UP, -a), 9)
 	return p
 
 

@@ -50,6 +50,7 @@ func _run() -> void:
 	_check_race_rules()
 	_check_boss_rules()
 	_check_volcano_rules()
+	_check_canyon_rules()
 	await _check_world_map()
 	await _check_start_over()
 
@@ -416,6 +417,20 @@ func _check_restart() -> void:
 func _check_damaged_saves() -> void:
 	var count: int = _game.monsters.size()
 	_game.save()
+	# Saves from before the next island was built.
+	var whole := FileAccess.get_file_as_string(SAVE)
+	var older: Dictionary = JSON.parse_string(whole)
+	older.merge({"worlds_open": 2, "first_wins": ["noob"]}, true)
+	_write(SAVE, JSON.stringify(older))
+	_game.start()
+	var still_closed: bool = _game.worlds_open == 2
+	older.first_wins = ["noob", "volcano"]
+	_write(SAVE, JSON.stringify(older))
+	_game.start()
+	_check("whoever beat the volcano before finds Canyon Island open", still_closed and _game.worlds_open == 3)
+	_write(SAVE, whole)
+	_game.start()
+	_game.save()
 	_write(SAVE, "{ broken")
 	_game.start()
 	_check("a damaged save is replaced by the backup", _game.monsters.size() == count and _game.load_message == "save_restored")
@@ -519,7 +534,7 @@ func _check_land() -> void:
 	var smooth := true
 	var fits := true
 	for i in 6:
-		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create(null, 1 + ways_seen % 2))
+		var land: Node = load("res://scripts/map_land.gd").new(load("res://scripts/map_run.gd").create(null, 1 + ways_seen % 3))
 		ways_seen += 1
 		root.add_child(land)
 		for way: Object in land.ways:
@@ -540,10 +555,10 @@ func _check_land() -> void:
 						fits = fits and ground < -2.0
 					_:
 						fits = fits and absf(ground - way.LEVEL) < 0.15
-				# The shortest possible halves of a mixed way are 2.6 long.
-				fits = fits and part.end - part.begin > 2.55 and land.shore_distance(middle.x, middle.y) > 3.0
-			if way.sections.size() == 2:
-				var bridge: Vector2 = way.spot((way.begin + way.end) / 2.0)
+				# The shortest possible parts of a mixed way are 2.3 long.
+				fits = fits and part.end - part.begin > 2.2 and land.shore_distance(middle.x, middle.y) > 3.0
+			for part in way.sections.size() - 1:
+				var bridge: Vector2 = way.spot(way.bridge(part))
 				fits = fits and absf(land.height_at(bridge.x, bridge.y) - way.LEVEL) < 0.3
 		land.free()
 		await process_frame
@@ -710,6 +725,68 @@ func _check_volcano_rules() -> void:
 	_check("its Special Boss has 95% of the stats and 10 more in the two weakest, or is a Beast or King", copied and eggs.size() == 3)
 
 
+func _check_canyon_rules() -> void:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	var fair := true
+	var seen := {}
+	for i in 200:
+		var run: Object = maps.create(null, 3)
+		good = good and _has_good_relic_events(run)
+		for row in 8:
+			for lane in 3:
+				var kind: String = run.stops[row][lane]
+				if kind in ["chest", "relic"]:
+					continue
+				seen[kind] = true
+				good = good and kind in maps.TRIPLES and run.stops[row].count(kind) == 1 and (row == 0 or run.stops[row - 1][lane] != kind)
+				var parts: Array = run.track(Vector2i(lane, row))
+				fair = fair and parts.size() == 10 and parts[0] in maps.stats_of(kind) and maps.stats_of(kind).all(func(stat: String) -> bool: return parts.count(stat) in [3, 4])
+		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
+		good = good and again != null and again.world == 3 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
+	_check("Canyon Island has races for three stats, never the same twice in a row or line", good and seen.size() == 4)
+	_check("such a race has 3 parts of every stat and 1 random part", fair)
+	var none: Array[String] = []
+	var track: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		monster.stats[stat] = 40.0
+	monster.stats.climb = 50.0
+	var dressed := true
+	for i in 30:
+		var sim = load("res://scripts/race_sim.gd").new(track, monster, none, "boss", 9, "normal", 3)
+		var needs: Array = sim.racers.slice(1).map(func(racer: RefCounted) -> int: return _rules.animals_to_wear[racer.data.equip.values()[0]].needs.size())
+		needs.sort()
+		dressed = dressed and needs == [2, 3, 3, 3, 3] and sim.racers[1].nitro_seconds == 6 and sim.racers[2].nitro_seconds == 4
+	_check("Canyon Island rivals have 4 seconds of nitro and the big costumes", dressed)
+	var champion: RefCounted = load("res://scripts/race_sim.gd").new(track, monster, none, "special", 0, "normal", 3).racers[1]
+	_check("its Special Boss is a neutral dragon with all stats and 10 more in the three weakest", champion.egg == "basic" and champion.data.align == 0.0 and champion.data.equip.values().all(func(id: String) -> bool: return id == "dragon")
+		and champion.data.equip.size() >= 5 and is_equal_approx(champion.data.stats.climb, 50.0) and is_equal_approx(champion.data.stats.run, 50.0) and is_equal_approx(champion.data.stats.fly, 50.0))
+
+
+## Canyon Island: a race, a way with three kinds of ground, the boss and the Rock Orb.
+func _check_canyon(world: Node) -> void:
+	_check("Canyon Island is open now", _game.worlds_open == 3 and world.land.world == 3)
+	await _open_race(world, Vector2i(1, 0), "")
+	_check("its races need three skills", world.race.sim.track.parts == _game.run.track(Vector2i(1, 0)) and world.race.land.world == 3 and world.land.ways[1].sections.size() == 3)
+	world.race.hud.back_wanted.emit()
+	await _until_map_free()
+	world.finish_race(Vector2i(1, 0), true, "normal")
+	await _until_map_free()
+	_check("the monster walks a way with three kinds of ground", _at_stop(world, Vector2i(1, 0)))
+	while _game.run.place.y < 8:
+		_game.run.complete(_game.run.open_stops()[0])
+	world._build()
+	await _until_map_free()
+	world.finish_race(_game.run.boss(), true, "normal")
+	await _until_map_free()
+	_check("its boss gives the Rock Orb and the portal leads to Noob Island", _game.fruits.get("rockorb", 0) == 1 and _game.run.world == 1 and "canyon" in _game.first_wins)
+	var before: Dictionary = _game.selected.stats.duplicate()
+	_game.take_fruit("rockorb")
+	_game.give_fruit(_game.selected, "rockorb")
+	_check("the Rock Orb gives 10 climbing and nothing else", is_equal_approx(_game.selected.stats.climb, before.climb + 10.0) and _game.selected.stats.run == before.run and _game.selected.stats.fly == before.fly and _game.fruits.rockorb == 0)
+
+
 ## Volcano Island from the choice of the island to the Fire Orb.
 func _check_volcano(world: Node) -> void:
 	world.hud._ask_restart()
@@ -732,7 +809,7 @@ func _check_volcano(world: Node) -> void:
 	var run_stat: float = _game.selected.stats.run
 	world.finish_race(_game.run.boss(), true, "normal")
 	await _until_map_free()
-	_check("its boss gives the Fire Orb and the portal leads to Noob Island", _game.fruits.get("fireorb", 0) == 1 and _game.run.world == 1 and "volcano" in _game.first_wins)
+	_check("its boss gives the Fire Orb and the portal leads to Canyon Island", _game.fruits.get("fireorb", 0) == 1 and _game.run.world == 3 and "volcano" in _game.first_wins)
 	var fly: float = _game.selected.stats.fly
 	_game.take_fruit("fireorb")
 	_game.give_fruit(_game.selected, "fireorb")
@@ -1041,6 +1118,7 @@ func _check_world_map() -> void:
 		await _until_map_free()
 	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
 	await _check_volcano(world)
+	await _check_canyon(world)
 	world.rig.yaw = 2.0
 	world.rig.zoom(100.0)
 	for i in 60:

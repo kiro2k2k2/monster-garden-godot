@@ -6,8 +6,9 @@ extends Scenery
 ## The Special Boss has its own islet in the sea.
 const SPECIAL := Vector2i(-9, -9)
 const LANE := 9.0
-const ROW := 12.0
-const MIXED_ROW := 14.5  # a way with two kinds of ground needs more space
+## A way with two or three kinds of ground needs more space.
+const ROWS: Array[float] = [12.0, 14.5, 18.6]
+const TERRACE := 0.85  # height of the steps in the canyon walls
 const CELL := 0.4
 const WEST := -23.0
 const SOUTH := 15.0
@@ -20,7 +21,7 @@ const LIGHT_CROWN := Color(0.42, 0.80, 0.50)
 const FISH := [[Color("#ff7a2a"), Color("#ffc27a")], [Color("#f04a7a"), Color("#ffb0c8")], [Color("#f2b21f"), Color("#fff0a0")], [Color("#8a5fe0"), Color("#cdb4ff")]]
 
 var run: MapRun
-var row_length := ROW
+var row_length := ROWS[0]
 var ways: Array[MapWay] = []
 var stops: Dictionary = {}  # Vector2i -> MapStop
 ## Flags turn to the camera.
@@ -38,14 +39,14 @@ var _heights := PackedFloat32Array()
 var _shores := PackedFloat32Array()
 var _fishes: Array[Dictionary] = []
 var _drifting: Array[Node3D] = []
+var _weeds: Array[Dictionary] = []
 var _time := 0.0
 
 
 func _init(map_run: MapRun) -> void:
 	run = map_run
 	world = run.world
-	if Rules.world(world).skills == 2:
-		row_length = MIXED_ROW
+	row_length = ROWS[int(Rules.world(world).skills) - 1]
 	_random.seed = hash(run.stops) + hash(run.shifts)
 
 
@@ -86,6 +87,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	for fish in _fishes:
 		_swim(fish)
+	for weed in _weeds:
+		_roll(weed)
 	for i in _drifting.size():
 		_drifting[i].position.y = 0.12 * sin(_time * 0.8 + i * 1.7)
 	var camera := get_viewport().get_camera_3d()
@@ -136,14 +139,15 @@ func _measure() -> void:
 				_stamp(field, way.points[i], 0.0)
 				if part.kind == "boss":
 					_stamp(_darks, way.points[i], 0.0)
-		if way.sections.size() > 1:  # a piece of land between two kinds of ground
-			_stamp(_paths, way.spot((way.begin + way.end) / 2.0), 0.3)
+		for i in way.sections.size() - 1:  # a piece of land between two kinds of ground
+			_stamp(_paths, way.spot(way.bridge(i)), 0.3)
 	for stop in _all_stops():
 		_stamp(_paths, place_of(stop), 1.5)
 	_stamp(_darks, place_of(run.boss()), 1.5)
 
 	_heights.resize(_columns * _lines)
 	_shores.resize(_columns * _lines)
+	var is_canyon := LandTheme.id_of(world) == "canyon"
 	for iz in _lines:
 		for ix in _columns:
 			var at := iz * _columns + ix
@@ -152,10 +156,12 @@ func _measure() -> void:
 			var shore := shore_distance(x, z)
 			_shores[at] = shore
 			if shore < 0.0:
-				_heights[at] = maxf(shore * 0.32, -2.4)
+				_heights[at] = maxf(shore * (1.3 if is_canyon else 0.32), -2.4)
 				continue
 			var free := smoothstep(1.2, 3.2, minf(_paths[at], minf(_rivers[at], _gaps[at])))
 			var height := lerpf(0.42 * smoothstep(0.0, 2.6, shore) + 0.03 * shore, MapWay.LEVEL + free * (0.1 + 0.16 * sin(x * 0.7) * cos(z * 0.55)), smoothstep(2.7, 3.6, shore))
+			if is_canyon:
+				height = _canyon_height(x, z, shore, minf(_paths[at], minf(_rivers[at], _gaps[at])))
 			# Rivers and gaps end where a stop or a path begins.
 			var open := smoothstep(0.4, 1.9, _paths[at])
 			if _rivers[at] < 2.0:
@@ -163,6 +169,18 @@ func _measure() -> void:
 			if _gaps[at] < 2.3:
 				height = lerpf(height, GAP_FLOOR, smoothstep(2.0, 1.15, _gaps[at]) * open * smoothstep(1.4, 2.4, _rivers[at]))
 			_heights[at] = height
+
+
+## Steep shores, walls with steps along them and table mountains between the ways.
+func _canyon_height(x: float, z: float, shore: float, way: float) -> float:
+	var hill := 0.5 + 0.5 * sin(x * 0.43 + z * 0.19 + 0.7) * cos(z * 0.31 - x * 0.17)
+	var edge := smoothstep(8.5, 12.0, absf(x))
+	var up := lerpf(3.4 * smoothstep(0.5, 0.85, hill), 1.0 + 2.6 * hill, edge) + 0.35 * sin(x * 2.1 + z * 0.6) * sin(z * 1.7 - x * 0.4)
+	# Nothing stands in front of the start, where it would hide the monster.
+	up *= smoothstep(2.3, 3.4, way) * smoothstep(0.2, 1.1, shore) * smoothstep(3.0, -3.0, z)
+	var steps := maxf(up, 0.0) / TERRACE
+	var terrace := (floorf(steps) + smoothstep(0.55, 0.95, fposmod(steps, 1.0))) * TERRACE
+	return lerpf(-0.1, MapWay.LEVEL, smoothstep(0.0, 0.7, shore)) + terrace + 0.04 * sin(x * 0.7) * cos(z * 0.55)
 
 
 func _all_stops() -> Array[Vector2i]:
@@ -194,6 +212,10 @@ func _build_ground() -> void:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var index := PackedInt32Array()
+	# In the canyon the red ground begins right at the shore.
+	var is_canyon := LandTheme.id_of(world) == "canyon"
+	var shore_from := 0.1 if is_canyon else 2.9
+	var steep_from := 0.0 if is_canyon else 1.5
 	for iz in _lines:
 		for ix in _columns:
 			var at := iz * _columns + ix
@@ -204,9 +226,9 @@ func _build_ground() -> void:
 			var far := _heights[at + _columns] if iz < _lines - 1 else _heights[at]
 			var normal := Vector3(left - right, CELL * 2.0, far - near).normalized()
 			norms.append(normal)
-			var grass := smoothstep(2.9, 3.7, _shores[at]) * maxf(smoothstep(1.1, 1.7, _rivers[at]), smoothstep(1.2, 0.6, _paths[at]))
+			var grass := smoothstep(shore_from, shore_from + 0.8, _shores[at]) * maxf(smoothstep(1.1, 1.7, _rivers[at]), smoothstep(1.2, 0.6, _paths[at]))
 			grass *= maxf(smoothstep(1.85, 2.3, _gaps[at]), smoothstep(1.2, 0.6, _paths[at]))
-			var earth := smoothstep(0.86, 0.7, normal.y) * smoothstep(1.5, 2.6, _shores[at])
+			var earth := smoothstep(0.86, 0.7, normal.y) * smoothstep(steep_from, steep_from + 1.1, _shores[at])
 			cols.append(Color(grass, 1.0 - smoothstep(0.45, 1.15, _paths[at]), earth, smoothstep(0.6, 1.3, _darks[at])))
 	for iz in _lines - 1:
 		for ix in _columns - 1:
@@ -452,9 +474,13 @@ func _build_stops() -> void:
 # --- plants and sky ---
 
 func _build_plants() -> void:
-	if LandTheme.is_volcano(world):
-		_build_rocks()
-		return
+	match LandTheme.id_of(world):
+		"volcano":
+			_build_rocks()
+			return
+		"canyon":
+			_build_canyon()
+			return
 	var trunks: Array = []
 	var crowns := {"green": [], "dark": [], "pink": [], "apple": []}
 	var taken: Array[Vector3] = []
@@ -516,7 +542,20 @@ func _scatter(mesh: Mesh, count: int, smallest: float, biggest: float) -> void:
 		var z := _random.randf_range(-_length() - 8.0, 8.0)
 		if shore_distance(x, z) > 3.9 and way_distance(x, z) > 1.6:
 			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(smallest, biggest)), ground_point(x, z)))
-	_add_many(mesh, places).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node in _add_along(mesh, places):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Like _add_many(), but in pieces along the island, so that only the ones in the picture are drawn.
+func _add_along(mesh: Mesh, places: Array) -> Array[MultiMeshInstance3D]:
+	const PIECE := 40.0
+	var pieces := {}
+	for place: Transform3D in places:
+		pieces.get_or_add(floori(place.origin.z / PIECE), []).append(place)
+	var nodes: Array[MultiMeshInstance3D] = []
+	for piece: Array in pieces.values():
+		nodes.append(_add_many(mesh, piece))
+	return nodes
 
 
 ## The volcano with black columns, burnt trees and boulders instead of a green forest.
@@ -567,6 +606,69 @@ func _build_rocks() -> void:
 	_scatter(pebble.build(), roundi(420 * long), 0.6, 1.7)
 	# The boss waits at the foot of the volcano.
 	add_volcano(Vector3(0, 0.6, -_length() - 13.5), 11.0)
+
+
+## Cacti, stone pillars and arches between the canyon walls, and table mountains in the sea.
+func _build_canyon() -> void:
+	var long := _length() / 72.0
+	var taken: Array[Vector3] = []
+	var free := func(spot: Vector2, size: float) -> bool:
+		return not taken.any(func(other: Vector3) -> bool: return Vector2(other.x, other.y).distance_to(spot) < other.z + size)
+	var places := {"arch": [], "hoodoo": [], "saguaro": [], "barrel": [], "pear": [], "stones": [], "skull": []}
+	# Big things first, so they find space.
+	for thing: Array in [["arch", 6, 3.3, 2.6, 0.95], ["hoodoo", 14, 3.0, 1.4, 0.8], ["saguaro", 22, 2.5, 1.0, 0.85], ["pear", 13, 2.4, 0.9, 0.75], ["barrel", 14, 2.2, 0.7, 0.9], ["stones", 18, 2.3, 1.0, 0.6], ["skull", 5, 2.1, 0.7, 1.1]]:
+		var list: Array = places[thing[0]]
+		for i in 500:
+			if list.size() >= roundi(thing[1] * long):
+				break
+			var spot := Vector2(_random.randf_range(-13.4, 13.4), _random.randf_range(-_length() - 7.0, 9.5))
+			if way_distance(spot.x, spot.y) < thing[2] or shore_distance(spot.x, spot.y) < 0.9 or not free.call(spot, thing[3]):
+				continue
+			var at := ground_point(spot.x, spot.y)
+			# Plants need flat ground, the arch may stand on a step.
+			var slope := 0.0
+			for near: Vector2 in [Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5)]:
+				slope = maxf(slope, absf(height_at(spot.x + near.x, spot.y + near.y) - at.y))
+			if slope > (0.9 if thing[0] == "arch" else 0.22) or (thing[0] in ["arch", "hoodoo"] and spot.y > -4.0):
+				continue
+			taken.append(Vector3(spot.x, spot.y, thing[3]))
+			var turn := _random.randf_range(-0.5, 0.5) if thing[0] in ["arch", "saguaro", "pear", "skull"] else _random.randf() * TAU
+			list.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * thing[4] * _random.randf_range(0.8, 1.2)), at - Vector3(0, 0.3 if thing[0] == "arch" else 0.03, 0)))
+	var rock := MeshPainter.new()
+	_rock(rock, Vector3(0, 0.2, 0), 1.0)
+	_rock(rock, Vector3(1.0, 0.05, 0.4), 0.55)
+	_rock(rock, Vector3(-0.7, 0.0, 0.8), 0.4)
+	var models := {"arch": CanyonModels.arch(), "hoodoo": CanyonModels.hoodoo(), "saguaro": CanyonModels.saguaro(), "barrel": CanyonModels.barrel(), "pear": CanyonModels.prickly_pear(), "stones": rock, "skull": CanyonModels.skull()}
+	for thing: String in places:
+		_add_along(models[thing].build(), places[thing])
+	_scatter(_tuft().build(MeshPainter.toon(false, 0.12)), roundi(300 * long), 0.8, 1.6)
+	var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.LAYERS[0], LandTheme.LAYERS[2], Basis.IDENTITY, 8)
+	_scatter(pebble.build(), roundi(220 * long), 0.6, 1.6)
+	for i in roundi(4 * long):
+		var weed := CanyonModels.tumbleweed().add_to(self)
+		_weeds.append({"node": weed, "z": -_length() * (i + _random.randf()) / roundi(4 * long) + 3.0, "at": _random.randf(), "speed": _random.randf_range(1.0, 1.7)})
+	# The boss waits in front of the big mountains.
+	CanyonModels.monument(13.0).add_to(self, Vector3(0, 0.2, -_length() - 12.5))
+	for variant in 2:
+		var far: Array = []
+		for i in range(variant, ceili((_length() + 50.0) / 16.0), 2):
+			var side := 1.0 if (i / 2) % 2 else -1.0
+			far.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.8, 1.35)), Vector3(side * _random.randf_range(30, 50), -0.3, 14.0 - i * 16.0)))
+		var mountain := CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 5.0, 7.5, 0.8, 1.7) if variant == 0 else CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 2.6, 9.0, 1.0, 3.9)
+		_add_many(mountain.build(), far)
+
+
+## Tumbleweeds hop across the island in the wind.
+func _roll(weed: Dictionary) -> void:
+	const HALF := 13.0
+	var x: float = fposmod(weed.at * HALF * 2.0 + _time * weed.speed, HALF * 2.0) - HALF
+	var z: float = weed.z + sin(x * 0.4 + weed.at * 9.0)
+	var node: Node3D = weed.node
+	var hop := absf(sin(x * 1.6 + weed.at * 5.0))
+	# Rivers and gaps are jumped over.
+	node.position = Vector3(x, maxf(height_at(x, z), MapWay.LEVEL) + 0.42 + 0.45 * hop, z)
+	node.rotation.z = -x / 0.5
+	node.scale = Vector3.ONE * clampf((HALF - absf(x)) * 1.5, 0.01, 1.0)
 
 
 ## Clouds over the sea, beside the island, so they never cover the monster.

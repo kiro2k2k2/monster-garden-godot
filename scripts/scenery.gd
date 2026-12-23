@@ -106,21 +106,19 @@ static func palm_leaves() -> MeshPainter:
 
 func _rock(painter: MeshPainter, at: Vector3, size: float) -> void:
 	var o := _random.randf() * 9.0
-	var is_dark := LandTheme.is_volcano(world)
-	painter.ball(at, Vector3(size, size * 0.72, size * 0.85), LandTheme.ROCK if is_dark else STONE_DARK, LandTheme.ROCK_LIGHT if is_dark else STONE_LIGHT, Basis.IDENTITY, 14,
+	var stone: Array = LandTheme.of(world).stone
+	painter.ball(at, Vector3(size, size * 0.72, size * 0.85), stone[0], stone[1], Basis.IDENTITY, 14,
 		func(p: Vector3) -> Vector3: return p * (1.0 + 0.13 * sin(p.x * 3.1 + o) * cos(p.z * 2.7 + o) + 0.07 * sin(p.y * 5.0 + o)))
 
 
 func _tuft() -> MeshPainter:
 	var tuft := MeshPainter.new()
-	var is_dry := LandTheme.is_volcano(world)
-	var low := Color("#7a3a2a") if is_dry else Color(0.27, 0.62, 0.30)
-	var high := Color("#f0a050") if is_dry else Color(0.66, 0.90, 0.40)
+	var colors: Array = LandTheme.of(world).tuft
 	for i in 5:
 		var a := TAU * i / 5
 		var lean := Vector3(cos(a), 0, sin(a))
 		tuft.tube(PackedVector3Array([lean * 0.03, lean * 0.08 + Vector3(0, 0.14, 0), lean * 0.17 + Vector3(0, 0.26, 0)]),
-			PackedFloat32Array([0.035, 0.03, 0.002]), low, high, 5)
+			PackedFloat32Array([0.035, 0.03, 0.002]), colors[0], colors[1], 5)
 	return tuft
 
 
@@ -148,8 +146,7 @@ func _cloud(size: float) -> MeshPainter:
 func _ground_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/ground.gdshader")
-	if LandTheme.is_volcano(world):
-		LandTheme.paint(material, LandTheme.VOLCANO_GROUND)
+	LandTheme.paint(material, LandTheme.of(world).ground)
 	return material
 
 
@@ -229,8 +226,8 @@ func _add_water(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/water.gdshader")
 	material.set_shader_parameter("foam_width", foam)
-	if is_sea and LandTheme.is_volcano(world):
-		LandTheme.paint(material, LandTheme.VOLCANO_SEA)
+	if is_sea:
+		LandTheme.paint(material, LandTheme.of(world).sea)
 	var node := _add_surface(verts, norms, cols, index, material)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
@@ -284,18 +281,16 @@ func _prop(prop: String) -> MeshPainter:
 ## A flag with the symbol of a stop or a terrain, see MapStop.
 func _flag(kind: String) -> Node3D:
 	var flag := Node3D.new()
-	var color := MapStop.color_of(kind)
 	var p := MeshPainter.new()
 	p.tube(PackedVector3Array([Vector3(-0.52, -0.1, 0), Vector3(-0.52, 2.45, 0)]), PackedFloat32Array([0.07, 0.055]), WOOD_DARK, WOOD_LIGHT, 8)
 	p.ball(Vector3(-0.52, 2.5, 0), Vector3.ONE * 0.11, MapModels.GOLD, MapModels.GOLD_LIGHT, Basis.IDENTITY, 10)
-	# A mixed race has a flag with two colours.
-	var other := MapStop.second_color_of(kind)
-	for half: float in ([0.0] if other == color else [-0.5, 0.5]):
-		var tone := other if half > 0.0 else color
+	# A mixed race has a flag with all its colours.
+	var colors := MapStop.colors_of(kind)
+	for i in colors.size():
+		var tone := colors[i]
 		p.ball(Vector3(0.05, 1.78, 0), Vector3(0.6, 0.55, 0.05), tone.darkened(0.12), tone.lightened(0.12), Basis.IDENTITY, 24, func(v: Vector3) -> Vector3:
 			var flat := MapModels._boxy(v)
-			if half != 0.0:
-				flat.x = flat.x * 0.5 + half
+			flat.x = (flat.x + 2 * i + 1) / colors.size() - 1.0
 			return Vector3(flat.x, flat.y + 0.1 * sin(flat.x * 3.0), flat.z + 1.4 * sin(flat.x * 3.0)))
 	p.add_to(flag)
 	var picture := MapStop.picture(kind, 0.78)

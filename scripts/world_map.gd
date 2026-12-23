@@ -67,6 +67,8 @@ func _build(through_portal := false) -> void:
 	rig.target = monster
 	rig.pitch = PITCH
 	rig.look_ahead = LOOK_AHEAD
+	# The next stops are in the picture even where the ways are longer.
+	rig.start_distance = DISTANCE * maxf(1.0, land.row_length / 15.2)
 	rig.reset()
 	rig.jump_to_target()
 	rig.camera.make_current()

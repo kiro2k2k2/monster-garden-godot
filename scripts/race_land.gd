@@ -174,11 +174,11 @@ func _build_cliff(isle: Isle) -> void:
 	if isle.has_wall:
 		depths = [0.03, -0.45, -0.6, -4.0, -8.0, -12.0, -16.4, -20.0, -24.0, -28.0]
 		sizes = [1.0, 1.02, 0.99, 1.0, 1.01, 1.0, 1.02, 0.8, 0.5, 0.12]
-	var grass := Color("#4fae4c")
-	var bands: Array[Color] = [Color("#b07a52"), Color("#c99468"), Color("#a87a62"), Color("#96705f"), Color("#7e6260"), Color("#6a5560")]
-	if LandTheme.is_volcano(world):
-		grass = Color("#3a323e")
-		bands = [Color("#5a4a50"), Color("#6b5a60"), Color("#4c4048"), Color("#3c333e"), Color("#322a36"), Color("#8a3420")]
+	var grass: Color = LandTheme.of(world).edge
+	var bands: Array = LandTheme.of(world).earth
+	var is_layered := bands.is_empty()
+	if is_layered:
+		_add_layers(depths, sizes)
 	var middle := (isle.from + isle.to) / 2.0
 	var rows: Array[PackedVector3Array] = []
 	var colors: Array[PackedColorArray] = []
@@ -187,15 +187,39 @@ func _build_cliff(isle: Isle) -> void:
 		var tints := PackedColorArray()
 		for i in around.size():
 			var at := around[i if i < around.size() - 1 else 0]
-			var bump := 1.0 if r < 3 else 1.0 + 0.035 * sin(at.y * 1.7 + r * 2.1 + at.x) + 0.02 * sin(at.y * 4.1 + r + at.x * 2.0)
+			var wave: float = depths[r] * 0.2 if is_layered else float(r)
+			var bump := 1.0 if r < 3 else 1.0 + 0.035 * sin(at.y * 1.7 + wave * 2.1 + at.x) + 0.02 * sin(at.y * 4.1 + wave + at.x * 2.0)
 			var along := lerpf(middle, at.y, sizes[r])
 			if (isle.has_wall and at.y - isle.from < 0.01) or (isle.ends_at_wall and isle.to - at.y < 0.01):
 				along = at.y  # walls are straight
 			row.append(Vector3(at.x * sizes[r] * bump, isle.level + depths[r] + (0.1 * sin(at.y * 2.3 + at.x * 1.9) if r == 2 else 0.0), -along))
-			tints.append(grass if r < 2 else bands[mini(r - 2, bands.size() - 1)])
+			if r < 2:
+				tints.append(grass)
+			else:
+				tints.append(CanyonModels.stone([5, 3, 2, 1, 4, 0, 2, 3][((r - 2) / 2) % 8]) if is_layered else bands[mini(r - 2, bands.size() - 1)])
 		rows.append(row)
 		colors.append(tints)
 	MeshPainter.new().sheet(rows, colors).add_to(self)
+
+
+## Many thin layers with sharp edges: every layer has its own two rows.
+func _add_layers(depths: Array, sizes: Array) -> void:
+	var old_depths := depths.duplicate()
+	var old_sizes := sizes.duplicate()
+	depths.resize(2)
+	sizes.resize(2)
+	var now: float = old_depths[2]
+	var k := 2
+	var count := 0
+	while now > old_depths.back():
+		var next := maxf(now - [1.3, 0.6, 1.0, 1.6, 0.5][count % 5], old_depths.back())
+		for depth: float in [now, next]:
+			while k < old_depths.size() - 2 and depth < old_depths[k + 1]:
+				k += 1
+			depths.append(depth)
+			sizes.append(lerpf(old_sizes[k], old_sizes[k + 1], (depth - old_depths[k]) / (old_depths[k + 1] - old_depths[k])) - 0.006 * (count % 2))
+		now = next
+		count += 1
 
 
 ## Coloured grips, like in a climbing hall, and some stones that stick out.
@@ -300,12 +324,13 @@ func _build_clouds(part: int) -> void:
 		isle.scale = Vector3.ONE * _random.randf_range(0.8, 1.15)
 		add_child(isle)
 		var p := MeshPainter.new()
-		var is_black := LandTheme.is_volcano(world)
-		p.ball(Vector3(0, -1.1, 0), Vector3(1.9, 1.5, 1.7), LandTheme.BASALT if is_black else Color("#7e6260"), LandTheme.ROCK if is_black else Color("#c99468"), Basis.IDENTITY, 16, func(v: Vector3) -> Vector3: return Vector3(v.x * (0.75 + 0.35 * v.y), v.y, v.z * (0.75 + 0.35 * v.y)))
-		p.ball(Vector3(0, 0.1, 0), Vector3(2.1, 0.42, 1.9), LandTheme.ROCK if is_black else LEAF_DARK, LandTheme.ROCK_LIGHT if is_black else LEAF_LIGHT, Basis.IDENTITY, 18)
+		var tones: Array = LandTheme.of(world).rubble
+		p.ball(Vector3(0, -1.1, 0), Vector3(1.9, 1.5, 1.7), tones[0], tones[1], Basis.IDENTITY, 16, func(v: Vector3) -> Vector3: return Vector3(v.x * (0.75 + 0.35 * v.y), v.y, v.z * (0.75 + 0.35 * v.y)))
+		p.ball(Vector3(0, 0.1, 0), Vector3(2.1, 0.42, 1.9), tones[2], tones[3], Basis.IDENTITY, 18)
 		p.add_to(isle)
-		if is_black:
-			_basalt().add_to(isle, Vector3(0.2, 0.3, 0)).scale = Vector3.ONE * 0.6
+		if world > 1:
+			var thing := _basalt() if LandTheme.id_of(world) == "volcano" else ([CanyonModels.saguaro(), CanyonModels.hoodoo()][i % 2] as MeshPainter)
+			thing.add_to(isle, Vector3(0.2, 0.3, 0)).scale = Vector3.ONE * 0.6
 			continue
 		var trunk := _tree_trunk().add_to(isle, Vector3(0.2, 0.3, 0))
 		var crown := _tree_crown(LEAF_DARK if i else Color(0.86, 0.33, 0.50), LEAF_LIGHT if i else Color(1.0, 0.68, 0.74), 0, true).add_to(isle, Vector3(0.2, 0.3 + 2.95 * 0.5, 0), MeshPainter.toon(true, 0.012))
@@ -340,20 +365,24 @@ func _build_plants(isle: Isle) -> void:
 			tufts.append(place)
 		else:
 			flowers[i % 4].append(place)
-	if LandTheme.is_volcano(world):
-		# Every third plant is a burnt tree, the others are black columns and boulders.
+	if world > 1:
+		# Every third plant is a tree or cactus, the others are pillars and boulders.
+		var is_canyon := LandTheme.id_of(world) == "canyon"
 		var kinds: Array[Array] = [[], [], []]
 		for i in trunks.size():
 			kinds[i % 3].append(trunks[i])
-		_add_many(burnt_tree().build(), kinds[0])
-		_add_many(_basalt().build(), kinds[1])
+		_add_many((CanyonModels.saguaro() if is_canyon else burnt_tree()).build(), kinds[0])
+		_add_many((CanyonModels.hoodoo() if is_canyon else _basalt()).build(), kinds[1])
 		var rock := MeshPainter.new()
 		_rock(rock, Vector3(0, 0.3, 0), 1.5)
 		_rock(rock, Vector3(1.4, 0.1, 0.5), 0.8)
 		_add_many(rock.build(), kinds[2])
 		_add_many(_tuft().build(MeshPainter.toon(false, 0.12)), tufts.slice(0, tufts.size() / 2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.BASALT, LandTheme.BASALT_LIGHT, Basis.IDENTITY, 8)
+		var pebble := MeshPainter.new().ball(Vector3(0, 0.05, 0), Vector3(0.2, 0.13, 0.17), LandTheme.of(world).rubble[0], LandTheme.of(world).rubble[3], Basis.IDENTITY, 8)
 		_add_many(pebble.build(), flowers[0] + flowers[1])
+		if is_canyon:
+			_add_many(CanyonModels.barrel().build(), flowers[2].slice(0, flowers[2].size() / 3))
+			_add_many(CanyonModels.prickly_pear().build(), flowers[3].slice(0, flowers[3].size() / 4))
 		return
 	_add_many(_tree_trunk().build(), trunks)
 	var leaves := MeshPainter.toon(true, 0.012)
@@ -429,7 +458,16 @@ func _build_sea() -> void:
 	var water := _add_water(PackedVector3Array([Vector3(-WIDE, 0, -WIDE), Vector3(WIDE, 0, -WIDE), Vector3(-WIDE, 0, WIDE), Vector3(WIDE, 0, WIDE)]),
 		PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]), PackedColorArray([Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0), Color(1, 0, 0)]), PackedInt32Array([0, 1, 2, 1, 3, 2]), 0.05, true)
 	water.reparent(sea, false)
-	if LandTheme.is_volcano(world):
+	if LandTheme.id_of(world) == "canyon":
+		# The race goes through a wide canyon of table mountains.
+		for variant in 2:
+			var walls: Array = []
+			for i in range(variant, ceili((track.starts.back() + 170.0) / 26.0) * 2, 2):
+				var side := 1.0 if (i / 2) % 2 else -1.0
+				walls.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.85, 1.2)), Vector3(side * _random.randf_range(48, 85), -2, 30.0 - i * 13.0)))
+			var mountain := CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 17.0, 40.0, 0.8, 1.7) if variant == 0 else CanyonModels.butte(MeshPainter.new(), Vector3.ZERO, 9.0, 46.0, 1.0, 3.9)
+			_add_many(mountain.build(), walls).reparent(sea, false)
+	if LandTheme.id_of(world) == "volcano":
 		# Behind the finish, beside the way.
 		add_volcano(Vector3(-34, -2, -track.starts.back() - 95.0), 52.0).reparent(sea, false)
 	# Far clouds and islands lie beside the whole track.

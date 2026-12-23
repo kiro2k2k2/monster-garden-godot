@@ -13,6 +13,8 @@ uniform vec3 earth : source_color = vec3(0.71, 0.47, 0.32);
 uniform vec3 path : source_color = vec3(0.93, 0.78, 0.53);
 // 1 for glowing cracks in the ground.
 uniform float cracks = 0.0;
+// Steep ground shows these layers of stone. All black means none.
+uniform vec3 layers[6] : source_color;
 uniform vec3 dark_path : source_color = vec3(0.47, 0.38, 0.58);
 
 varying vec3 world_pos;
@@ -48,10 +50,16 @@ void fragment() {
 	sand = mix(sand_b * 0.82, sand, smoothstep(0.02, 0.16, world_pos.y));
 
 	vec3 col = sand;
-	col = mix(col, earth * (0.85 + 0.25 * step(0.5, noise(vec2(p.x + p.y, world_pos.y * 9.0)))),
-		smoothstep(0.42, 0.5, COLOR.b + ragged * 0.4));
+	vec3 bank = earth * (0.85 + 0.25 * step(0.5, noise(vec2(p.x + p.y, world_pos.y * 9.0))));
+	float is_layered = step(0.01, layers[0].r);
+	if (is_layered > 0.5) {
+		bank = layers[int(mod(floor(world_pos.y * 2.6 + noise(p * 0.3) * 1.5 + (mid - 0.5) * 0.5), 6.0))];
+	}
+	float steep = smoothstep(0.42, 0.5, COLOR.b + ragged * 0.4);
+	col = mix(col, bank, steep);
 	col = mix(col, grass_b * 0.8, smoothstep(0.4, 0.44, COLOR.r + ragged));
 	col = mix(col, grass, smoothstep(0.5, 0.55, COLOR.r + ragged));
+	col = mix(col, bank, steep * is_layered);
 	vec3 way = mix(dark_path, path, COLOR.a);
 	col = mix(col, way * 0.78, smoothstep(0.38, 0.42, COLOR.g + ragged) * step(0.45, COLOR.r));
 	col = mix(col, way * (0.94 + 0.12 * step(0.55, mid)), smoothstep(0.5, 0.54, COLOR.g + ragged) * step(0.45, COLOR.r));

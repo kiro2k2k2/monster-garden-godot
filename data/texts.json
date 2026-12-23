@@ -1055,6 +1055,22 @@
     "en": "A race for two skills. The rivals on {world} are stronger. Places 1 to 3 win DNA and more coins, and sometimes a relic. A lower place costs 1 life.",
     "de": "Ein Rennen für zwei Fähigkeiten. Die Rivalen auf {world} sind stärker. Platz 1 bis 3 gewinnt DNA und mehr Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
   },
+  "race_triple_text": {
+    "en": "A race for three skills. The rivals on {world} are much stronger. Places 1 to 3 win DNA and double coins, and sometimes a relic. A lower place costs 1 life.",
+    "de": "Ein Rennen für drei Fähigkeiten. Die Rivalen auf {world} sind viel stärker. Platz 1 bis 3 gewinnt DNA und doppelt so viel Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+  },
+  "map_triple": {
+    "en": "Three skills",
+    "de": "Drei Fähigkeiten"
+  },
+  "map_special_dragon_text": {
+    "en": "One against one with a neutral champion in full dragon armour. It has all of your stats and +10 in your {weakest} weakest ones. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
+    "de": "Eins gegen eins gegen einen neutralen Champion in voller Drachen Rüstung. Er hat alle deine Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+  },
+  "champion_dragon": {
+    "en": "Neutral Dragon",
+    "de": "Neutraler Drache"
+  },
   "map_mixed": {
     "en": "Two skills",
     "de": "Zwei Fähigkeiten"

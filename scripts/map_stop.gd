@@ -27,10 +27,14 @@ static func color_of(stop_kind: String) -> Color:
 	return Color(COLORS[stop_kind]) if COLORS.has(stop_kind) else Color(Rules.data.stats.colors[MapRun.stats_of(stop_kind)[0]])
 
 
-## The other colour of a mixed race, or the same one.
-static func second_color_of(stop_kind: String) -> Color:
-	var stats := MapRun.stats_of(stop_kind)
-	return color_of(stop_kind) if stats.size() < 2 else color_of(stats[1])
+## A mixed race has the colours of all its stats.
+static func colors_of(stop_kind: String) -> Array[Color]:
+	var colors: Array[Color] = []
+	for stat in MapRun.stats_of(stop_kind):
+		colors.append(color_of(stat))
+	if colors.is_empty():
+		colors.append(color_of(stop_kind))
+	return colors
 
 
 static func _pad_colors(color: Color) -> PackedColorArray:
@@ -52,13 +56,16 @@ func _init(stop_kind: String) -> void:
 
 func _ready() -> void:
 	var pad := MeshPainter.new()
+	var sectors: Array[PackedColorArray] = []
+	for color in colors_of(kind):
+		sectors.append(_pad_colors(color))
 	pad.lathe(Vector3.ZERO, PackedVector2Array([Vector2(RADIUS + 0.08, -0.15), Vector2(RADIUS + 0.05, 0.05), Vector2(RADIUS - 0.08, 0.13), Vector2(RADIUS - 0.36, 0.12), Vector2(RADIUS - 0.4, 0.06), Vector2(0, 0.06)]),
-		_pad_colors(color_of(kind)), Basis.IDENTITY, 32, _pad_colors(second_color_of(kind)))
+		sectors[0], Basis.IDENTITY, 36, sectors)
 	pad.add_to(self)
 	_build_props()
 	if kind == "start":
 		return
-	_picture = picture(kind, 2.4 if kind == "boss" or kind in MapRun.PAIRS else 1.9)
+	_picture = picture(kind, 2.4 if kind == "boss" or MapRun.is_mixed(kind) else 1.9)
 	_picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_picture)
 	var glow := MeshPainter.toon(true, 0.0, 0.5, 0.0)

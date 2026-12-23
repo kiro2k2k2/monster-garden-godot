@@ -31,8 +31,8 @@ var _buttons: Array[Button] = []
 var _cover: ColorRect
 var _cover_sign: Control
 var _world_names: Array[Label] = []
-## The mixed races in the list of symbols, only for islands that have them.
-var _mixed_symbol: Array[Control] = []
+## Races for two and for three skills in the list of symbols, only for islands that have them.
+var _mixed_symbols: Array[Array] = []
 var _cover_tween: Tween
 
 
@@ -107,9 +107,11 @@ func _build_left() -> void:
 		symbols.add_child(_icon("stop_" + kind, 26))
 		symbols.add_child(_label(_short_name(kind), "SmallLabel"))
 		if kind == "fly":
-			_mixed_symbol = [_icon("stop_run+swim", 26), _label(Rules.text("map_mixed"), "SmallLabel")]
-			for part in _mixed_symbol:
-				symbols.add_child(part)
+			for mix: Array in [["stop_run+swim", "map_mixed"], ["stop_run+climb+swim", "map_triple"]]:
+				var pair: Array[Control] = [_icon(mix[0], 26), _label(Rules.text(mix[1]), "SmallLabel")]
+				_mixed_symbols.append(pair)
+				for part in pair:
+					symbols.add_child(part)
 
 
 func _build_right() -> void:
@@ -180,8 +182,9 @@ func refresh(busy: bool) -> void:
 func _show_world() -> void:
 	for label in _world_names:
 		label.text = Rules.world_name(Game.run.world)
-	for part in _mixed_symbol:
-		part.visible = Rules.world(Game.run.world).skills == 2
+	for i in _mixed_symbols.size():
+		for part: Control in _mixed_symbols[i]:
+			part.visible = Rules.world(Game.run.world).skills == i + 2
 
 
 func _fill_stats() -> void:
@@ -279,10 +282,11 @@ func _stop_text(kind: String) -> String:
 		"boss":
 			return Rules.text("map_boss_text", {"treasure": "%s (%s)" % [Rules.item_name(Rules.treasures[world.treasure]), Rules.treasure_text(world.treasure)]})
 		"special":
-			return Rules.text("map_special_wild_text" if special.wild_chance > 0.0 else "map_special_text",
+			var key := "map_special_wild_text" if special.wild_chance > 0.0 else "map_special_text"
+			return Rules.text("map_special_dragon_text" if special.get("is_dragon", false) else key,
 				{"stats": roundi(special.stats * 100), "weakest": int(special.weakest), "min": int(special.coins[0]), "max": int(special.coins[1])})
-	if kind in MapRun.PAIRS:
-		return Rules.text("race_mixed_text", {"world": Rules.world_name(Game.run.world)})
+	if MapRun.is_mixed(kind):
+		return Rules.text("race_mixed_text" if kind in MapRun.PAIRS else "race_triple_text", {"world": Rules.world_name(Game.run.world)})
 	return Rules.text("race_text" if kind in MapRun.RACE_KINDS else "map_%s_text" % kind)
 
 
@@ -535,7 +539,7 @@ func cover(on: bool, is_white := false) -> void:
 	_root.move_child(_cover, -1)
 	_chosen = NOWHERE
 	if on:
-		_cover.color = Color.WHITE if is_white else (LandTheme.VOLCANO_SKY.middle if LandTheme.is_volcano(Game.run.world) else SKY)
+		_cover.color = Color.WHITE if is_white else LandTheme.of(Game.run.world).cover
 		_cover_sign.visible = not is_white
 		_cover.modulate.a = 1.0
 		_cover.show()

@@ -195,6 +195,10 @@ func _use(saved: Variant) -> bool:
 			first_wins.append("noob")
 		if saved.get("boss_beaten") == true or fruits.get("monkeystaff", 0) > 0:
 			worlds_open = 2
+	# The game was saved before the next island was built.
+	for i in Rules.worlds.size() - 1:
+		if Rules.worlds[i].id in first_wins or fruits.get(Rules.worlds[i].treasure, 0) > 0:
+			worlds_open = maxi(worlds_open, i + 2)
 	var saved_settings: Variant = saved.get("settings")
 	if saved_settings is Dictionary:
 		for volume: String in ["music", "sounds"]:

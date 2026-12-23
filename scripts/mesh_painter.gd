@@ -39,9 +39,10 @@ func ball(center: Vector3, radius: Vector3, color: Color, top := Color(0, 0, 0, 
 
 
 ## Turns a side outline around the Y axis. Each profile point is (radius, height).
-## "right" are other colours for the right half.
+## With more than one entry in "sectors", each part around has its own colours, the
+## first one on the left.
 func lathe(origin: Vector3, profile: PackedVector2Array, colors: PackedColorArray,
-		turn := Basis.IDENTITY, detail := 18, right := PackedColorArray()) -> MeshPainter:
+		turn := Basis.IDENTITY, detail := 18, sectors: Array[PackedColorArray] = []) -> MeshPainter:
 	var points: Array[PackedVector3Array] = []
 	var all_colors: Array[PackedColorArray] = []
 	for i in profile.size():
@@ -50,7 +51,9 @@ func lathe(origin: Vector3, profile: PackedVector2Array, colors: PackedColorArra
 		for s in detail + 1:
 			var around := TAU * s / detail
 			row.append(origin + turn * Vector3(cos(around) * profile[i].x, profile[i].y, sin(around) * profile[i].x))
-			var shown := right if not right.is_empty() and cos(around) > 0.0 else colors
+			var shown := colors
+			if sectors.size() > 1:
+				shown = sectors[int(fposmod(around / TAU - 0.5 + 0.5 / sectors.size(), 1.0) * sectors.size()) % sectors.size()]
 			row_colors.append(shown[mini(i, shown.size() - 1)])
 		points.append(row)
 		all_colors.append(row_colors)

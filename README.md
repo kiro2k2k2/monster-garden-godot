@@ -29,7 +29,7 @@ Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, 
 
 The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
 
-Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. **Restart world** lets you choose any island you have reached.
+Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. The next portal leads to **Canyon Island**: three skills in every race, even stronger rivals, and the Rock Orb (+10 Climb). **Restart world** lets you choose any island you have reached.
 
 Food can be given every second, even while the monster still eats.
 

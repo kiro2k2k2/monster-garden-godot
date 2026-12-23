@@ -10,7 +10,7 @@ const LEVEL := 1.2
 const WATER := LEVEL - 0.3
 ## Free space around the middle of a stop.
 const PAD := 2.5
-## Half of the land between the two halves of a mixed way.
+## Half of the land between two sections of a mixed way.
 const BRIDGE := 0.95
 const SPEED := {"run": 5.2, "climb": 2.7, "swim": 3.4, "fly": 4.6}
 
@@ -23,7 +23,7 @@ var length := 0.0
 ## All special ground lies between these two distances.
 var begin := 0.0
 var end := 0.0
-## One, or two if the race has two stats.
+## One for every main stat of the race.
 var sections: Array[Section] = []
 
 ## A piece with only one kind of special ground.
@@ -45,7 +45,8 @@ class Section:
 			heights.reverse()
 		var half := (end - begin) / 2.0 / heights.size()
 		for i in heights.size():
-			mounds.append(Vector3(begin + half * (1 + 2 * i), half * 1.12, heights[i]))
+			# Lower where there is little space, or they would be too steep.
+			mounds.append(Vector3(begin + half * (1 + 2 * i), half * 1.12, heights[i] * minf(1.0, (to - from) / 3.0)))
 
 	func amount(distance: float) -> float:
 		return smoothstep(begin - 0.7, begin + 0.5, distance) * (1.0 - smoothstep(end - 0.5, end + 0.7, distance))
@@ -72,10 +73,10 @@ func _init(way: Array, way_kind: String, a: Vector2, b: Vector2) -> void:
 		points.append(curve.sample_baked(minf(i * STEP, length)))
 	var is_turned := (from.x + from.y + to.x) % 2 != 0
 	var stats := MapRun.stats_of(kind)
-	if stats.size() == 2:
-		var middle := (begin + end) / 2.0
-		sections.append(Section.new(stats[0], begin, middle - BRIDGE, is_turned))
-		sections.append(Section.new(stats[1], middle + BRIDGE, end, is_turned))
+	if stats.size() > 1:
+		var step := (end - begin + BRIDGE * 2.0) / stats.size()
+		for i in stats.size():
+			sections.append(Section.new(stats[i], begin + i * step, begin + (i + 1) * step - BRIDGE * 2.0, is_turned != (i == 2)))
 	else:
 		sections.append(Section.new(kind, begin, end, is_turned))
 
@@ -97,7 +98,15 @@ func beside(distance: float, side: float) -> Vector2:
 
 
 func section_at(distance: float) -> Section:
-	return sections[0] if distance < (begin + end) / 2.0 else sections[-1]
+	for i in sections.size() - 1:
+		if distance < bridge(i):
+			return sections[i]
+	return sections[-1]
+
+
+## The middle of the land behind this section.
+func bridge(section: int) -> float:
+	return (sections[section].end + sections[section + 1].begin) / 2.0
 
 
 ## How the monster moves here. Only races have their own style.

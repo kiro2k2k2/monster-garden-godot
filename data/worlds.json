@@ -10,5 +10,11 @@
 		"rivals": 1.1, "nitro_seconds": 3, "coins": 1.5, "dna_quality": { "light": 80, "medium": 16, "heavy": 4 },
 		"treasure": "fireorb", "costumes": [4, 1], "costume_needs": [2, 3],
 		"special": { "stats": 0.95, "weakest": 2, "coins": [35, 40], "wild_chance": 0.35 }
+	},
+	{
+		"id": "canyon", "name": { "en": "Canyon Island", "de": "Canyon Insel" }, "skills": 3,
+		"rivals": 1.22, "nitro_seconds": 4, "coins": 2.0, "dna_quality": { "light": 35, "medium": 50, "heavy": 15 },
+		"treasure": "rockorb", "costumes": [4, 1], "costume_needs": [3, 2],
+		"special": { "stats": 1.0, "weakest": 3, "coins": [50, 55], "wild_chance": 0.0, "is_dragon": true }
 	}
 ]

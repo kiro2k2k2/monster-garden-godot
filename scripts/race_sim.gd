@@ -136,6 +136,11 @@ func _add_champion() -> void:
 		racer.base[stat] = speed_of(racer.data.stats[stat])
 	_plan(racer)
 	racers.append(racer)
+	if _world.special.get("is_dragon", false):
+		racer.data.align = 0.0
+		racer.data.equip = full_costume("dragon")
+		racer.data.name = Rules.text("champion_dragon")
+		return
 	if randf() < _world.special.wild_chance:
 		racer.data.beast_level = randi_range(1, 2)
 		racer.data.name = Rules.text("champion_" + ("beast" if racer.data.beast_level == 1 else "king"))

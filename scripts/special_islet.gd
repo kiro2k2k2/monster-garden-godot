@@ -30,30 +30,30 @@ var _foam_wait := 0.0
 func _ready() -> void:
 	var ground := MeshPainter.new()
 	var outline := PackedVector2Array([Vector2(SIZE + 0.7, -1.6), Vector2(SIZE + 0.35, -0.55), Vector2(SIZE, -0.2), Vector2(SIZE - 0.3, -0.04), Vector2(SIZE - 0.45, 0.02), Vector2(0, 0.02)])
-	var is_black := LandTheme.is_volcano(world)
-	var sand := LandTheme.BASALT_LIGHT if is_black else Color("#ffe3a0")
-	var grass := LandTheme.ROCK_LIGHT if is_black else Color("#8be05a")
-	var low := LandTheme.BASALT if is_black else Color("#c98f5a")
-	var side := LandTheme.ROCK if is_black else Color("#e8c07a")
-	ground.lathe(Vector3.ZERO, outline, PackedColorArray([low, side, sand, sand, grass, grass]), Basis.IDENTITY, 36)
+	var theme := LandTheme.of(world)
+	var tones: Array = theme.islet
+	ground.lathe(Vector3.ZERO, outline, PackedColorArray([tones[0], tones[1], tones[2], tones[2], tones[3], tones[3]]), Basis.IDENTITY, 36)
 	ground.add_to(self)
 	add_child(stop)
 	var rocks := MeshPainter.new()
 	for place: Vector3 in [Vector3(-2.35, -0.2, 0.9), Vector3(2.1, -0.2, 1.5), Vector3(-0.6, -0.25, 2.6)]:
-		rocks.ball(place, Vector3(0.45, 0.36, 0.4), Scenery.STONE_DARK, Scenery.STONE_LIGHT, Basis(Vector3.UP, place.x), 9)
+		rocks.ball(place, Vector3(0.45, 0.36, 0.4), theme.stone[0], theme.stone[1], Basis(Vector3.UP, place.x), 9)
 	rocks.add_to(self)
 	var palm := Node3D.new()
 	palm.position = Vector3(1.75, -0.1, -1.75)
 	palm.rotation.y = 0.8  # it leans away from the star
 	palm.scale = Vector3.ONE * 0.62
 	add_child(palm)
-	if is_black:
-		Scenery.burnt_tree().add_to(palm)
-	else:
-		Scenery.palm_trunk().add_to(palm)
-		Scenery.palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
+	match LandTheme.id_of(world):
+		"volcano":
+			Scenery.burnt_tree().add_to(palm)
+		"canyon":
+			CanyonModels.saguaro().add_to(palm)
+		_:
+			Scenery.palm_trunk().add_to(palm)
+			Scenery.palm_leaves().add_to(palm, Vector3(1.0, 3.1, 0), MeshPainter.toon(true, 0.03))
 	var foam := MeshPainter.new()
-	var white := LandTheme.LAVA_LIGHT if is_black else Color(0.9, 1.0, 1.0)
+	var white: Color = theme.islet_foam
 	foam.lathe(Vector3.ZERO, PackedVector2Array([Vector2(SIZE + 0.72, 0), Vector2(SIZE + 0.7, 0.03), Vector2(SIZE + 0.1, 0.03)]), PackedColorArray([white, white, white]), Basis.IDENTITY, 36)
 	foam.add_to(self, Vector3(0, 0.03 - MapWay.LEVEL, 0), MeshPainter.toon(false, 0.0, 0.6, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	_foam_wait -= delta
 	if absf(way) > 1.5 * delta and _up == 1.0 and _foam_wait <= 0.0:
 		_foam_wait = 0.12
-		Effects.puff(get_parent(), Vector3(position.x + randf_range(-2.2, 2.2), 0.1, position.z - signf(way) * (SIZE + 0.5)), LandTheme.splash_colors(world)[0], Vector3(0, 0.5, -signf(way) * 0.8), 0.8, 2.2)
+		Effects.puff(get_parent(), Vector3(position.x + randf_range(-2.2, 2.2), 0.1, position.z - signf(way) * (SIZE + 0.5)), LandTheme.of(world).splash[0], Vector3(0, 0.5, -signf(way) * 0.8), 0.8, 2.2)
 
 
 func _show() -> void:
@@ -107,4 +107,4 @@ func _show() -> void:
 func _splash() -> void:
 	for i in 14:
 		var out := Vector2.from_angle(TAU * i / 14.0)
-		Effects.puff(get_parent(), Vector3(position.x + out.x * SIZE, 0.1, position.z + out.y * SIZE), LandTheme.splash_colors(world)[i % 2], Vector3(out.x, randf_range(1.4, 2.4), out.y), 0.8, 2.6)
+		Effects.puff(get_parent(), Vector3(position.x + out.x * SIZE, 0.1, position.z + out.y * SIZE), LandTheme.of(world).splash[i % 2], Vector3(out.x, randf_range(1.4, 2.4), out.y), 0.8, 2.6)
