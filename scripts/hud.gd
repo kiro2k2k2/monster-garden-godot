@@ -638,7 +638,7 @@ func _ask_release(monster: MonsterData) -> void:
 ## The selected monster can't go on with the run of another one.
 func ask_new_run() -> void:
 	var racer := Game.racer()
-	var names := {"selected": Game.selected.name, "world": Rules.world_name(Game.run.world)}
+	var names := {"selected": Game.selected.name, "world": Rules.world_name(Game.run.world), "first": Rules.world_name(1)}
 	if racer == null:  # it was released
 		_open_window(Rules.text("run_left"), _paragraph(Rules.text("run_left_text", names)), [["cancel", Callable()], ["run_new", new_run_wanted.emit]])
 		return

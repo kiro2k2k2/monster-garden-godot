@@ -1280,16 +1280,16 @@
     "de": "{name} ist noch unterwegs"
   },
   "run_taken_text": {
-    "en": "You can't enter the World Map with {selected}: {name} started the run on {world}, and only {name} can finish it.\n\nSwitch back to {name}, or start a new run on {world} with {selected}? A new run throws away the current path, lives and relics.",
-    "de": "Mit {selected} kannst du die Weltkarte nicht betreten: {name} hat den Lauf auf {world} begonnen, und nur {name} kann ihn beenden.\n\nZurück zu {name} wechseln oder mit {selected} einen neuen Lauf auf {world} starten? Ein neuer Lauf wirft den aktuellen Weg, die Leben und Relikte weg."
+    "en": "You can't enter the World Map with {selected}: {name} started the run on {world}, and only {name} can finish it.\n\nSwitch back to {name}, or start a new run with {selected}? A new run begins again on {first}, the first world, with 3 lives and no relics.",
+    "de": "Mit {selected} kannst du die Weltkarte nicht betreten: {name} hat den Lauf auf {world} begonnen, und nur {name} kann ihn beenden.\n\nZurück zu {name} wechseln oder mit {selected} einen neuen Lauf starten? Ein neuer Lauf beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte."
   },
   "run_left": {
     "en": "Start a new run?",
     "de": "Neuen Lauf starten?"
   },
   "run_left_text": {
-    "en": "The monster that started the run on {world} is not in your garden any more, so nobody can finish it.\n\nStart a new run on {world} with {selected}? It throws away the current path, lives and relics.",
-    "de": "Das Monster, das den Lauf auf {world} begonnen hat, ist nicht mehr in deinem Garten. Niemand kann ihn beenden.\n\nMit {selected} einen neuen Lauf auf {world} starten? Er wirft den aktuellen Weg, die Leben und Relikte weg."
+    "en": "The monster that started the run on {world} is not in your garden any more, so nobody can finish it.\n\nStart a new run with {selected}? It begins again on {first}, the first world, with 3 lives and no relics.",
+    "de": "Das Monster, das den Lauf auf {world} begonnen hat, ist nicht mehr in deinem Garten. Niemand kann ihn beenden.\n\nMit {selected} einen neuen Lauf starten? Er beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte."
   },
   "run_new": {
     "en": "New run",

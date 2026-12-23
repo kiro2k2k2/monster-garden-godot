@@ -1679,6 +1679,11 @@ func _check_swapping(world: Node, entered: Dictionary) -> Node:
 	for way: String in ["new", "released"]:
 		world.closed.emit()
 		await process_frame
+		# The run was already far away.
+		_game.run = load("res://scripts/map_run.gd").create(null, 3)
+		_game.run.take(_game.selected)
+		_game.run.relics.assign(["swift"])
+		_game.run.lives = 2
 		if way == "new":
 			_garden.select(_game.monsters.filter(func(monster: Object) -> bool: return monster != first)[0])
 		else:
@@ -1693,8 +1698,8 @@ func _check_swapping(world: Node, entered: Dictionary) -> Node:
 		world = _garden.world
 		await _until_map_free()
 		good = good and _game.run.belongs_to(_game.selected) and _game.run.rival_stats.size() == 1 and _game.run.rivals_of(_game.selected).run == _game.selected.stats.run
-		good = good and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty() and _at_stop(world, Vector2i(1, -1))
-	_check("New run starts over with the chosen monster, also if the first one was released", good)
+		good = good and _game.run.world == 1 and world.land.world == 1 and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty() and _at_stop(world, Vector2i(1, -1))
+	_check("New run starts over at Noob Island with the chosen monster, also if the first one was released", good)
 	# Back to the run from before.
 	var file := FileAccess.open(SAVE, FileAccess.WRITE)
 	file.store_string(saved)

@@ -53,7 +53,7 @@ func _ready() -> void:
 	hud.start_over_wanted.connect(start_over)
 	hud.map_wanted.connect(open_map)
 	hud.new_run_wanted.connect(func() -> void:
-		Game.new_map(false, Game.run.world)
+		Game.new_map()  # from the first island on
 		open_map())
 	hud.switch_back_wanted.connect(func() -> void:
 		await select(Game.racer())
