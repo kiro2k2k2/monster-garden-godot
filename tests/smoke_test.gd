@@ -909,8 +909,8 @@ func _finish_race(sim: RefCounted, plays: bool) -> int:
 
 func _check_relic_percent() -> void:
 	var good := true
-	# [own stat, +3 or 10%, +6 or 20%]
-	for row: Array in [[1.0, 3.0, 6.0], [30.0, 3.0, 6.0], [50.0, 5.0, 10.0], [100.0, 10.0, 20.0]]:
+	# [own stat, green: +3 or 10%, blue: +6 or 15%, crest: +6 or 10%]
+	for row: Array in [[1.0, 3.0, 6.0, 6.0], [30.0, 3.0, 6.0, 6.0], [50.0, 5.0, 7.5, 6.0], [100.0, 10.0, 15.0, 10.0]]:
 		for pair: Array in [["swift", "wind", "run"], ["grapple", "pick", "climb"], ["flipper", "trident", "swim"], ["feather", "hawk", "fly"]]:
 			for i in 2:
 				var one: Array[String] = [pair[i]]
@@ -919,7 +919,7 @@ func _check_relic_percent() -> void:
 					good = good and is_equal_approx(sim.stat_value(stat) - _new_race([] as Array[String], row[0]).stat_value(stat), row[1 + i] if stat == pair[2] else 0.0)
 		var crest: Array[String] = ["crest", "flipper"]
 		var both := _new_race(crest, row[0])
-		good = good and is_equal_approx(both.effects.fly, row[2]) and is_equal_approx(both.effects.swim, row[1] + row[2])
+		good = good and is_equal_approx(both.effects.fly, row[3]) and is_equal_approx(both.effects.swim, row[1] + row[3])
 	_check("stat relics give their fixed amount or their percentage, whichever is higher", good)
 	# The map shows the same bonus as the race uses.
 	var before: Object = _game.run
@@ -927,7 +927,7 @@ func _check_relic_percent() -> void:
 	_game.run = load("res://scripts/map_run.gd").create()
 	_game.run.relics.assign(["trident", "lungs"])
 	_game.selected.stats.swim = 80.0
-	_check("the map shows the percentage too", is_equal_approx(_game.relic_bonus("swim"), 16.0) and _game.relic_bonus("run") == 0.0 and _game.relic_bonus("stamina") == 0.0)
+	_check("the map shows the percentage too", is_equal_approx(_game.relic_bonus("swim"), 12.0) and _game.relic_bonus("run") == 0.0 and _game.relic_bonus("stamina") == 0.0)
 	_game.selected.stats.swim = swim
 	_game.run = before
 
@@ -1552,6 +1552,7 @@ func _check_world_map() -> void:
 	await _until_map_free()
 	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
 	_check("the rivals are still the ones from the start of the run", _game.run.rivals_of(_game.selected) == entered and _game.selected.stats.run >= entered.run + 7.0)
+	world = await _check_swapping(world, entered)
 	for i in 4:
 		world.finish_race(_game.run.open_stops()[0], true, "normal")
 		await _until_map_free()
@@ -1634,6 +1635,50 @@ func _at_stop(world: Node, stop: Vector2i) -> bool:
 
 
 ## Answers all windows on the map until the monster waits for a new stop.
+## Another monster in the middle of a run gets rivals that fit it, however it was swapped in.
+func _check_swapping(world: Node, entered: Dictionary) -> Node:
+	var first: Object = _game.selected
+	var good := true
+	var parts: Array[String] = ["run"]
+	for way: String in ["select", "hatch", "release"]:
+		world.closed.emit()
+		await process_frame
+		if way == "hatch":
+			_game.eggs.basic += 1
+			_game.selected = _game.add_monster("basic")
+			_rebuild_garden()  # also loads the save, so the monsters are new objects
+			await process_frame
+			first = _game.monsters.filter(func(monster: Object) -> bool: return monster.seed_number == first.seed_number)[0]
+		elif way == "release":  # the one that hatched goes, another one takes its place
+			_garden.release(_game.selected)
+			await _until_free()
+		else:
+			_garden.select(_game.monsters.filter(func(monster: Object) -> bool: return monster != first)[0])
+			await _until_free()
+		var other: Object = _game.selected
+		good = good and other != first
+		if not _game.run.rival_stats.has(str(other.seed_number)):
+			for stat: String in ["run", "climb", "swim", "fly"]:
+				other.stats[stat] = 90.0
+		var expected: float = other.stats.run
+		_garden.open_map()
+		world = _garden.world
+		await _until_map_free()
+		var race: Object = load("res://scripts/race.gd").new("", parts, "run", 0)
+		good = good and _game.run.rivals_of(other).run == expected and race.sim._measure.run == expected
+		race.free()
+	_check("a swapped, hatched or left over monster gets rivals with its own stats", good)
+	world.closed.emit()
+	await process_frame
+	_garden.select(first)
+	await _until_free()
+	_garden.open_map()
+	world = _garden.world
+	await _until_map_free()
+	_check("back with the first monster its rivals are the same as before", _game.selected == first and _game.run.rivals_of(first) == entered)
+	return world
+
+
 func _until_map_free() -> void:
 	for i in 900:
 		await process_frame

@@ -1275,6 +1275,10 @@
     "en": "Two skills",
     "de": "Zwei Fähigkeiten"
   },
+  "rivals_swapped": {
+    "en": "New racer on this island: the rivals now fit the stats of {name}.",
+    "de": "Neuer Läufer auf dieser Insel: Die Rivalen passen jetzt zu den Werten von {name}."
+  },
   "map_restart_where": {
     "en": "Start on:",
     "de": "Starte auf:"

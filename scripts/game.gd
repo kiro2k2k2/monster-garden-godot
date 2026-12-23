@@ -683,10 +683,13 @@ func open_map() -> void:
 
 
 ## The selected monster is on the island now: its rivals keep the strength they have at
-## this moment until the next map.
-func enter_world() -> void:
-	if run.lock_rivals(selected):
-		_done()
+## this moment until the next map. Every monster has its own, so a swap during the run
+## never brings easy races. Returns true if this monster took over from another one.
+func enter_world() -> bool:
+	if not run.lock_rivals(selected):
+		return false
+	_done()
+	return run.rival_stats.size() > 1
 
 
 func open_chest(stop: Vector2i) -> Dictionary:
