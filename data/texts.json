@@ -540,8 +540,8 @@
     "de": "Was kann drin sein?"
   },
   "chest_list_note": {
-    "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing animals in Soul Link.",
-    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Tiere in der Seelenverbindung frei."
+    "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing parts in Soul Link.",
+    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Teile in der Seelenverbindung frei."
   },
   "chest_brushes": {
     "en": "{count} random brushes",
@@ -600,22 +600,26 @@
     "de": "Alle gefundenen Teile von {animal} sind in Benutzung ({count}/{count}). Finde mehr in der geheimnisvollen Truhe oder lege eins ab."
   },
   "shard_unlock": {
-    "en": "Unlock {animal} · {count}",
-    "de": "{animal} freischalten · {count}"
+    "en": "Unlock part {part} of {all} · {count}",
+    "de": "Teil {part} von {all} freischalten · {count}"
   },
   "shard_unlock_title": {
-    "en": "Unlock {animal}?",
-    "de": "{animal} freischalten?"
+    "en": "{animal}: unlock a part?",
+    "de": "{animal}: Teil freischalten?"
   },
   "shard_unlock_ask": {
-    "en": "You get all missing parts ({missing}) for {price} shards. You have {count} shards.",
-    "de": "Du bekommst alle fehlenden Teile ({missing}) für {price} Splitter. Du hast {count} Splitter."
+    "en": "You get part {part} of {all} for {price} shards. You have {count} shards.",
+    "de": "Du bekommst Teil {part} von {all} für {price} Splitter. Du hast {count} Splitter."
   },
   "shard_unlock_yes": {
     "en": "Unlock",
     "de": "Freischalten"
   },
   "shard_unlocked": {
+    "en": "{animal}: you have {part} of {all} parts now. All your monsters can wear them.",
+    "de": "{animal}: Du hast jetzt {part} von {all} Teilen. Alle deine Monster können sie tragen."
+  },
+  "shard_complete": {
     "en": "{animal} is complete! All your monsters can wear it.",
     "de": "{animal} ist komplett! Alle deine Monster können es tragen."
   },

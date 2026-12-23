@@ -612,7 +612,9 @@ func _check_shards(hud: Node) -> void:
 		_game.shards = entry[1] - 1
 		var too_few: bool = not _game.unlock_soul(entry[0]) and _game.shards == entry[1] - 1 and _game.hidden_souls[entry[0]] == 2
 		_game.shards = entry[1] + 1
-		_check("%s costs %d shards" % entry, too_few and _game.unlock_soul(entry[0]) and _game.shards == 1 and _game.hidden_souls[entry[0]] == 5)
+		_check("one part of %s costs %d shards" % entry, too_few and _game.unlock_soul(entry[0]) and _game.shards == 1 and _game.hidden_souls[entry[0]] == 3)
+		_game.shards = 999
+		_check("two more buys complete it", _game.unlock_soul(entry[0]) and _game.unlock_soul(entry[0]) and _game.hidden_souls[entry[0]] == 5 and _game.shards == 999 - 2 * entry[1])
 		_game.shards = 99
 		_check("a complete soul can't be bought again", not _game.unlock_soul(entry[0]) and _game.shards == 99)
 	_game.hidden_souls = {"lion": 5}
@@ -622,9 +624,9 @@ func _check_shards(hud: Node) -> void:
 	_game.changed.emit()
 	hud._open_souls()
 	var price := func(id: String) -> Array:
-		return hud._souls.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == _rules.text("shard_unlock", {"animal": _rules.item_name(_rules.animals_to_wear[id]), "count": _rules.shard_price(id)}))
+		return hud._souls.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.name == "unlock_" + id)
 	_check("the menu has a button for every missing soul, off without enough shards", price.call("fox").size() == 1 and not price.call("fox")[0].disabled and price.call("panda")[0].disabled and price.call("lion").is_empty())
-	_check("the shards are shown at the top beside the coins", hud._shards_label.text == _rules.text("shards", {"count": 12}))
+	_check("the shards are shown at the top beside the coins", hud._shards_label.text == "12")
 	for i in 3:
 		await process_frame
 	hud._souls_scroll.ensure_control_visible(price.call("fox")[0])
@@ -638,7 +640,12 @@ func _check_shards(hud: Node) -> void:
 		root.push_input(click, true)
 	_check("a click on the button asks first", _game.shards == 12 and hud.is_window_open() and not hud._souls_open)
 	hud._window.find_children("*", "Button", true, false)[-1].pressed.emit()
-	_check("then the soul is complete, and the menu is open again", _game.shards == 2 and _game.hidden_souls.fox == 5 and hud._souls_open and price.call("fox").is_empty())
+	_check("then there is one part more, and the menu is open again", _game.shards == 2 and _game.hidden_souls.fox == 1 and hud._souls_open and price.call("fox")[0].disabled)
+	_game.hidden_souls.fox = 4
+	_game.shards = 10
+	hud._ask_unlock("fox")
+	hud._window.find_children("*", "Button", true, false)[-1].pressed.emit()
+	_check("after the last part the button is gone", _game.shards == 0 and _game.hidden_souls.fox == 5 and price.call("fox").is_empty())
 	hud.close_window()
 	_game.hidden_souls = {"lion": 5}
 

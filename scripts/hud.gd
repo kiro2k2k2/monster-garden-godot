@@ -190,7 +190,7 @@ func refresh(busy: bool, can_feed: bool) -> void:
 	_busy = busy
 	_can_feed = can_feed
 	_coins_label.text = Rules.text("coins", {"count": Game.coins})
-	_shards_label.text = Rules.text("shards", {"count": Game.shards})
+	_shards_label.text = str(Game.shards)  # without a word, or the German bar needs two lines
 	_fill_list()
 	_fill_monster_panel()
 	_fill_items()
@@ -968,7 +968,8 @@ func _fill_souls() -> void:
 func _add_unlock_button(id: String) -> void:
 	var place := _wide_line(44.0)
 	var button := _button("", _ask_unlock.bind(id))
-	button.text = Rules.text("shard_unlock", {"animal": Rules.item_name(Rules.animals_to_wear[id]), "count": Rules.shard_price(id)})
+	button.name = "unlock_" + id
+	button.text = Rules.text("shard_unlock", {"part": int(Game.hidden_souls.get(id, 0)) + 1, "all": Rules.animals_to_wear[id].parts.size(), "count": Rules.shard_price(id)})
 	button.icon = load("res://assets/icons/shard.png")
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.add_theme_constant_override("icon_max_width", 24)
@@ -981,7 +982,7 @@ func _add_unlock_button(id: String) -> void:
 ## Shards are rare, so a wrong tap must not spend them.
 func _ask_unlock(id: String) -> void:
 	var animal: Dictionary = Rules.animals_to_wear[id]
-	var values := {"animal": Rules.item_name(animal), "price": Rules.shard_price(id), "count": Game.shards, "missing": animal.parts.size() - int(Game.hidden_souls.get(id, 0))}
+	var values := {"animal": Rules.item_name(animal), "price": Rules.shard_price(id), "count": Game.shards, "part": int(Game.hidden_souls.get(id, 0)) + 1, "all": animal.parts.size()}
 	var scrolled := _souls_scroll.scroll_vertical
 	var back := func() -> void:
 		_open_souls()
@@ -991,7 +992,7 @@ func _ask_unlock(id: String) -> void:
 	_open_window(Rules.text("shard_unlock_title", values), _paragraph(Rules.text("shard_unlock_ask", values)), [["cancel", back], ["shard_unlock_yes", func() -> void:
 		if Game.unlock_soul(id):
 			Sound.play("bright")
-			toast(Rules.text("shard_unlocked", values))
+			toast(Rules.text("shard_complete" if Game.is_soul_complete(id) else "shard_unlocked", values))
 		back.call()]])
 
 

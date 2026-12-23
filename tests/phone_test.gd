@@ -143,7 +143,8 @@ func _reachable(part: Control) -> bool:
 				rect = Rect2(rect.position.x, inside.position.y, rect.size.x, 1.0)
 			if above.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
 				rect = Rect2(inside.position.x, rect.position.y, 1.0, rect.size.y)
-			if inside.size.x < 60.0 or inside.size.y < 40.0:
+			# Too small to scroll in. One line of text that fits doesn't need to scroll.
+			if (inside.size.x < 60.0 or inside.size.y < 40.0) and not inside.encloses(part.get_global_rect()):
 				return false
 		above = above.get_parent()
 	return _screen().encloses(rect)

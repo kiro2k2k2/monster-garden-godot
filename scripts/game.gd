@@ -642,12 +642,12 @@ func can_unlock_soul(id: String) -> bool:
 	return id in Rules.hidden_animals and not is_soul_complete(id) and shards >= Rules.shard_price(id)
 
 
-## Pays with shards for all missing parts of a hidden soul.
+## Pays with shards for one more part of a hidden soul.
 func unlock_soul(id: String) -> bool:
 	if not can_unlock_soul(id):
 		return false
 	shards -= Rules.shard_price(id)
-	hidden_souls[id] = Rules.animals_to_wear[id].parts.size()
+	hidden_souls[id] = int(hidden_souls.get(id, 0)) + 1
 	_done()
 	return true
 
