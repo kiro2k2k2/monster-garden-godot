@@ -132,13 +132,12 @@ func _flower(petals: Color) -> MeshPainter:
 	return flower
 
 
-func _cloud(size: float) -> MeshPainter:
+func _cloud(size: float, low := Color(0.80, 0.88, 0.98), high := Color.WHITE) -> MeshPainter:
 	var cloud := MeshPainter.new()
-	var low := Color(0.80, 0.88, 0.98)
-	cloud.ball(Vector3.ZERO, Vector3(1.5, 0.85, 1.0) * size, low, Color.WHITE)
-	cloud.ball(Vector3(1.3, -0.2, 0.1) * size, Vector3(0.95, 0.6, 0.8) * size, low, Color.WHITE)
-	cloud.ball(Vector3(-1.35, -0.22, 0) * size, Vector3(0.9, 0.55, 0.75) * size, low, Color.WHITE)
-	cloud.ball(Vector3(0.5, 0.45, 0) * size, Vector3(0.8, 0.65, 0.75) * size, low, Color.WHITE)
+	cloud.ball(Vector3.ZERO, Vector3(1.5, 0.85, 1.0) * size, low, high)
+	cloud.ball(Vector3(1.3, -0.2, 0.1) * size, Vector3(0.95, 0.6, 0.8) * size, low, high)
+	cloud.ball(Vector3(-1.35, -0.22, 0) * size, Vector3(0.9, 0.55, 0.75) * size, low, high)
+	cloud.ball(Vector3(0.5, 0.45, 0) * size, Vector3(0.8, 0.65, 0.75) * size, low, high)
 	return cloud
 
 

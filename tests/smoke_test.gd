@@ -55,6 +55,7 @@ func _run() -> void:
 	_check_canyon_rules()
 	_check_moon_rules()
 	await _check_world_map()
+	await _check_surroundings()
 	await _check_start_over()
 
 	_delete_saves()
@@ -1348,6 +1349,38 @@ func _check_world_map() -> void:
 		and _garden.selected_monster().process_mode == Node.PROCESS_MODE_INHERIT)
 
 
+## Sky, sea and horizon of the garden follow the island of the map, the garden stays.
+func _check_surroundings() -> void:
+	var island: Node = _garden.island
+	var sky: ShaderMaterial = root.find_world_3d().environment.sky.sky_material
+	var sea: ShaderMaterial = island._sea.mesh.surface_get_material(0)
+	var plants := island.get_child_count()
+	var fits := true
+	for number: int in [2, 3, 4, 1, 4]:
+		_game.new_map(false, number)
+		_garden.open_map()
+		await _until_map_free()
+		_garden.world.closed.emit()
+		await process_frame
+		await process_frame
+		var own_colors: bool = sky.get_shader_parameter("top") != null and sea.get_shader_parameter("horizon") != null
+		fits = fits and island.world_around() == number and own_colors == (number > 1) and island._home_view.visible == (number == 1)
+		fits = fits and island.get_child_count() == plants + int(number > 1)
+	_check("the garden shows the sky, the sea and the horizon of every island", fits)
+	_rebuild_garden()
+	await process_frame
+	_check("also after closing and starting the game", _garden.island.world_around() == 4)
+	_garden.watch_ending()
+	await _watch_ending("the Moon garden")
+	await process_frame
+	_check("and after watching the ending", _garden.island.world_around() == 4)
+	_game.run.lives = 0
+	var lost: int = _game.garden_world()
+	_game.run.lives = 3
+	_game.run.complete(_game.run.boss())
+	_check("a lost map or the won last one leads back to Noob Island", lost == 1 and _game.garden_world() == 1)
+
+
 func _at_stop(world: Node, stop: Vector2i) -> bool:
 	var place: Vector2 = world.land.place_of(stop)
 	return place.distance_to(Vector2(world.monster.position.x, world.monster.position.z)) < 0.1
@@ -1375,7 +1408,7 @@ func _check_start_over() -> void:
 		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
 	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")
 		and (not FileAccess.file_exists(SAVE + ".backup") or JSON.parse_string(FileAccess.get_file_as_string(SAVE + ".backup")).monsters.size() == 1)
-		and _game.settings.song == "lull" and _game.run == null and not _garden.hud.is_window_open())
+		and _game.settings.song == "lull" and _game.run == null and not _garden.hud.is_window_open() and _garden.island.world_around() == 1)
 
 
 func _check_animations() -> void:

@@ -84,6 +84,21 @@ const MOON := {
 	"earth": [Color("#9a9cb4"), Color("#83859f"), Color("#a2a4ba"), Color("#74768f"), Color("#64668a"), Color("#4c4e78")],
 	"rubble": [Color("#64668a"), Color("#a2a4ba"), Color("#83859f"), Color("#c0c2d2")],
 }
+## What is around the garden during a map on these islands. The rest comes from the map.
+const GARDEN_SKIES := {
+	"volcano": {
+		"top": Color("#2f4a9c"), "middle": Color("#7a4f9e"), "horizon": Color("#ff7a5c"),
+		"veil": 0.65, "veil_color": Color("#4a3a5c"), "sun_strength": 0.0,
+	},
+	"canyon": {
+		"top": Color("#4a5cb4"), "middle": Color("#e8788c"), "horizon": Color("#ffc46a"),
+		"veil": 0.5, "veil_color": Color("#ffb08a"), "low_sun": Vector3(-0.499, 0.085, -0.864),
+	},
+}
+## The water stays normal at the canyons, only the far part shines like the evening sky.
+const GARDEN_SEAS := {"canyon": {"horizon": Color("#ffc890"), "glint": Color("#ffe2b8")}}
+const SKY_KEYS: Array[String] = ["top", "middle", "horizon", "stars", "veil", "veil_color", "low_sun", "sun_strength"]
+const SEA_KEYS: Array[String] = ["shallow", "middle", "deep", "horizon", "glint", "foam", "clearness", "speed", "stars"]
 const THEMES := {"noob": NOOB, "volcano": VOLCANO, "canyon": CANYON, "moon": MOON}
 ## The colours that are written in the shaders, for changes from night to day.
 const DAY_SKY := {"top": Color(0.25, 0.60, 0.91), "middle": Color(0.50, 0.81, 0.96), "horizon": Color(0.86, 0.96, 0.95), "stars": 0.0}
@@ -105,14 +120,23 @@ static func paint(material: ShaderMaterial, colors: Dictionary) -> void:
 		material.set_shader_parameter(key, PackedColorArray(colors[key]) if colors[key] is Array else colors[key])
 
 
-## The sky belongs to the garden scene, so 1 brings its own colours back.
+## The sky of a map.
 static func paint_sky(viewport: Viewport, world: int) -> void:
-	var material := _sky_material(viewport)
-	if not material:
-		return
-	var colors: Dictionary = of(world).sky
-	for key: String in DAY_SKY:
-		material.set_shader_parameter(key, colors.get(key))
+	_repaint(_sky_material(viewport), SKY_KEYS, of(world).sky)
+
+
+## Sky and sea around the garden.
+static func paint_garden(viewport: Viewport, sea: ShaderMaterial, world: int) -> void:
+	var id := id_of(world)
+	_repaint(_sky_material(viewport), SKY_KEYS, GARDEN_SKIES.get(id, THEMES[id].sky))
+	_repaint(sea, SEA_KEYS, GARDEN_SEAS.get(id, THEMES[id].sea))
+
+
+## Colours that are missing go back to the ones in the shader.
+static func _repaint(material: ShaderMaterial, keys: Array[String], colors: Dictionary) -> void:
+	if material:
+		for key in keys:
+			material.set_shader_parameter(key, colors.get(key))
 
 
 ## 0 is the night on the moon, 1 is the day at home.

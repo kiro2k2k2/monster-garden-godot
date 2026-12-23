@@ -20,6 +20,11 @@ var _top_sizes: Array[float] = []
 var _clouds: Array[Node3D] = []
 var _butterflies: Array[Node3D] = []
 var _time := 0.0
+var _sea: MeshInstance3D
+## Clouds and islands far away, as they belong to Noob Island.
+var _home_view := Node3D.new()
+## The same for the other islands, or null.
+var _view: GardenView
 
 
 func _ready() -> void:
@@ -58,6 +63,24 @@ func _process(delta: float) -> void:
 	if camera:
 		for i in _tops.size():
 			_tops[i].visible = camera.global_position.distance_to(_tops[i].global_position) > _top_sizes[i]
+
+
+## Sky, sea and everything far away look like the island of that number. The garden stays as it is.
+func show_world(number: int) -> void:
+	LandTheme.paint_garden(get_viewport(), _sea.mesh.surface_get_material(0), number)
+	if number == world_around():
+		return
+	if _view:
+		_view.queue_free()
+		_view = null
+	_home_view.visible = number == 1
+	if number > 1:
+		_view = GardenView.new(number)
+		add_child(_view)
+
+
+func world_around() -> int:
+	return _view.world if _view else 1
 
 
 # --- shape of the land ---
@@ -174,7 +197,7 @@ func _build_water() -> void:
 		rings.append(radius)
 		radius += 0.35
 	rings.append_array([32.0, 50.0, 90.0, 170.0])
-	_add_round_water(Vector3.ZERO, rings, 0.0, 2.2, 0.05, 160)
+	_sea = _add_round_water(Vector3.ZERO, rings, 0.0, 2.2, 0.05, 160)
 	rings = PackedFloat32Array()
 	for i in 14:
 		rings.append(0.01 + i * 0.25)
@@ -182,7 +205,7 @@ func _build_water() -> void:
 
 
 func _add_round_water(center: Vector3, rings: PackedFloat32Array, level: float, full_depth: float,
-		foam: float, detail: int) -> void:
+		foam: float, detail: int) -> MeshInstance3D:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -205,6 +228,7 @@ func _add_round_water(center: Vector3, rings: PackedFloat32Array, level: float, 
 	var node := _add_surface(verts, norms, cols, index, material)
 	node.position = center
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 func _build_hut() -> void:
@@ -423,11 +447,12 @@ func _scatter(mesh: Mesh, count: int, smallest: float, biggest: float) -> void:
 
 
 func _build_sky() -> void:
+	add_child(_home_view)
 	for i in 9:
 		var a := TAU * i / 9 + 0.3
 		var far := _random.randf_range(38, 62)
 		var size := _random.randf_range(2.2, 3.8)
-		var node := _cloud(size).add_to(self, Vector3(cos(a) * far, _random.randf_range(11, 24), sin(a) * far), MeshPainter.toon(false, 0.0, 0.45, 0.0))
+		var node := _cloud(size).add_to(_home_view, Vector3(cos(a) * far, _random.randf_range(11, 24), sin(a) * far), MeshPainter.toon(false, 0.0, 0.45, 0.0))
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_clouds.append(node)
 	for i in 4:  # small islands far away
@@ -437,7 +462,7 @@ func _build_sky() -> void:
 		islet.ball(Vector3(0, 0.4, 0), Vector3(3.8, 1.9, 3.1), LEAF_DARK, LEAF_LIGHT, Basis.IDENTITY, 20)
 		islet.ball(Vector3(1.2, 1.8, 0), Vector3(1.5, 2.2, 1.5), STONE_DARK, STONE_LIGHT, Basis.IDENTITY, 14)
 		islet.ball(Vector3(-1.3, 2.4, 0.4), Vector3(1.2, 1.1, 1.2), LEAF_DARK, LEAF_LIGHT, Basis.IDENTITY, 14)
-		islet.add_to(self, Vector3(cos(a), 0, sin(a)) * (44.0 + 5.0 * i)).rotation.y = a * 2.0
+		islet.add_to(_home_view, Vector3(cos(a), 0, sin(a)) * (44.0 + 5.0 * i)).rotation.y = a * 2.0
 	for i in 4:
 		var butterfly := Node3D.new()
 		var tint: Color = [Color(1, 0.72, 0.3), Color(1, 0.6, 0.8), Color(0.6, 0.75, 1), Color(1, 1, 0.75)][i]

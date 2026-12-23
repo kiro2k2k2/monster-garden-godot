@@ -38,6 +38,8 @@ func _ready() -> void:
 	Game.start()
 	hud.rebuild()  # now the language is known
 	rig.island = island
+	if not Game.show_intro:
+		_show_surroundings()
 	rig.follow_changed.connect(func(on: bool) -> void: hud.toast(Rules.text("follow_on" if on else "follow_off")))
 	hud.window_opened.connect(func(open: bool) -> void: rig.keys_enabled = not open)
 	hud.hatch_wanted.connect(hatch)
@@ -74,6 +76,7 @@ func _play_intro() -> void:
 	intro.queue_free()
 	intro = null
 	_rest(false)
+	_show_surroundings()
 	rig.camera.make_current()
 	hud.flash()
 
@@ -124,6 +127,7 @@ func start_over() -> void:
 	_nodes.clear()
 	rig.follow_target = null
 	Game.start_over()
+	_show_surroundings()
 	_add_node(Game.selected)
 	rig.reset()
 	hud.refresh(busy, _can_feed())
@@ -178,8 +182,16 @@ func close_map() -> void:
 	world = null
 	_rest(false)
 	rig.camera.make_current()
+	# Later, because after watching the ending the player's own map comes back first.
+	_show_surroundings.call_deferred()
 	selected_monster().refresh_look()
 	hud.refresh(busy, _can_feed())
+
+
+## Sky, sea and horizon follow the island of the player's map.
+func _show_surroundings() -> void:
+	if not world:
+		island.show_world(Game.garden_world())
 
 
 func _rest(on: bool) -> void:

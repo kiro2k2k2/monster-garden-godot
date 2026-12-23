@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3k, four worlds, the ending and the mystery chest.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3l, four worlds, the ending, the mystery chest and a garden view for every island.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -33,6 +33,8 @@ The **World Map** button opens Noob Island: pick a path, win DNA and find relics
 
 Behind the portal lies **Volcano Island**: every race needs two skills, the rivals are stronger, and its boss gives the Fire Orb. The next portal leads to **Canyon Island**: three skills in every race, even stronger rivals, and the Rock Orb (+10 Climb). Its portal leads to **Moon Island**, the last world: all four skills in every race, the strongest rivals, and the Moon Orb (+10 Run, Climb, Swim and Fly). After its boss the red dragon flies your monster home to the garden, and the World Map starts again at Noob Island. **Test > Watch the ending** shows this at any time. **Restart world** lets you choose any island you have reached.
 
+The garden island always stays the same, but the sky, the sea and the horizon around it follow the island of your map: lava and a smoking volcano, canyons at sunset, or a sea of stars with the Earth in the sky.
+
 Food can be given every second, even while the monster still eats.
 
 The **Test** button gives coins, eggs and DNA, and can unlock all islands (choose one with **World Map**, then **Restart world**). It is hidden until the testing cheats are turned on in **Options**, which needs a password. They are off again at every start. `cheat_lock` in `data/rules.json` only holds a salted hash of the password.
@@ -52,7 +54,7 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 | `tests/` | Quick automatic check. `browser_values.json` has results from the browser game to compare with |
 | `tools/` | Music and sound makers, item pictures and the one-file browser build |
 
-The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts with the shapes from `animal_painter.gd`: a new animal needs an entry in `data/animals.json`, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
+The island and the monster are built by code (`island.gd`, `monster_builder.gd`). `garden_view.gd` builds what is far away around the garden, its sky and sea colours are in `land_theme.gd` (`GARDEN_SKIES`, `GARDEN_SEAS`). `monster_look.gd` decides the looks from the seed. `animal_parts.gd` builds the Soul Link parts with the shapes from `animal_painter.gd`: a new animal needs an entry in `data/animals.json`, one case per part, and a picture `dna_<id>.png`. Real `.glb` models replace the monster in Phase 5.
 
 `hud.gd` builds the menus, `codex.gd` the Codex pages and `tutorial.gd` the pointing hand. To add a tutorial step, add an entry to `STEPS`, two texts, and the place in `Hud.spot()`.
 

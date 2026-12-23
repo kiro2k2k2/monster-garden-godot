@@ -619,6 +619,13 @@ func new_map(keep := false, world := 1) -> void:
 	_done()
 
 
+## Number of the island that is seen from the garden: the one of the map that runs.
+func garden_world() -> int:
+	if run == null or run.lives <= 0 or (run.is_over() and Rules.is_last_world(run.world)):
+		return 1  # the next map begins there
+	return run.world
+
+
 ## Makes sure there is a map that can be played.
 func open_map() -> void:
 	if run == null or run.is_over():

@@ -116,10 +116,6 @@ func _set_busy(on: bool) -> void:
 	_refresh()
 
 
-func _exit_tree() -> void:
-	LandTheme.paint_sky(get_viewport(), 1)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if busy or hud.is_window_open():
 		return
