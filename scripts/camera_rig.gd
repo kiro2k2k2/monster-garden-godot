@@ -98,6 +98,13 @@ func look_at_middle() -> void:
 	_distance = clampf(_distance, 4.0, 11.0)
 
 
+## Comes near to something, for example the mystery chest while it opens.
+func look_at_place(place: Vector3, near: float) -> void:
+	set_following(false)
+	_point = place
+	_distance = minf(_distance, near)
+
+
 func set_following(on: bool) -> void:
 	if following == on:
 		return

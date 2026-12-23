@@ -41,6 +41,8 @@ static func create(id: String) -> Node3D:
 			return _single(_pointing_hand())
 		"glove":
 			return _single(glove())
+		"mystery_chest":
+			return MysteryChest.new()
 		"monkeystaff":
 			return _single(_monkey_staff())
 		"fireorb":
@@ -501,6 +503,61 @@ static func _dna(animal: String) -> MeshPainter:
 					p.tube(PackedVector3Array([Vector3(side * 0.15, 0.0 - 0.07 * i, 0.02), Vector3(side * 0.25, 0.02 - 0.08 * i, 0.0)]), PackedFloat32Array([0.035, 0.004]), Color("#ffb52a"), Color("#ffdf70"), 8)
 			for i in 2:
 				p.ball(Vector3(0, 0.155 - 0.06 * i, 0.03 + 0.075 * i), Vector3(0.02, 0.045, 0.03), Color("#ffb52a"), Color("#ffdf70"), Basis.IDENTITY, 8)
+		"fox":
+			_animal_head(p, Color("#e8702a"), Color("#ff9a4a"), false)
+			for side: float in [-1.0, 1.0]:
+				_pointed_ear(p, side, 0.17, 0.062, Color("#e8702a"), Color("#fff0dc"))
+				p.ball(Vector3(side * 0.142, 0.262, 0.002), Vector3(0.026, 0.05, 0.034), Color("#4a2430"), CLEAR, Basis(Vector3.BACK, -side * 0.35), 10)
+				for i in 3:
+					p.tube(PackedVector3Array([Vector3(side * (0.12 - 0.02 * i), -0.03 - 0.035 * i, 0.07), Vector3(side * (0.235 - 0.03 * i), -0.06 - 0.055 * i, 0.03)]), PackedFloat32Array([0.05, 0.004]), Color("#ffe9d0"), Color.WHITE, 8)
+			p.ball(Vector3(0, -0.06, 0.15), Vector3(0.062, 0.048, 0.10), Color("#fff0dc"), Color.WHITE, Basis.IDENTITY, 12)
+			p.ball(Vector3(0, -0.035, 0.243), Vector3(0.025, 0.02, 0.018), DARK, CLEAR, Basis.IDENTITY, 8)
+			_eyes(p, 0.075, 0.035, 0.145)
+		"wolf":
+			for i in 11:
+				var a := lerpf(-2.6, 2.6, i / 10.0)
+				p.tube(PackedVector3Array([Vector3(sin(a) * 0.13, cos(a) * 0.11, -0.03), Vector3(sin(a) * 0.255, cos(a) * 0.20, -0.05)]), PackedFloat32Array([0.065, 0.004]), Color("#5a6580"), Color("#8894b0"), 8)
+			_animal_head(p, Color("#77839f"), Color("#a8b4cc"), false)
+			for side: float in [-1.0, 1.0]:
+				_pointed_ear(p, side, 0.14, 0.058, Color("#66718c"), Color("#d8dfee"))
+				p.ball(Vector3(side * 0.045, -0.07, 0.205), Vector3(0.012, 0.028, 0.01), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+				p.ball(Vector3(side * 0.07, 0.085, 0.13), Vector3(0.035, 0.013, 0.02), Color("#e8eefa"), CLEAR, Basis(Vector3.BACK, side * 0.4), 8)
+			p.ball(Vector3(0, -0.05, 0.145), Vector3(0.075, 0.055, 0.10), Color("#d8dfee"), Color.WHITE, Basis.IDENTITY, 12)
+			p.ball(Vector3(0, -0.022, 0.238), Vector3(0.03, 0.022, 0.018), DARK, CLEAR, Basis.IDENTITY, 8)
+			_eyes(p, 0.075, 0.035, 0.145)
+		"mouse":
+			_animal_head(p, Color("#a9a3b8"), Color("#d6d0e2"))
+			for side: float in [-1.0, 1.0]:
+				p.ball(Vector3(side * 0.17, 0.15, -0.03), Vector3(0.115, 0.115, 0.03), Color("#a9a3b8"), Color("#d6d0e2"), Basis.IDENTITY, 16)
+				p.ball(Vector3(side * 0.17, 0.15, -0.008), Vector3(0.082, 0.082, 0.02), Color("#ff9fb8"), Color("#ffc4d4"), Basis.IDENTITY, 14)
+				p.ball(Vector3(side * 0.016, -0.105, 0.17), Vector3(0.015, 0.026, 0.01), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+			p.ball(Vector3(0, -0.045, 0.14), Vector3(0.062, 0.05, 0.075), Color("#efe8f4"), Color.WHITE, Basis.IDENTITY, 12)
+			p.ball(Vector3(0, -0.025, 0.213), Vector3(0.026, 0.022, 0.02), Color("#ff7f9f"), CLEAR, Basis.IDENTITY, 8)
+		"panda":
+			_animal_head(p, Color("#e8e8f2"), Color.WHITE, false)
+			for side: float in [-1.0, 1.0]:
+				p.ball(Vector3(side * 0.135, 0.13, -0.02), Vector3(0.065, 0.062, 0.035), Color("#2c2838"), Color("#4a4458"), Basis.IDENTITY, 12)
+				p.ball(Vector3(side * 0.078, 0.018, 0.128), Vector3(0.05, 0.062, 0.03), Color("#2c2838"), CLEAR, Basis(Vector3.BACK, side * 0.45), 12)
+				p.ball(Vector3(side * 0.07, 0.036, 0.158), Vector3(0.016, 0.018, 0.01), Color.WHITE, CLEAR, Basis.IDENTITY, 8)
+			p.ball(Vector3(0, -0.06, 0.12), Vector3(0.075, 0.05, 0.065), Color.WHITE, CLEAR, Basis.IDENTITY, 12)
+			p.ball(Vector3(0, -0.035, 0.18), Vector3(0.03, 0.02, 0.016), DARK, CLEAR, Basis.IDENTITY, 8)
+		"elephant":
+			for side: float in [-1.0, 1.0]:
+				p.ball(Vector3(side * 0.23, 0.02, -0.05), Vector3(0.135, 0.15, 0.03), Color("#7a8fb8"), Color("#a9bcdc"), Basis(Vector3.UP, -side * 0.3), 18)
+				p.ball(Vector3(side * 0.23, 0.015, -0.03), Vector3(0.10, 0.11, 0.025), Color("#ffa8bc"), Color("#ffc8d6"), Basis(Vector3.UP, -side * 0.3), 16)
+				p.tube(PackedVector3Array([Vector3(side * 0.075, -0.07, 0.11), Vector3(side * 0.09, -0.12, 0.17), Vector3(side * 0.095, -0.10, 0.23)]), PackedFloat32Array([0.024, 0.02, 0.004]), Color("#fff0d0"), Color.WHITE, 8)
+			_animal_head(p, Color("#8499c2"), Color("#b4c6e4"))
+			p.tube(PackedVector3Array([Vector3(0, 0.0, 0.12), Vector3(0, -0.03, 0.20), Vector3(0.01, -0.12, 0.23), Vector3(0.05, -0.18, 0.24), Vector3(0.11, -0.17, 0.25), Vector3(0.13, -0.11, 0.25)]), PackedFloat32Array([0.062, 0.055, 0.046, 0.04, 0.036, 0.034]), Color("#8499c2"), Color("#a9bcdc"), 12)
+		"lion":
+			for ring in 2:
+				for i in 15:
+					var a := TAU * (i + 0.5 * ring) / 15
+					var out := Vector3(sin(a), cos(a), 0)
+					p.tube(PackedVector3Array([out * 0.13 + Vector3(0, 0, 0.02 - 0.06 * ring), out * (0.245 + 0.035 * ring) + Vector3(0, 0, -0.02 - 0.06 * ring)]), PackedFloat32Array([0.062, 0.006]), Color("#e07818") if ring == 0 else Color("#a84c12"), Color("#ffb03a") if ring == 0 else Color("#e07818"), 8)
+			_animal_head(p, Color("#f2b13c"), Color("#ffd978"))
+			_round_ears(p, Color("#f2b13c"), Color("#fff0d0"), 0.052)
+			p.ball(Vector3(0, -0.055, 0.115), Vector3(0.088, 0.066, 0.078), Color("#fff0d0"), Color.WHITE, Basis.IDENTITY, 12)
+			p.ball(Vector3(0, -0.02, 0.188), Vector3(0.03, 0.021, 0.016), Color("#c0504a"), CLEAR, Basis.IDENTITY, 8)
 		_:  # injector: a syringe with green juice
 			var turn := Basis(Vector3.BACK, -0.6)
 			var glass := Color("#e8f6ff")

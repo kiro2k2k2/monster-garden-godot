@@ -53,6 +53,8 @@ func look() -> MonsterLook:
 ## the animal needs give one, up to all its parts: 5, or 6 for animals with wings.
 func souls(animal: String) -> int:
 	var rule: Dictionary = Rules.animals_to_wear[animal]
+	if rule.has("hidden"):  # found in the mystery chest, for all monsters
+		return mini(Game.hidden_souls.get(animal, 0), rule.parts.size())
 	var count: int = rule.parts.size()
 	for stat: String in rule.needs:
 		count = mini(count, int((stats[stat] + 0.0001) / rule.step))
@@ -61,6 +63,12 @@ func souls(animal: String) -> int:
 
 func worn(animal: String) -> int:
 	return equip.values().count(animal)
+
+
+## What the worn hidden souls add to run, climb, swim and fly. It is never a part of the
+## stats, so it is gone when the parts come off.
+func hidden_bonus() -> float:
+	return float(Rules.data.mystery_chest.stats_per_part) * equip.values().filter(func(animal: String) -> bool: return animal in Rules.hidden_animals).size()
 
 
 func can_wear(slot: String, animal: String) -> bool:

@@ -11,6 +11,10 @@ signal punish_wanted
 signal start_over_wanted
 signal map_wanted
 signal ending_wanted
+signal chest_wanted
+
+## Of the hidden souls.
+const RARITY := {"rare": Color("#2f78cc"), "epic": Color("#8a48d8"), "legendary": Color("#c77700")}
 
 const TABS: Array[String] = ["eggs", "fruit", "dna"]
 
@@ -160,13 +164,13 @@ func is_window_open() -> bool:
 func _build_top() -> void:
 	# Between the panels at both sides. It breaks into two lines if it is too narrow.
 	var bar := HFlowContainer.new()
-	bar.add_theme_constant_override("h_separation", 7)
+	bar.add_theme_constant_override("h_separation", 4)
 	bar.add_theme_constant_override("v_separation", 6)
 	bar.alignment = FlowContainer.ALIGNMENT_CENTER
 	_root.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 14)
-	bar.offset_left = LIST_WIDTH + 22
-	bar.offset_right = -(PANEL_WIDTH + 22)
+	bar.offset_left = LIST_WIDTH + 14
+	bar.offset_right = -(PANEL_WIDTH + 14)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var purse := PanelContainer.new()
 	purse.theme_type_variation = "ItemCard"
@@ -348,7 +352,7 @@ func _fill_monster_panel() -> void:
 		row[1].max_value = Rules.data.stats.stamina_max if stat == "stamina" else maxf(10.0, ceilf(most * 1.2 / 5.0) * 5.0)
 		row[1].value = value
 		row[2].text = Rules.number(value)
-		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat))
+		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + (monster.hidden_bonus() if stat != "stamina" else 0.0)
 		row[3].text = "+" + Rules.number(boost) if boost > 0.0 else ""
 	_love_name.text = Rules.text("love" if monster.love >= 0.0 else "hate")
 	_love_bar.value = absf(monster.love)
@@ -644,7 +648,7 @@ func _open_help() -> void:
 func _open_test() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_child(_paragraph(Rules.text("test_note")))
-	for entry: Array in [["test_coins", Game.gift_coins], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_worlds", Game.test_open_worlds], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
+	for entry: Array in [["test_coins", Game.gift_coins], ["test_chest_coins", Game.test_chest_coins], ["test_hidden", Game.test_hidden_souls], ["test_eggs", Game.gift_eggs], ["test_dna", Game.gift_dna], ["test_restock", Game.restock], ["test_worlds", Game.test_open_worlds], ["test_max", Game.test_max_stats], ["test_all_parts", Game.test_max_stats.bind(true)], ["test_reset", Game.test_reset_stats]]:
 		var action: Callable = entry[1]
 		lines.add_child(_button(entry[0], func() -> void:
 			action.call()
@@ -766,13 +770,19 @@ func _fill_souls() -> void:
 	var monster := Game.selected
 	for id: String in Rules.animals_to_wear:
 		var animal: Dictionary = Rules.animals_to_wear[id]
+		if id == Rules.hidden_animals[0]:
+			_add_hidden_title()
 		var souls := monster.souls(id)
 		var words := VBoxContainer.new()
 		words.add_theme_constant_override("separation", -4)
 		words.custom_minimum_size.x = SOUL_NAME
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		words.add_child(_label(Rules.item_name(animal), ""))
-		words.add_child(_label("%d/%d" % [monster.worn(id), souls] if souls > 0 else _soul_need(id), "SmallLabel"))
+		var state := _label("%d/%d" % [monster.worn(id), souls] if souls > 0 else _soul_need(id), "SmallLabel")
+		if animal.has("hidden"):
+			state.text = Rules.text("rarity_" + animal.hidden) + (" · " + state.text if souls > 0 else "")
+			state.add_theme_color_override("font_color", RARITY[animal.hidden])
+		words.add_child(state)
 		_souls.add_child(words)
 		for slot in AnimalParts.SLOTS:
 			if slot not in animal.parts:
@@ -797,18 +807,166 @@ func _wear(slot: String, id: String) -> void:
 	var monster := Game.selected
 	if not Game.wear(monster, slot, id):
 		var values := {"animal": Rules.item_name(Rules.animals_to_wear[id]), "need": _soul_need(id), "count": monster.souls(id)}
-		toast(Rules.text("soul_in_use" if monster.souls(id) > 0 else "soul_locked", values))
+		if id in Rules.hidden_animals:
+			toast(Rules.text("hidden_in_use" if monster.souls(id) > 0 else "hidden_locked", values))
+		else:
+			toast(Rules.text("soul_in_use" if monster.souls(id) > 0 else "soul_locked", values))
 		_fill_souls()
+
+
+## A line of its own above the hidden souls, in all columns of the list.
+func _add_hidden_title() -> void:
+	var columns := _souls.columns
+	for i in columns:
+		var place := Control.new()
+		_souls.add_child(place)
+		if i > 0:
+			continue
+		place.custom_minimum_size.y = 80
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", -2)
+		place.add_child(words)
+		words.position.y = 6
+		var title := _label(Rules.text("hidden_souls"), "TitleLabel")
+		title.add_theme_font_size_override("font_size", 20)
+		words.add_child(title)
+		var note := _label(Rules.text("hidden_note", {"count": int(Rules.data.mystery_chest.stats_per_part)}), "SmallLabel")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = 430
+		words.add_child(note)
 
 
 func _soul_need(id: String) -> String:
 	var animal: Dictionary = Rules.animals_to_wear[id]
+	if animal.has("hidden"):
+		return ""
 	if animal.needs.size() == 4:
 		return "%s %d" % [Rules.text("soul_all_stats"), int(animal.step)]
 	var names := PackedStringArray()
 	for stat: String in animal.needs:
 		names.append(Rules.text("stat_" + stat))
 	return "%s %d" % [" + ".join(names), int(animal.step)]
+
+
+# --- mystery chest ---
+
+func open_chest() -> void:
+	var rule: Dictionary = Rules.data.mystery_chest
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.add_child(_icon("mystery_chest", 120))
+	var lines := VBoxContainer.new()
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(lines)
+	var words := _paragraph(Rules.text("chest_text", {"price": int(rule.price)}))
+	words.custom_minimum_size.x = 380
+	lines.add_child(words)
+	var money := HBoxContainer.new()
+	lines.add_child(money)
+	money.add_child(_icon("coin", 26))
+	money.add_child(_label(Rules.text("coins", {"count": Game.coins}), ""))
+	if not Game.can_open_mystery_chest():
+		var missing := _label(Rules.text("chest_missing", {"count": int(rule.price) - Game.coins}), "SmallLabel")
+		missing.add_theme_color_override("font_color", Color("#b3202e"))
+		money.add_child(missing)
+	_open_window(Rules.text("chest_title"), row, [["close", Callable()], ["chest_inside", _open_chest_list], ["chest_open", chest_wanted.emit]])
+	_label_open_button()
+
+
+## The last button shows the price, and is off without enough coins.
+func _label_open_button(key := "chest_open") -> void:
+	for button: Button in _window.find_children("*", "Button", true, false):
+		if button.text == Rules.text(key):
+			button.text = Rules.text(key) + " · %d" % int(Rules.data.mystery_chest.price)
+			button.icon = load("res://assets/icons/coin.png")
+			button.add_theme_constant_override("icon_max_width", 22)
+			button.disabled = _busy or not Game.can_open_mystery_chest()
+
+
+## Everything that can be inside, with the chances and how much is found already.
+func _open_chest_list() -> void:
+	var rule: Dictionary = Rules.data.mystery_chest
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 6)
+	var note := _paragraph(Rules.text("chest_list_note", {"refund": int(rule.refund), "count": int(rule.stats_per_part)}))
+	note.theme_type_variation = "SmallLabel"
+	note.custom_minimum_size.x = 640
+	lines.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	lines.add_child(grid)
+	_chest_card(grid, "brush0", Rules.text("chest_brushes", {"from": int(rule.brushes[0]), "to": int(rule.brushes[1])}), "", rule.chances.brushes, "")
+	for id in Rules.hidden_animals:
+		var animal: Dictionary = Rules.animals_to_wear[id]
+		_chest_card(grid, "dna_" + id, Rules.item_name(animal), animal.hidden, Rules.soul_chance(id), "%d/%d" % [Game.hidden_souls.get(id, 0), animal.parts.size()])
+	_open_window(Rules.text("chest_inside"), lines, [["back", open_chest]])
+
+
+func _chest_card(parent: Control, icon: String, title: String, rarity: String, chance: float, found: String) -> void:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "ItemCard"
+	card.custom_minimum_size = Vector2(156, 0)
+	parent.add_child(card)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 0)
+	card.add_child(lines)
+	var picture := _icon(icon, 64)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lines.add_child(picture)
+	var texts: Array[Label] = [_label(title, "")]
+	if rarity != "":
+		var kind := _label(Rules.text("rarity_" + rarity), "SmallLabel")
+		kind.add_theme_color_override("font_color", RARITY[rarity])
+		texts.append(kind)
+	texts.append(_label(Rules.text("chest_chance", {"percent": Rules.number(chance).replace(".", "," if Rules.language == "de" else ".")}), "SmallLabel"))
+	if found != "":
+		texts.append(_label(Rules.text("chest_found", {"count": found}), "SmallLabel"))
+	for label in texts:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lines.add_child(label)
+
+
+## "found" comes from Game.open_mystery_chest().
+func show_chest_find(found: Dictionary) -> void:
+	var lines := VBoxContainer.new()
+	lines.custom_minimum_size.x = 420
+	lines.add_theme_constant_override("separation", 6)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	lines.add_child(row)
+	var title := ""
+	var texts: Array[Label] = []
+	if found.has("brushes"):
+		title = Rules.text("chest_got_brushes", {"count": found.brushes.size()})
+		for id: String in found.brushes:
+			var card := VBoxContainer.new()
+			row.add_child(card)
+			var picture := _icon(id, 84)
+			picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			card.add_child(picture)
+			card.add_child(_label(Rules.item_name(Rules.brushes[id]), "SmallLabel"))
+		texts.append(_paragraph(Rules.text("chest_brush_hint")))
+	else:
+		var animal: Dictionary = Rules.animals_to_wear[found.soul]
+		var values := {"animal": Rules.item_name(animal), "count": found.count, "all": animal.parts.size(), "refund": found.get("refund", 0)}
+		title = Rules.text("chest_got_soul", values)
+		row.add_child(_icon("dna_" + found.soul, 130))
+		var kind := _label(Rules.text("rarity_" + animal.hidden), "")
+		kind.add_theme_color_override("font_color", RARITY[animal.hidden])
+		texts.append(kind)
+		texts.append(_paragraph(Rules.text("chest_refund" if found.has("refund") else "chest_new_part", values)))
+	for label in texts:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(label)
+	var actions := [["close", Callable()], ["chest_again", chest_wanted.emit]]
+	if found.has("soul") and not found.has("refund"):
+		actions.insert(1, ["soul_link", _open_souls])
+	_open_window(title, lines, actions)
+	_label_open_button("chest_again")
 
 
 func _ask_map() -> void:

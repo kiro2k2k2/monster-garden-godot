@@ -17,6 +17,9 @@ var stats: Array[String] = []
 var animals: Array[String] = []
 ## Soul Link animals by id, see data/animals.json.
 var animals_to_wear: Dictionary = {}
+## Those that every monster can earn with its stats, and those from the mystery chest.
+var common_animals: Array[String] = []
+var hidden_animals: Array[String] = []
 ## Songs of the jukebox by id, see data/songs.json.
 var songs: Dictionary = {}
 ## Relics of the world map by id, see data/relics.json.
@@ -37,6 +40,7 @@ func _ready() -> void:
 		treasures[treasure.id] = treasure
 	for animal: Dictionary in _read("res://data/animals.json"):
 		animals_to_wear[animal.id] = animal
+		(hidden_animals if animal.has("hidden") else common_animals).append(animal.id)
 	for song: Dictionary in _read("res://data/songs.json"):
 		songs[song.id] = song
 	for relic: Dictionary in _read("res://data/relics.json"):
@@ -98,6 +102,12 @@ func is_last_world(number: int) -> bool:
 ## The world behind the portal. After the last one it begins again.
 func world_after(number: int) -> int:
 	return number % worlds.size() + 1
+
+
+## The chance in percent to find one part of this hidden soul in the mystery chest.
+func soul_chance(id: String) -> float:
+	var rarity: String = animals_to_wear[id].hidden
+	return float(data.mystery_chest.chances[rarity]) / hidden_animals.filter(func(other: String) -> bool: return animals_to_wear[other].hidden == rarity).size()
 
 
 ## "Run" or "Run + Swim" for the kind of a race stop.

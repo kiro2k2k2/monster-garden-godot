@@ -197,7 +197,7 @@ func _fill_stats() -> void:
 		row[1].max_value = Rules.data.stats.stamina_max if stat == "stamina" else maxf(10.0, ceilf(most * 1.2 / 5.0) * 5.0)
 		row[1].value = value
 		row[2].text = Rules.number(value)
-		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + Game.relic_bonus(stat)
+		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + Game.relic_bonus(stat) + (monster.hidden_bonus() if stat != "stamina" else 0.0)
 		row[3].text = "+" + Rules.number(boost) if boost > 0.0 else ""
 	_love_label.text = "%s %d" % [Rules.text("love" if monster.love >= 0.0 else "hate"), roundi(monster.love)]
 

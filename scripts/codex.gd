@@ -121,8 +121,11 @@ func _dna() -> void:
 func _souls() -> void:
 	_note("soul_note")
 	var grid := _grid()
-	for id: String in Rules.animals_to_wear:
+	for id in Rules.common_animals + Rules.hidden_animals:
 		var animal: Dictionary = Rules.animals_to_wear[id]
+		if animal.has("hidden"):
+			_entry(grid, "dna_" + id, Rules.item_name(animal), Rules.text("codex_hidden_text", {"count": int(Rules.data.mystery_chest.stats_per_part), "parts": animal.parts.size()}), Rules.text("rarity_" + animal.hidden), Hud.RARITY[animal.hidden])
+			continue
 		_entry(grid, "dna_" + id, Rules.item_name(animal), Rules.text("codex_soul_text", {"stats": _stats(animal.needs), "step": int(animal.step), "parts": animal.parts.size()}))
 
 

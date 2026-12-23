@@ -24,6 +24,8 @@ var stock: Dictionary = {}
 ## Volumes from 0 to 1, the chosen song, the language ("" = not chosen yet), and if
 ## the tester tools are shown, the tutorial was seen and its gift was given.
 var settings: Dictionary = {}
+## Parts found in the mystery chest: "fox" -> 0 to 5. All monsters can wear them.
+var hidden_souls: Dictionary = {}
 ## The try at the world map, or null before the first visit.
 var run: MapRun
 ## The highest world that can be chosen.
@@ -92,7 +94,7 @@ func save() -> void:
 	for monster in monsters:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
-		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "settings": settings,
+		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "hidden_souls": hidden_souls, "settings": settings,
 		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
@@ -162,6 +164,9 @@ func _browser_key() -> String:
 func _use(saved: Variant) -> bool:
 	if saved == null:
 		return false
+	# First, because the monsters may wear them.
+	hidden_souls = {}
+	_take_counts(saved.get("hidden_souls"), hidden_souls, Rules.hidden_animals)
 	var list: Array[MonsterData] = []
 	for entry: Variant in saved.monsters:
 		var monster := MonsterData.from_save(entry)
@@ -227,6 +232,7 @@ func _empty() -> void:
 	fruits = {}
 	brushes = {}
 	stock = {}
+	hidden_souls = {}
 	run = null
 	worlds_open = 1
 	first_wins = []
@@ -553,6 +559,42 @@ func restock() -> void:
 	_done()
 
 
+# --- mystery chest ---
+
+func can_open_mystery_chest() -> bool:
+	return coins >= int(Rules.data.mystery_chest.price)
+
+
+## Pays and returns what was inside: {"brushes": [ids]} or {"soul": id, "count": parts},
+## with "refund" instead of a new part if the soul was complete. Empty without coins.
+func open_mystery_chest() -> Dictionary:
+	if not can_open_mystery_chest():
+		return {}
+	var rule: Dictionary = Rules.data.mystery_chest
+	coins -= int(rule.price)
+	var found := {}
+	var what := Rules.pick(rule.chances)
+	if what == "brushes":
+		var ids: Array = Rules.brushes.keys()
+		ids.shuffle()
+		found.brushes = ids.slice(0, randi_range(int(rule.brushes[0]), int(rule.brushes[1])))
+		for id: String in found.brushes:
+			brushes[id] = brushes.get(id, 0) + 1
+	else:
+		found = _find_soul(Rules.hidden_animals.filter(func(id: String) -> bool: return Rules.animals_to_wear[id].hidden == what).pick_random())
+	_done()
+	return found
+
+
+func _find_soul(id: String) -> Dictionary:
+	var count := int(hidden_souls.get(id, 0))
+	if count >= Rules.animals_to_wear[id].parts.size():
+		coins += int(Rules.data.mystery_chest.refund)
+		return {"soul": id, "count": count, "refund": int(Rules.data.mystery_chest.refund)}
+	hidden_souls[id] = count + 1
+	return {"soul": id, "count": count + 1}
+
+
 # --- world map ---
 # The functions change everything at once and save. The map shows it afterwards.
 
@@ -707,6 +749,21 @@ func _receive(found: Dictionary) -> Dictionary:
 
 func gift_coins() -> void:
 	coins += int(Rules.data.test_gifts.coins)
+	_done()
+
+
+func test_chest_coins() -> void:
+	coins += int(Rules.data.test_gifts.chest_coins)
+	_done()
+
+
+## Gives all parts of all hidden souls, or takes them away again.
+func test_hidden_souls() -> void:
+	var has_all := Rules.hidden_animals.all(func(id: String) -> bool: return hidden_souls.get(id, 0) >= Rules.animals_to_wear[id].parts.size())
+	for id in Rules.hidden_animals:
+		hidden_souls[id] = 0 if has_all else Rules.animals_to_wear[id].parts.size()
+	for monster in monsters:
+		monster.check_parts()
 	_done()
 
 

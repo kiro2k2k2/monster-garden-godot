@@ -6,12 +6,14 @@ extends Node3D
 const CLICK_RADIUS := 0.85  # size of a monster for mouse clicks
 const THROW_SIZE := 1.0  # height of a thrown picture in the garden
 const JUKEBOX := Vector2(-3.1, -0.9)
+const CHEST := Vector2(3.35, -1.7)
 const MONSTER := preload("res://scenes/monster.tscn")
 
 ## True while something is hatching, eating or changing places.
 var busy := false
 
 var jukebox: Jukebox
+var chest: MysteryChest
 ## The world map while it is open. The garden rests meanwhile.
 var world: WorldMap
 ## The intro while it runs.
@@ -47,7 +49,9 @@ func _ready() -> void:
 	hud.start_over_wanted.connect(start_over)
 	hud.map_wanted.connect(open_map)
 	hud.ending_wanted.connect(watch_ending)
+	hud.chest_wanted.connect(open_chest)
 	_build_jukebox()  # first, so that no monster appears inside it
+	_build_chest()
 	for data in Game.monsters:
 		_add_node(data)
 	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
@@ -97,6 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				monster.greet()
 			elif _hits_jukebox(event.position):
 				next_song()
+			elif _hits_chest(event.position) and not hud.is_window_open():
+				Sound.play("click", -14.0)
+				hud.open_chest()
 	elif event is InputEventKey and event.pressed and not event.echo and not hud.is_window_open():
 		match event.physical_keycode:
 			KEY_F:
@@ -176,7 +183,7 @@ func close_map() -> void:
 
 
 func _rest(on: bool) -> void:
-	for node: Node in [island, jukebox, rig, hud] + _nodes.values():
+	for node: Node in [island, jukebox, chest, rig, hud] + _nodes.values():
 		node.visible = not on
 		node.process_mode = PROCESS_MODE_DISABLED if on else PROCESS_MODE_INHERIT
 
@@ -198,10 +205,64 @@ func next_song() -> void:
 
 
 func _hits_jukebox(screen: Vector2) -> bool:
-	var from := rig.camera.project_ray_origin(screen)
-	var middle := jukebox.to_global(Jukebox.MIDDLE)
-	var along := (middle - from).dot(rig.camera.project_ray_normal(screen))
-	return along > 0.0 and (from + rig.camera.project_ray_normal(screen) * along).distance_to(middle) < Jukebox.CLICK_RADIUS
+	return _hits(screen, jukebox.to_global(Jukebox.MIDDLE), Jukebox.CLICK_RADIUS)
+
+
+# --- mystery chest ---
+
+func _build_chest() -> void:
+	chest = MysteryChest.new()
+	chest.position = island.ground_point(CHEST.x, CHEST.y)
+	chest.rotation.y = CameraRig.START_YAW - 0.25
+	add_child(chest)
+	island.obstacles.append(Vector3(CHEST.x, CHEST.y, 0.9))
+
+
+func _hits_chest(screen: Vector2) -> bool:
+	return _hits(screen, chest.to_global(MysteryChest.MIDDLE), MysteryChest.CLICK_RADIUS)
+
+
+## Pays, shakes the chest open, and shows what flies out of it. Everything is saved
+## before that, so nothing gets lost if the game closes now.
+func open_chest() -> void:
+	if busy or not Game.can_open_mystery_chest():
+		return
+	_set_busy(true)
+	var found := Game.open_mystery_chest()
+	Sound.play("coin")
+	rig.look_at_place(chest.global_position + Vector3(0, 1.0, 0), 6.5)
+	await chest.open_up()
+	var pictures: Array[Sprite3D] = []
+	var ids: Array = found.brushes if found.has("brushes") else ["dna_" + found.soul]
+	for i in ids.size():
+		pictures.append(_fly_out(ids[i], (i - (ids.size() - 1) * 0.5) * 0.85))
+	if found.has("soul"):
+		Sound.play({"rare": "chime", "epic": "bright", "legendary": "bright"}[Rules.animals_to_wear[found.soul].hidden])
+		var color: Color = Hud.RARITY[Rules.animals_to_wear[found.soul].hidden]
+		Effects.burst(self, chest.to_global(Vector3(0, 1.4, 0.2)), [color, color.lightened(0.5), Color.WHITE], 44, 2.6)
+	else:
+		Sound.play("chime")
+	await get_tree().create_timer(1.5).timeout
+	for picture in pictures:
+		picture.queue_free()
+	chest.close_again()
+	rig.reset()
+	_set_busy(false)
+	hud.show_chest_find(found)
+
+
+## The picture of an item rises out of the chest.
+func _fly_out(id: String, side: float) -> Sprite3D:
+	var picture := _picture(id, 0.95)
+	add_child(picture)
+	var from := chest.to_global(Vector3(0, 0.5, 0))
+	var to := chest.to_global(Vector3(side, 1.65, 0.35))
+	picture.position = from
+	picture.scale = Vector3.ONE * 0.1
+	var tween := create_tween().set_parallel()
+	tween.tween_property(picture, "position", to, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(picture, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return picture
 
 
 # --- choosing and releasing ---
@@ -458,13 +519,7 @@ func _throw(monster: Monster, item: String, kind: String) -> void:
 	var camera := rig.camera
 	var distance := camera.global_position.distance_to(monster.body.mouth_position()) * 0.85
 	var from := camera.project_position(hud.throw_from() + Vector2(randf_range(-90, 90) if kind == "dna" else 0.0, 0), distance)
-	var picture := Sprite3D.new()
-	picture.texture = load("res://assets/icons/%s.png" % item)
-	picture.pixel_size = THROW_SIZE / picture.texture.get_height()
-	picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	picture.no_depth_test = true
-	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var picture := _picture(item, THROW_SIZE)
 	add_child(picture)
 	var fly := func(t: float) -> void:
 		var to := monster.body.mouth_position()
@@ -547,6 +602,26 @@ func punish() -> void:
 
 
 # --- helpers ---
+
+## A flat picture of an item that always faces the player.
+func _picture(id: String, high: float) -> Sprite3D:
+	var picture := Sprite3D.new()
+	picture.texture = load("res://assets/icons/%s.png" % id)
+	picture.pixel_size = high / picture.texture.get_height()
+	picture.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.no_depth_test = true
+	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return picture
+
+
+## True if a click at this place of the screen meets a ball in the garden.
+func _hits(screen: Vector2, middle: Vector3, radius: float) -> bool:
+	var from := rig.camera.project_ray_origin(screen)
+	var way := rig.camera.project_ray_normal(screen)
+	var along := (middle - from).dot(way)
+	return along > 0.0 and (from + way * along).distance_to(middle) < radius
+
 
 func _set_busy(on: bool) -> void:
 	busy = on

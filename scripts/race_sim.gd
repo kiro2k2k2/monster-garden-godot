@@ -146,7 +146,7 @@ func _add_champion() -> void:
 		racer.data.name = Rules.text("champion_" + ("beast" if racer.data.beast_level == 1 else "king"))
 		return
 	var is_holy := randf() < 0.5
-	var animal: String = Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return id != "dragon").pick_random()
+	var animal: String = Rules.common_animals.filter(func(id: String) -> bool: return id != "dragon").pick_random()
 	racer.data.align = rule.align * (1.0 if is_holy else -1.0)
 	racer.egg = "light" if is_holy else "dark"
 	racer.data.equip = full_costume(animal)
@@ -164,7 +164,7 @@ static func full_costume(animal: String) -> Dictionary:
 func _boss_costumes() -> Array:
 	var list := []
 	for i in _world.costumes.size():
-		var fitting := Rules.animals_to_wear.keys().filter(func(id: String) -> bool: return Rules.animals_to_wear[id].needs.size() == int(_world.costume_needs[i]))
+		var fitting := Rules.common_animals.filter(func(id: String) -> bool: return Rules.animals_to_wear[id].needs.size() == int(_world.costume_needs[i]))
 		fitting.shuffle()
 		list += fitting.slice(0, int(_world.costumes[i]))
 	list.shuffle()
@@ -178,7 +178,7 @@ func _boss_costumes() -> Array:
 ## Rivals wear random parts of two animals.
 func _dress(monster: MonsterData) -> void:
 	var rule: Dictionary = _rule.rivals
-	var animals := [Rules.animals_to_wear.keys().pick_random(), Rules.animals_to_wear.keys().pick_random()]
+	var animals := [Rules.common_animals.pick_random(), Rules.common_animals.pick_random()]
 	for slot in AnimalParts.SLOTS:
 		var animal: String = animals[0 if randf() < rule.first_animal else 1]
 		if randf() < rule.part_chance and slot in Rules.animals_to_wear[animal].parts:
@@ -192,7 +192,7 @@ func speed_of(value: float) -> float:
 ## A stat of the player with everything that counts in this race.
 func stat_value(stat: String) -> float:
 	var from := "run" if stat == "climb" and effects.has("wall") else stat
-	return player.data.stats[from] + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
+	return player.data.stats[from] + player.data.hidden_bonus() + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
 
 
 func is_thunder_on() -> bool:

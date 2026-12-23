@@ -241,6 +241,7 @@ func _build_eyes() -> void:
 			_build_eye_bag(at, size)
 		var eye := _pivot(head, _front(at.x, at.y) - Vector3(0, 0, 0.012))
 		eye.rotation = _face_turn(at.x, at.y)
+		animal.build_eye_patch(head, eye.position, eye.rotation, _eye_radius(size), side)
 		_build_eye(eye, size, side)
 		eyes.append(eye)
 		if animal.animal("face") == "gorilla":

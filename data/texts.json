@@ -444,8 +444,8 @@
     "de": "Hilfe"
   },
   "help_text": {
-    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nH: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nH: alle Menüs aus- oder einblenden"
+    "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nWASD: fly · Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nH: hide or show all menus",
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nWASD: fliegen · Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nH: alle Menüs aus- oder einblenden"
   },
   "soul_link": {
     "en": "Soul Link",
@@ -454,6 +454,106 @@
   "soul_note": {
     "en": "Mix animal parts as you like. Every 10 points unlock one more part: up to 5 per animal, or 6 with wings. Mixed animals need the points in all their stats, the dragon needs 20 for each part.",
     "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei: bis zu 5 pro Tier, oder 6 mit Flügeln. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil."
+  },
+  "chest_title": {
+    "en": "Mystery chest",
+    "de": "Geheimnisvolle Truhe"
+  },
+  "chest_text": {
+    "en": "Something is rattling inside! Open it for {price} coins. You find colour brushes or one part of a hidden animal soul that no stat can unlock.",
+    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest Farbpinsel oder ein Teil einer verborgenen Tierseele, die kein Wert freischalten kann."
+  },
+  "chest_missing": {
+    "en": "{count} more needed",
+    "de": "Es fehlen {count}"
+  },
+  "chest_open": {
+    "en": "Open",
+    "de": "Öffnen"
+  },
+  "chest_again": {
+    "en": "Open another one",
+    "de": "Noch eine öffnen"
+  },
+  "chest_inside": {
+    "en": "What can be inside?",
+    "de": "Was kann drin sein?"
+  },
+  "chest_list_note": {
+    "en": "Every chest holds one of these. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get {refund} coins back.",
+    "de": "In jeder Truhe ist eins davon. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du {refund} Gold zurück."
+  },
+  "chest_brushes": {
+    "en": "{from} or {to} random brushes",
+    "de": "{from} oder {to} zufällige Pinsel"
+  },
+  "chest_chance": {
+    "en": "Chance: {percent} %",
+    "de": "Chance: {percent} %"
+  },
+  "chest_found": {
+    "en": "Found: {count}",
+    "de": "Gefunden: {count}"
+  },
+  "chest_got_brushes": {
+    "en": "You found {count} brushes!",
+    "de": "Du hast {count} Pinsel gefunden!"
+  },
+  "chest_brush_hint": {
+    "en": "You find them under Fruit.",
+    "de": "Du findest sie unter Früchte."
+  },
+  "chest_got_soul": {
+    "en": "Hidden soul: {animal}!",
+    "de": "Verborgene Seele: {animal}!"
+  },
+  "chest_new_part": {
+    "en": "You found part {count} of {all}. All your monsters can wear it in Soul Link.",
+    "de": "Du hast Teil {count} von {all} gefunden. Alle deine Monster können es in der Seelenverbindung tragen."
+  },
+  "chest_refund": {
+    "en": "You already have all {all} parts, so you get {refund} coins back.",
+    "de": "Du hast schon alle {all} Teile und bekommst {refund} Gold zurück."
+  },
+  "hidden_souls": {
+    "en": "Hidden souls",
+    "de": "Verborgene Seelen"
+  },
+  "hidden_note": {
+    "en": "Only from the mystery chest. +{count} to Run, Climb, Swim and Fly per worn part.",
+    "de": "Nur aus der geheimnisvollen Truhe. +{count} auf alle vier Fähigkeiten pro getragenem Teil."
+  },
+  "hidden_locked": {
+    "en": "{animal} is a hidden soul. Look for it in the mystery chest.",
+    "de": "{animal} ist eine verborgene Seele. Suche sie in der geheimnisvollen Truhe."
+  },
+  "hidden_in_use": {
+    "en": "All found {animal} parts are in use ({count}/{count}). Find more in the mystery chest or take one off.",
+    "de": "Alle gefundenen Teile von {animal} sind in Benutzung ({count}/{count}). Finde mehr in der geheimnisvollen Truhe oder lege eins ab."
+  },
+  "codex_hidden_text": {
+    "en": "Mystery chest only, {parts} parts. +{count} to Run, Climb, Swim and Fly per worn part",
+    "de": "Nur in der geheimnisvollen Truhe, {parts} Teile. +{count} auf alle vier Fähigkeiten pro getragenem Teil"
+  },
+  "rarity_rare": {
+    "en": "rare",
+    "de": "selten"
+  },
+  "rarity_epic": {
+    "en": "epic",
+    "de": "episch"
+  },
+  "rarity_legendary": {
+    "en": "legendary",
+    "de": "legendär"
+  },
+  "test_chest_coins": {
+    "en": "5000 coins",
+    "de": "5000 Gold"
+  },
+  "test_hidden": {
+    "en": "All hidden souls on / off",
+    "de": "Alle verborgenen Seelen an / aus"
   },
   "soul_all": {
     "en": "All",

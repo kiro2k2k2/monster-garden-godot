@@ -33,6 +33,7 @@ func _run() -> void:
 	await _check_feeding()
 	await _check_alignment()
 	_check_animals()
+	await _check_mystery_chest()
 	await _check_love_and_punishment()
 	await _check_hatching()
 	await _check_choosing()
@@ -277,11 +278,15 @@ func _check_animals() -> void:
 	_check("50 points are enough for 2 dragon parts", data.souls("dragon") == 2 and data.souls("bear") == 5)
 	_game.test_max_stats(true)
 	var built := true
+	for animal: String in _rules.hidden_animals:
+		_game.hidden_souls[animal] = 5
 	for animal: String in _rules.animals_to_wear:
 		_game.wear_all(data, animal)
 		built = built and data.worn(animal) == _rules.animals_to_wear[animal].parts.size()
 	_check("all parts of every animal can be worn, 6 with wings", built)
-	_check("there are 15 animals, and All includes the wings", _rules.animals_to_wear.size() == 15 and data.equip.get("wings") == "dragon")
+	_game.hidden_souls.clear()
+	_game.wear_all(data, "dragon")
+	_check("there are 15 animals and 6 hidden ones, and All includes the wings", _rules.common_animals.size() == 15 and _rules.hidden_animals.size() == 6 and data.equip.get("wings") == "dragon")
 	var colors: Dictionary = _garden.selected_monster().body._parts.animal._colors
 	_check("the parts have the colour of the monster", colors.skin == _garden.selected_monster().body._parts._skin)
 	_game.wear_all(data, "eagle")
@@ -450,6 +455,84 @@ func _check_damaged_saves() -> void:
 
 
 # --- garden ---
+
+func _check_mystery_chest() -> void:
+	var data: Object = _game.selected
+	var hud: Node = _garden.hud
+	_game.test_reset_stats()
+	_game.hidden_souls.clear()
+	_game.coins = 499
+	_check("a chest costs 500 coins", _game.open_mystery_chest().is_empty() and _game.coins == 499)
+	_game.coins = 500
+	_check("with 500 coins it opens", not _game.open_mystery_chest().is_empty() and _game.coins == 0)
+
+	var sum: float = _rules.data.mystery_chest.chances.brushes
+	for id: String in _rules.hidden_animals:
+		sum += _rules.soul_chance(id)
+	_check("the chances in the list add up to 100", is_equal_approx(sum, 100.0) and _rules.soul_chance("fox") > _rules.soul_chance("panda") and _rules.soul_chance("panda") > _rules.soul_chance("lion"))
+	var count := {}
+	var good := true
+	for i in 3000:
+		_game.hidden_souls.clear()
+		_game.coins = 500
+		var before: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		var found: Dictionary = _game.open_mystery_chest()
+		var after: int = _game.brushes.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		var what: String = found.get("soul", "brushes")
+		count[what] = count.get(what, 0) + 1
+		if what == "brushes":
+			good = good and found.brushes.size() in [2, 3] and after - before == found.brushes.size() and _game.hidden_souls.is_empty()
+		else:
+			good = good and after == before and _game.hidden_souls == {what: 1} and _game.coins == 0
+	for what: String in count:
+		var chance: float = _rules.data.mystery_chest.chances.brushes if what == "brushes" else _rules.soul_chance(what)
+		good = good and absf(count[what] / 30.0 - chance) < 3.5
+	_check("a chest holds 2 or 3 brushes or one part, as often as the list says", good and count.size() == 7)
+
+	_game.hidden_souls = {"lion": 4}
+	_game.coins = 0
+	_check("the fifth part completes a soul", _game._find_soul("lion") == {"soul": "lion", "count": 5} and _game.coins == 0)
+	_check("a sixth one gives 200 coins back", _game._find_soul("lion").get("refund") == 200 and _game.coins == 200 and _game.hidden_souls.lion == 5)
+
+	var stats: Dictionary = data.stats.duplicate()
+	var none: Array[String] = []
+	var track: Array[String] = ["run", "climb", "swim", "fly"]
+	var sim: RefCounted = load("res://scripts/race_sim.gd").new(track, data, none, "run", 0)
+	var plain: Array = track.map(sim.stat_value)
+	_check("a found soul can be worn without any points", _game.wear(data, "ears", "lion") and data.hidden_bonus() == 1.0)
+	_check("a soul that was not found can't", not _game.wear(data, "arms", "fox"))
+	_game.wear_all(data, "lion")
+	var worn: Array = track.map(sim.stat_value)
+	_check("five worn parts give +5 to all four stats in a race", data.hidden_bonus() == 5.0 and range(4).all(func(i: int) -> bool: return is_equal_approx(worn[i], plain[i] + 5.0)))
+	_check("the own stats don't change", data.stats == stats)
+	var other: Object = load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save())))
+	_check("worn hidden parts are saved", other.equip == data.equip)
+	_game.save()
+	_check("found souls are in the save file", JSON.parse_string(FileAccess.get_file_as_string(SAVE)).get("hidden_souls", {}).get("lion") == 5.0)
+	data.equip.clear()
+	_check("without the parts the bonus is gone", data.hidden_bonus() == 0.0 and track.map(sim.stat_value) == plain and data.stats == stats)
+	var rivals := true
+	for i in 40:
+		for racer: RefCounted in load("res://scripts/race_sim.gd").new(track, data, none, "main", 3).racers.slice(1):
+			rivals = rivals and racer.data.equip.values().all(func(id: String) -> bool: return id not in _rules.hidden_animals)
+	_check("rivals never wear hidden souls", rivals)
+
+	for language: String in ["de", "en"]:
+		_rules.language = language
+		hud.open_chest()
+		hud._open_chest_list()
+		await process_frame
+		hud._open_souls()
+		await process_frame
+	hud.close_window()
+	_game.coins = 700
+	_garden.open_chest()
+	_check("opening the chest costs the coins at once", _game.coins in [200, 400] and _garden.busy)
+	await _until_free()
+	_check("then the window shows what was inside", hud.is_window_open())
+	hud.close_window()
+	_game.hidden_souls.clear()
+
 
 func _check_sound() -> void:
 	var sound: Node = root.get_node("Sound")

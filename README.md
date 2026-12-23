@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster). The game saves by itself.
+Current state: **Phase 3j, four worlds, the ending and the mystery chest.** Hatch eggs, raise up to 12 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Open it
 
@@ -26,6 +26,8 @@ Current state: **Phase 3a, eggs, raising and the first world map.** Hatch eggs, 
 | F | Feed the first fruit you have |
 | H | Hide or show all menus |
 | Esc | Close a window |
+
+The pirate chest beside the monster is the mystery chest. For 500 coins it holds 2 or 3 brushes or one part of a hidden animal soul. Every worn hidden part gives +1 to Run, Climb, Swim and Fly. Price and chances are under `mystery_chest` in `data/rules.json`.
 
 The **World Map** button opens Noob Island: pick a path, win DNA and find relics. Races are real: hold **Shift** for nitro and tap **Space** for dash (both keys can be changed before the start). Beat the boss in place 1 to 3 to open the portal. The small island with the purple star swims along beside you. It is the Special Boss: one try per map, only 1st place wins.
 

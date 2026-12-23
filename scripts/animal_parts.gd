@@ -17,6 +17,8 @@ const BONE := Color(0.86, 0.77, 0.60)
 const BONE_LIGHT := Color(0.99, 0.95, 0.84)
 const HOOF := Color(0.27, 0.19, 0.22)
 const HOOF_LIGHT := Color(0.46, 0.35, 0.36)
+const BAMBOO := Color(0.36, 0.66, 0.24)
+const BAMBOO_LIGHT := Color(0.66, 0.88, 0.36)
 
 ## Pivots that move by themselves. MonsterBody animates them.
 var ears: Array[Node3D] = []
@@ -46,6 +48,8 @@ func colors(slot: String) -> Array[Color]:
 			return [m.skin, m.skin_light, m.cream.lerp(m.skin_dark, 0.45), m.cream.lerp(m.skin_dark, 0.15)]
 		"penguin":  # dark coat, bright belly
 			return [m.skin_dark.lerp(m.skin, 0.25), m.skin, m.cream_light, Color.WHITE]
+		"panda":
+			return [m.skin, m.skin_light, m.cream_light, Color.WHITE]
 	return [m.skin, m.skin_light, m.cream, m.cream_light]
 
 
@@ -157,6 +161,45 @@ func build_ears(head: Node3D, size: Vector3, make_room: bool) -> void:
 				p.curve([Vector3(0, -0.04, 0), Vector3(side * 0.09, 0.17, -0.03), Vector3(side * 0.20, 0.29, -0.16), Vector3(side * 0.27, 0.36, -0.33), Vector3(side * 0.27, 0.48, -0.45)], 0.10, 0.008, BONE, BONE_LIGHT, 14)
 				p.ball(Vector3(0, -0.01, 0), Vector3(0.125, 0.07, 0.125), _colors.accent, _colors.accent_light, Basis.IDENTITY, 14)
 				p.curve([Vector3(side * 0.15, -0.17, -0.02), Vector3(side * 0.26, -0.13, -0.08), Vector3(side * 0.36, -0.03, -0.20)], 0.055, 0.005, BONE, BONE_LIGHT, 10)
+			"fox":
+				ear.position = Vector3(side * size.x * 0.56, size.y * 0.70, back)
+				ear.rotation = Vector3(0, side * 0.12, -side * 0.26)
+				p.ear(0.50, 0.155, 0.85, c[0], c[1], c[3])
+				p.ball(Vector3(0, 0.44, -0.004), Vector3(0.062, 0.115, 0.060), _stripes(), _stripes(), Basis.IDENTITY, 14,
+					func(v: Vector3) -> Vector3: return Vector3(v.x * (0.72 - 0.55 * v.y), v.y, v.z))
+				for i in 3:
+					p.spike(Vector3(-side * 0.07 + side * 0.05 * i, 0.03, 0.05), Vector3(side * 0.02 * i, 0.15, 0.03), 0.032, c[2], c[3])
+			"wolf":
+				ear.position = Vector3(side * size.x * 0.58, size.y * 0.68, back)
+				ear.rotation = Vector3(-0.08, side * 0.10, -side * 0.34)
+				p.ear(0.40, 0.15, 0.7, c[0], c[1], c[2])
+				for i in 4:  # wild fur at the outer edge
+					p.spike(Vector3(side * (0.11 - 0.018 * i), 0.02 + 0.085 * i, -0.02), Vector3(side * 0.12, 0.09, -0.02), 0.045, c[0], _colors.skin_dark)
+			"mouse":
+				ear.position = Vector3(side * size.x * 0.72, size.y * 0.80, back)
+				ear.rotation = Vector3(0, side * 0.12, -side * 0.42)
+				p.ball(Vector3(0, 0.20, 0), Vector3(0.29, 0.285, 0.075), c[0], c[1], Basis.IDENTITY, 24)
+				p.ball(Vector3(0, 0.195, 0.045), Vector3(0.215, 0.21, 0.05), PINK, PINK.lightened(0.25), Basis.IDENTITY, 20)
+			"panda":
+				ear.position = Vector3(side * size.x * 0.66, size.y * 0.70, back)
+				ear.rotation.z = -side * 0.55
+				p.ball(Vector3(0, 0.09, 0), Vector3(0.19, 0.18, 0.10), _panda(), _panda().lightened(0.12), Basis.IDENTITY, 18)
+				p.ball(Vector3(0, 0.08, 0.062), Vector3(0.105, 0.10, 0.05), _colors.skin_dark, _colors.skin, Basis.IDENTITY, 14)
+			"elephant":
+				ear.position = Vector3(side * size.x * 0.84, size.y * 0.12, -0.10)
+				ear.rotation = Vector3(0, -side * 0.38, side * 0.06)
+				var flap := func(v: Vector3) -> Vector3:
+					var out := v.x * side
+					return Vector3(v.x, v.y * (0.86 + 0.20 * out) - 0.18 * maxf(out, 0.0) - 0.10 * maxf(-v.y, 0.0) * out, v.z + 0.6 * out * out)
+				p.ball(Vector3(side * 0.31, 0.02, 0), Vector3(0.38, 0.40, 0.055), c[0], c[1], Basis.IDENTITY, 26, flap)
+				p.ball(Vector3(side * 0.31, 0.015, 0.032), Vector3(0.29, 0.30, 0.045), PINK, PINK.lightened(0.22), Basis.IDENTITY, 22, flap)
+			"lion":
+				ear.position = Vector3(side * size.x * 0.62, size.y * 0.74, 0.02)
+				ear.rotation.z = -side * 0.46
+				p.ball(Vector3(0, 0.12, 0), Vector3(0.165, 0.165, 0.085), c[0], c[1], Basis.IDENTITY, 18)
+				p.ball(Vector3(0, 0.115, 0.05), Vector3(0.105, 0.105, 0.05), c[2], c[3], Basis.IDENTITY, 14)
+				for i in 3:
+					p.spike(Vector3((i - 1) * 0.05, 0.03, 0.06), Vector3((i - 1) * 0.05, 0.13, 0.03), 0.034, _colors.accent, _colors.accent_light)
 		p.add_to(ear)
 
 
@@ -177,6 +220,12 @@ func muzzle_size() -> Vector3:
 		"bear": return Vector3(0.35, 0.23, 0.31)
 		"squirrel": return Vector3(0.29, 0.19, 0.25)
 		"dragon": return Vector3(0.33, 0.21, 0.40)
+		"fox": return Vector3(0.27, 0.17, 0.41)
+		"wolf": return Vector3(0.32, 0.21, 0.40)
+		"mouse": return Vector3(0.24, 0.17, 0.33)
+		"panda": return Vector3(0.34, 0.21, 0.26)
+		"elephant": return Vector3(0.34, 0.19, 0.22)
+		"lion": return Vector3(0.38, 0.23, 0.31)
 	return Vector3.ZERO
 
 
@@ -315,6 +364,86 @@ func build_face(head: Node3D, front: Callable, size: Vector3, brow: float, mouth
 				var y: float = [0.0, 0.62, 0.80, 0.94][i]
 				var at: Vector3 = front.call(0, 0.03) if i == 0 else Vector3(0, y, sqrt(1.0 - y * y)) * size
 				p.spike(at - Vector3(0, 0.02, 0.03), Vector3(0, 0.10 + 0.02 * i, 0.03 - 0.045 * i), 0.045, _colors.accent, _colors.accent_light)
+		"fox":
+			_nose(p, front.call(0, -0.02) + Vector3(0, 0, 0.01), 0.075, DARK, DARK.lightened(0.18))
+			for side: float in [-1.0, 1.0]:
+				for i in 4:  # bright fur sweeps back over the cheeks
+					p.spike(Vector3(side * size.x * (0.80 - 0.05 * i), 0.0 - 0.10 * i, size.z * 0.42), Vector3(side * (0.27 - 0.02 * i), -0.02 - 0.045 * i, -0.17), 0.085 - 0.006 * i, c[2], c[3])
+				p.spot(Vector3.ZERO, size, Vector3(side * 0.42, 0.62, 0.72), 0.052, c[3])
+				_whiskers(p, front, side, 2)
+			p.stripe(Vector3.ZERO, size, Vector3(0, 0.42, 0.95), Vector3(0, 0.98, 0.10), 0.05, c[1])
+		"wolf":
+			_nose(p, front.call(0, -0.02) + Vector3(0, 0, 0.01), 0.10, DARK, DARK.lightened(0.18))
+			if mouth_closed:
+				for side: float in [-1.0, 1.0]:
+					p.fang(front.call(side * 0.10, -0.235) + Vector3(0, 0, 0.012), 1.35)
+			for side: float in [-1.0, 1.0]:
+				for i in 5:  # a thick ruff at both sides of the head
+					p.spike(Vector3(side * size.x * (0.90 - 0.045 * i), 0.10 - 0.105 * i, 0.10 - 0.015 * i), Vector3(side * (0.27 - 0.025 * i), 0.03 - 0.055 * i, -0.09), 0.095, c[0] if i % 2 else _colors.skin_dark, c[1] if i % 2 else c[0])
+					p.spike(Vector3(side * size.x * (0.80 - 0.05 * i), 0.02 - 0.09 * i, size.z * 0.40), Vector3(side * 0.17, -0.02 - 0.03 * i, -0.09), 0.065, c[2], c[3])
+				p.stripe(Vector3.ZERO, size, Vector3(side * 0.16, 0.66, 0.74), Vector3(side * 0.50, 0.80, 0.40), 0.036, c[3])
+			for i in 3:  # the dark line over the forehead
+				p.spike(Vector3((i - 1) * 0.07, size.y * 0.90, size.z * 0.32), Vector3((i - 1) * 0.04, 0.10, -0.20), 0.06, _colors.skin_dark, _colors.skin)
+		"mouse":
+			p.ball(front.call(0, -0.02) + Vector3(0, 0, 0.02), Vector3(0.082, 0.068, 0.066), PINK.darkened(0.08), PINK.lightened(0.2), Basis.IDENTITY, 14)
+			if mouth_closed:
+				for side: float in [-1.0, 1.0]:
+					p.ball(front.call(side * 0.029, -0.225) + Vector3(0, 0, 0.012), Vector3(0.03, 0.055, 0.02), Color.WHITE, Color.WHITE, Basis.IDENTITY, 10,
+						func(v: Vector3) -> Vector3: return Vector3(clampf(v.x * 1.3, -0.9, 0.9), clampf(v.y * 1.2, -0.9, 0.9), v.z))
+			for side: float in [-1.0, 1.0]:
+				_whiskers(p, front, side, 3)
+				p.ball(front.call(side * size.x * 0.66, -0.15) - Vector3(side * 0.01, 0, 0.03), Vector3(0.11, 0.085, 0.06), c[2], c[3], Basis(Vector3.UP, side * 0.7), 14)
+			for i in 3:  # a small tuft of hair
+				p.curve([Vector3((i - 1) * 0.03, size.y * 0.95, 0.06), Vector3((i - 1) * 0.07, size.y * 1.18, 0.07), Vector3((i - 1) * 0.13, size.y * 1.24, 0.13)], 0.03, 0.006, c[0], c[1], 8)
+		"panda":
+			_nose(p, front.call(0, -0.02), 0.09, DARK, DARK.lightened(0.18))
+			for side: float in [-1.0, 1.0]:  # round cheeks
+				p.ball(front.call(side * size.x * 0.76, -0.14) - Vector3(side * 0.02, 0, 0.03), Vector3(0.13, 0.115, 0.09), c[2], c[3], Basis.IDENTITY, 14)
+			# A leaf of bamboo in the corner of the mouth.
+			var from: Vector3 = front.call(0.15, -0.17)
+			p.tube(PackedVector3Array([from - Vector3(0.05, 0, 0.03), from + Vector3(0.13, -0.02, 0.08), from + Vector3(0.27, 0.03, 0.10)]), PackedFloat32Array([0.018, 0.017, 0.014]), BAMBOO, BAMBOO_LIGHT, 8)
+			for i in 2:
+				p.feather(from + Vector3(0.21 + 0.06 * i, 0.01 + 0.02 * i, 0.10), Vector3(0.7 - 0.5 * i, 0.55 - 1.2 * i, 0.1), 0.17, 0.042, BAMBOO, BAMBOO_LIGHT)
+		"elephant":
+			# The trunk hangs beside the mouth and curls up.
+			var root: Vector3 = front.call(0, -0.02)
+			var trunk: Array[Vector3] = [root + Vector3(0, 0.05, -0.10), root + Vector3(0.0, 0.0, 0.10), root + Vector3(0.07, -0.16, 0.20), root + Vector3(0.21, -0.27, 0.25), root + Vector3(0.36, -0.20, 0.29), root + Vector3(0.39, -0.04, 0.30)]
+			p.curve(trunk, 0.135, 0.068, c[0], c[1], 14)
+			for i in 6:
+				var t := 0.8 + 0.6 * i
+				var k := int(t)
+				var at := trunk[k].lerp(trunk[k + 1], t - k)
+				var way := (trunk[k + 1] - trunk[k]).normalized()
+				p.ball(at, Vector3(1.0, 0.13, 1.0) * lerpf(0.128, 0.078, t / 5.0), _colors.skin_dark, _colors.skin, Basis(Quaternion(Vector3.UP, way)), 14)
+			p.ball(trunk[5] + Vector3(0, 0.018, 0), Vector3(0.076, 0.028, 0.076), PINK, PINK.lightened(0.2), Basis.IDENTITY, 12)
+			for side: float in [-1.0, 1.0]:
+				p.curve([front.call(side * 0.23, -0.13) - Vector3(0, 0, 0.05), front.call(side * 0.27, -0.21) + Vector3(0, 0, 0.09), front.call(side * 0.29, -0.17) + Vector3(0, 0, 0.23)], 0.05, 0.010, BONE_LIGHT, Color.WHITE, 12)
+			for i in 2:  # folds on the forehead
+				p.stripe(Vector3.ZERO, size, Vector3(-0.34, 0.80 + 0.10 * i, 0.50 - 0.16 * i), Vector3(0.34, 0.80 + 0.10 * i, 0.50 - 0.16 * i), 0.017, _colors.skin_dark)
+		"lion":
+			_nose(p, front.call(0, -0.02), 0.10, PINK.darkened(0.30), PINK)
+			if mouth_closed:
+				for side: float in [-1.0, 1.0]:
+					p.fang(front.call(side * 0.10, -0.235) + Vector3(0, 0, 0.012), 1.25)
+			# The mane: three rings of thick fur around the whole head.
+			for ring in 3:
+				var count: int = [17, 19, 17][ring]
+				for i in count:
+					var a := TAU * (i + 0.5 * (ring % 2)) / count
+					var out := Vector3(sin(a), cos(a), 0)
+					var long: float = [0.24, 0.34, 0.36][ring] * (1.0 - 0.22 * maxf(-out.y, 0.0)) * (1.12 if i % 2 else 0.92)
+					var from := Vector3(out.x * size.x * [0.86, 0.94, 0.84][ring], out.y * size.y * [0.88, 0.94, 0.84][ring], [0.20, 0.02, -0.17][ring])
+					var low: Color = [_colors.accent, _colors.skin_dark, _colors.accent][ring]
+					var high: Color = [_colors.accent_light, _colors.accent, _colors.skin_dark][ring]
+					p.spike(from, (out + Vector3(0.12 * cos(a * 3.0), 0, [0.10, -0.25, -0.75][ring])).normalized() * long, [0.092, 0.115, 0.125][ring], low, high)
+			for row in 3:  # and down the back of the head
+				for i in 9 - row * 2:
+					var a := (i - (8 - row * 2) * 0.5) * 0.42
+					var up := 0.62 - 0.42 * row
+					var out := Vector3(sin(a) * sqrt(1.0 - up * up), up, -cos(a) * sqrt(1.0 - up * up))
+					p.spike(out * size * 0.90, Vector3(out.x * 0.20, -0.16 + 0.10 * up, out.z * 0.22), 0.125, _colors.skin_dark if (i + row) % 2 else _colors.accent, _colors.accent if (i + row) % 2 else _colors.accent_light)
+			for side: float in [-1.0, 1.0]:
+				_whiskers(p, front, side, 3)
 	p.add_to(head)
 
 
@@ -333,6 +462,23 @@ func _whiskers(p: AnimalPainter, front: Callable, side: float, count: int) -> vo
 ## Dark version of the monster's colour.
 func _stripes() -> Color:
 	return _colors.skin_dark.darkened(0.55)
+
+
+## The dark parts of a panda: nearly black, with a bit of the monster's colour.
+func _panda() -> Color:
+	return _colors.skin_dark.darkened(0.62)
+
+
+## Dark fur around an eye, with a bright ring so that dark eyes can still be seen.
+func build_eye_patch(head: Node3D, at: Vector3, turn: Vector3, radius: Vector2, side: float) -> void:
+	if animal("face") != "panda":
+		return
+	var p := AnimalPainter.new()
+	var lean := Basis.from_euler(turn) * Basis(Vector3.BACK, side * 0.45)
+	var out := Basis.from_euler(turn) * Vector3.BACK
+	p.ball(at + Vector3(side * 0.02, -0.03, 0) - out * 0.012, Vector3(radius.x * 1.55, radius.y * 1.62, 0.045), _panda(), _panda().lightened(0.1), lean, 18)
+	p.ball(at - out * 0.002, Vector3(radius.x + 0.02, radius.y + 0.02, 0.048), Color.WHITE, Color.WHITE, Basis.from_euler(turn), 18)
+	p.add_to(head)
 
 
 # --- arms ---
@@ -442,6 +588,53 @@ func build_arm(arm: Node3D, side: float) -> bool:
 				p.spike(path[0].lerp(path[2], 0.32 + 0.25 * i) + Vector3(side * 0.10, 0.0, -0.02), Vector3(side * 0.13, 0.07, -0.05), 0.055 - 0.006 * i, _colors.accent, _colors.accent_light)
 			p.ball(hand, Vector3(0.155, 0.135, 0.15), c[0], c[1], Basis.IDENTITY, 16)
 			p.claws(hand + Vector3(0, -0.055, 0.105), 0.095, Vector3(0, -0.10, 0.12), 0.044)
+		"fox", "wolf":
+			var is_fox: bool = _equip.arms == "fox"
+			var sock: Color = _stripes() if is_fox else c[2]
+			var sock_light: Color = _colors.skin_dark if is_fox else c[3]
+			p.tube(path, PackedFloat32Array([0.135, 0.13, 0.115]) if is_fox else PackedFloat32Array([0.15, 0.15, 0.13]), c[0], c[1], 12)
+			for i in 6:  # the fur ends in points above the paw
+				var a := TAU * i / 6
+				p.spike(path[1].lerp(path[2], 0.45) + Vector3(cos(a) * 0.085, 0.06, sin(a) * 0.085), Vector3(cos(a) * 0.055, -0.15, sin(a) * 0.055), 0.058, c[0], c[1])
+			if not is_fox:
+				for i in 3:
+					p.spike(path[1] + Vector3(side * 0.08, 0.02 - 0.075 * i, -0.04), Vector3(side * 0.15, -0.05, -0.10), 0.055, _colors.skin_dark, c[0])
+			p.ball(hand, Vector3(0.15, 0.14, 0.15) * (1.0 if is_fox else 1.1), sock, sock_light, Basis.IDENTITY, 16)
+			for i in 3:
+				p.ball(hand + Vector3((i - 1) * 0.08, -0.05, 0.115 - 0.02 * absf(i - 1.0)), Vector3(0.05, 0.05, 0.055), sock, sock_light, Basis.IDENTITY, 10)
+			p.claws(hand + Vector3(0, -0.07, 0.15), 0.08, Vector3(0, -0.04, 0.06) if is_fox else Vector3(0, -0.06, 0.10), 0.018 if is_fox else 0.03, BONE_LIGHT)
+		"mouse":
+			p.tube(path, PackedFloat32Array([0.115, 0.10, 0.085]), c[0], c[1], 12)
+			p.cuff(path[2] + Vector3(0, 0.02, -0.01), 0.10, c[1])
+			p.ball(hand, Vector3(0.095, 0.085, 0.09), PINK, PINK.lightened(0.2), Basis.IDENTITY, 14)
+			for i in 4:
+				var tip := hand + Vector3((i - 1.5) * 0.072, -0.065 + 0.012 * absf(i - 1.5), 0.10 - 0.02 * absf(i - 1.5))
+				p.tube(PackedVector3Array([hand, tip]), PackedFloat32Array([0.036, 0.027]), PINK, PINK.lightened(0.2), 8)
+				p.ball(tip, Vector3.ONE * 0.033, PINK, PINK.lightened(0.2), Basis.IDENTITY, 8)
+		"panda":
+			var dark := _panda()
+			p.tube(path, PackedFloat32Array([0.165, 0.165, 0.15]), dark, dark.lightened(0.1), 14)
+			p.ball(hand, Vector3(0.18, 0.165, 0.175), dark, dark.lightened(0.12), Basis.IDENTITY, 16)
+			p.ball(hand + Vector3(0, -0.025, 0.14), Vector3(0.075, 0.058, 0.045), PINK, PINK.lightened(0.2), Basis.IDENTITY, 12)
+			for i in 3:
+				p.ball(hand + Vector3((i - 1) * 0.078, 0.07 - 0.012 * absf(i - 1.0), 0.137), Vector3(0.03, 0.03, 0.028), PINK, PINK.lightened(0.2), Basis.IDENTITY, 8)
+		"elephant":
+			path = PackedVector3Array([Vector3(-side * 0.08, 0.04, 0), Vector3(side * 0.11, -0.08, 0.03), Vector3(side * 0.16, -0.25, 0.08), Vector3(side * 0.16, -0.37, 0.10)])
+			p.tube(path, PackedFloat32Array([0.16, 0.165, 0.16, 0.175]), c[0], c[1], 16)
+			p.ball(path[3], Vector3(0.18, 0.085, 0.18), c[0], c[1], Basis.IDENTITY, 16)
+			for i in 2:
+				p.ball(path[1].lerp(path[2], 0.35 + 0.55 * i), Vector3(0.169, 0.017, 0.169), _colors.skin_dark, _colors.skin_dark, Basis(Vector3.BACK, side * 0.2), 16)
+			for i in 3:
+				p.ball(path[3] + Vector3((i - 1) * 0.10, -0.02, 0.155 - 0.03 * absf(i - 1.0)), Vector3(0.045, 0.05, 0.03), BONE, BONE_LIGHT, Basis(Vector3.UP, (i - 1) * 0.5), 10)
+		"lion":
+			p.tube(path, PackedFloat32Array([0.15, 0.15, 0.14]), c[0], c[1], 14)
+			for i in 7:  # a cuff of the same fur as the mane
+				var a := TAU * i / 7
+				p.spike(path[2] + Vector3(cos(a) * 0.09, 0.09, sin(a) * 0.09), Vector3(cos(a) * 0.09, -0.15, sin(a) * 0.09), 0.062, _colors.accent if i % 2 else _colors.skin_dark, _colors.accent_light if i % 2 else _colors.accent)
+			p.ball(hand, Vector3(0.18, 0.16, 0.175), c[0], c[1], Basis.IDENTITY, 16)
+			for i in 3:
+				p.ball(hand + Vector3((i - 1) * 0.095, -0.06, 0.13 - 0.02 * absf(i - 1.0)), Vector3(0.058, 0.055, 0.06), c[2], c[3], Basis.IDENTITY, 10)
+			p.claws(hand + Vector3(0, -0.08, 0.175), 0.095, Vector3(0, -0.05, 0.085), 0.026, BONE_LIGHT)
 	p.add_to(arm)
 	return true
 
@@ -581,6 +774,57 @@ func build_chest(hips: Node3D, middle: Vector3, size: Vector3) -> void:
 			for i in 3:
 				p.spike(tail[i + 1] + Vector3(0, 0.10 - 0.025 * i, 0), Vector3(0, 0.12, -0.04), 0.05, _colors.accent, _colors.accent_light)
 			p.spike(tail[4] - Vector3(0.02, 0.04, 0), Vector3(0.10, 0.24, 0.03), 0.095, _colors.accent, _colors.accent_light)
+		"fox":
+			_fur_bib(p, on_front, 3, [c[2], c[3]])
+			_bushy_tail(p, back, [Vector3(0, 0.03, 0.02), Vector3(0.10, -0.02, -0.18), Vector3(0.28, 0.02, -0.36), Vector3(0.48, 0.17, -0.44), Vector3(0.64, 0.38, -0.42), Vector3(0.71, 0.58, -0.36), Vector3(0.70, 0.74, -0.30)],
+				[0.09, 0.14, 0.19, 0.22, 0.20, 0.145, 0.08], c[0], c[1], c[2], c[3], 4)
+		"wolf":
+			_fur_bib(p, on_front, 3, [_colors.skin_dark, c[0], c[0], c[1], c[2], c[3]])
+			for side: float in [-1.0, 1.0]:  # shoulders
+				for i in 3:
+					p.spike(middle + Vector3(side * (0.70 + 0.08 * i), 0.62 - 0.24 * i, -0.25) * size, Vector3(side * 0.17, 0.03 - 0.06 * i, -0.13), 0.09, _colors.skin_dark, c[0])
+			_bushy_tail(p, back, [Vector3(0, 0.06, 0.02), Vector3(0.03, 0.10, -0.17), Vector3(0.08, 0.06, -0.36), Vector3(0.15, -0.04, -0.52), Vector3(0.22, -0.10, -0.68), Vector3(0.29, -0.08, -0.82)],
+				[0.09, 0.13, 0.165, 0.17, 0.13, 0.07], c[0], c[1], _colors.skin_dark, c[0], 3)
+		"mouse":
+			p.ball(on_front.call(0, -0.10) - Vector3(0, 0, 0.09), Vector3(size.x * 0.66, size.y * 0.68, 0.12), c[2], c[3], Basis.IDENTITY, 20)
+			for i in 5:
+				var x := (i - 2) * 0.17
+				p.ball(on_front.call(x, 0.60 - 0.3 * x * x) - Vector3(0, 0, 0.03), Vector3(0.085, 0.075, 0.065), c[2], c[3], Basis.IDENTITY, 10)
+			p.curve([back + Vector3(0, 0.03, 0.05), back + Vector3(0.10, -0.06, -0.24), back + Vector3(0.36, -0.03, -0.36), back + Vector3(0.62, 0.14, -0.26), back + Vector3(0.66, 0.40, -0.16), back + Vector3(0.50, 0.56, -0.16), back + Vector3(0.40, 0.44, -0.18)],
+				0.055, 0.016, PINK, PINK.lightened(0.2), 10)
+		"panda":
+			# A dark band over the shoulders.
+			for i in 13:
+				var a := TAU * i / 13
+				p.ball(middle + Vector3(sin(a) * 0.80, 0.56, cos(a) * 0.80) * size, Vector3(0.17, 0.145, 0.17), _panda(), _panda().lightened(0.1), Basis.IDENTITY, 14)
+			p.ball(on_front.call(0, -0.22) - Vector3(0, 0, 0.11), Vector3(size.x * 0.74, size.y * 0.62, 0.15), c[2], c[3], Basis.IDENTITY, 20)
+			p.ball(back + Vector3(0, 0.05, -0.05), Vector3.ONE * 0.14, _panda(), _panda().lightened(0.12), Basis.IDENTITY, 16)
+		"elephant":
+			for i in 9:  # a chain with a gem
+				var x := (i - 4) * 0.19
+				p.ball(on_front.call(x, 0.36 + 0.55 * x * x) - Vector3(0, 0, 0.02), Vector3.ONE * 0.045, YELLOW, YELLOW_LIGHT, Basis.IDENTITY, 10)
+			p.ball(on_front.call(0, 0.22) - Vector3(0, 0, 0.01), Vector3(0.10, 0.115, 0.05), YELLOW, YELLOW_LIGHT, Basis.IDENTITY, 16)
+			p.ball(on_front.call(0, 0.22) + Vector3(0, 0, 0.03), Vector3(0.062, 0.075, 0.04), _colors.accent, _colors.accent_light, Basis.IDENTITY, 12)
+			# A festive blanket with golden balls.
+			p.ball(middle + Vector3(0, 0.22, -0.16) * size, size * Vector3(1.02, 0.86, 0.98), _colors.accent, _colors.accent_light, Basis.IDENTITY, 26,
+				func(v: Vector3) -> Vector3: return Vector3(v.x, maxf(v.y, -0.12), v.z))
+			for i in 15:
+				var a := TAU * i / 15
+				p.ball(middle + Vector3(sin(a) * 1.03, 0.09, cos(a) * 0.99 - 0.16) * size, Vector3.ONE * 0.045, YELLOW, YELLOW_LIGHT, Basis.IDENTITY, 10)
+			p.curve([back + Vector3(0, 0.05, 0.05), back + Vector3(0.04, -0.03, -0.18), back + Vector3(0.12, -0.20, -0.26), back + Vector3(0.17, -0.27, -0.36)], 0.045, 0.024, c[0], c[1], 10)
+			for i in 4:
+				p.spike(back + Vector3(0.17, -0.27, -0.35), Vector3(0.03 + 0.035 * (i - 1.5), -0.03 - 0.02 * i, -0.13), 0.036, _colors.skin_dark, _colors.skin_dark)
+		"lion":
+			_fur_bib(p, on_front, 3, [_colors.accent, _colors.accent_light, _colors.skin_dark, _colors.accent, _colors.accent, _colors.accent_light])
+			for i in 11:  # the mane goes around the shoulders
+				var a := lerpf(PI * 0.42, PI * 1.58, i / 10.0)
+				p.spike(middle + Vector3(sin(a) * 0.70, 0.62, cos(a) * 0.70) * size, Vector3(sin(a) * 0.20, -0.17, cos(a) * 0.20), 0.12, _colors.skin_dark if i % 2 else _colors.accent, _colors.accent if i % 2 else _colors.accent_light)
+			var tail: Array[Vector3] = [back + Vector3(0, 0.05, 0.05), back + Vector3(-0.08, -0.02, -0.24), back + Vector3(-0.30, 0.03, -0.40), back + Vector3(-0.52, 0.25, -0.38), back + Vector3(-0.56, 0.48, -0.30)]
+			p.curve(tail, 0.066, 0.046, c[0], c[1])
+			for i in 8:
+				var a := TAU * i / 8
+				p.spike(tail[4] + Vector3(cos(a) * 0.03, -0.03, sin(a) * 0.03), Vector3(cos(a) * 0.11, 0.21, sin(a) * 0.11), 0.075, _colors.accent if i % 2 else _colors.skin_dark, _colors.accent_light if i % 2 else _colors.accent)
+			p.spike(tail[4], Vector3(-0.01, 0.30, 0.01), 0.09, _colors.accent, _colors.accent_light)
 	p.add_to(hips)
 
 
@@ -592,6 +836,23 @@ func _fur_bib(p: AnimalPainter, on_front: Callable, rows: int, fur: Array) -> vo
 			var x := (i - (count - 1) * 0.5) * 0.24
 			var k := row * 2 % fur.size()
 			p.spike(on_front.call(x, 0.66 - 0.16 * absf(x) - 0.20 * row) - Vector3(0, 0, 0.03), Vector3(x * 0.14, -0.18, 0.09), 0.08, fur[k], fur[k + 1])
+
+
+## A row of thick balls with pointed fur. The last ones have the colours of the tip.
+func _bushy_tail(p: AnimalPainter, back: Vector3, bone: Array, thick: Array, low: Color, high: Color, tip: Color, tip_light: Color, tip_from: int) -> void:
+	for i in bone.size():
+		var r: float = thick[i]
+		var is_tip := i >= tip_from
+		p.ball(back + bone[i], Vector3.ONE * r, tip if is_tip else low, tip_light if is_tip else high, Basis.IDENTITY, 16)
+		if i == 0:
+			continue
+		var way: Vector3 = (bone[mini(i + 1, bone.size() - 1)] - bone[i - 1]).normalized()
+		var across := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+		for k in 5:
+			var out := across.rotated(way, TAU * k / 5.0 + i)
+			p.spike(back + bone[i] + out * r * 0.62, out * r * 0.62 + way * 0.17, r * 0.45, tip if is_tip else low, tip_light if is_tip else high)
+	var end: Vector3 = (bone[-1] - bone[-2]).normalized()
+	p.spike(back + bone[-1], end * 0.20, thick[-1] * 0.9, tip, tip_light)
 
 
 # --- feet ---
@@ -685,6 +946,46 @@ func build_foot(leg: Node3D, side: float) -> bool:
 			p.spike(Vector3(0, -0.08, -0.15), Vector3(0, 0.08, -0.17), 0.055, _colors.accent, _colors.accent_light)
 			for i in 2:
 				p.ball(Vector3(x, -0.005 - 0.045 * i, 0.17 + 0.09 * i), Vector3(0.11, 0.04, 0.06), _colors.accent, _colors.accent_light, Basis(Vector3.RIGHT, 0.6), 12)
+		"fox", "wolf":
+			var is_fox: bool = _equip.feet == "fox"
+			var sock: Color = _stripes() if is_fox else c[2]
+			var sock_light: Color = _colors.skin_dark if is_fox else c[3]
+			p.ball(Vector3(x, -0.13, 0.10), Vector3(0.20, 0.12, 0.27) if is_fox else Vector3(0.225, 0.13, 0.28), sock, sock_light, Basis.IDENTITY, 16)
+			for i in 7:
+				var a := TAU * i / 7
+				p.spike(Vector3(cos(a) * 0.12, 0.04, sin(a) * 0.12), Vector3(cos(a) * 0.09, -0.14, sin(a) * 0.09), 0.075, c[0], c[1])
+			for i in 3:
+				p.ball(Vector3(x + (i - 1) * 0.115, -0.15, 0.335 - 0.045 * absf(i - 1.0)), Vector3(0.065, 0.06, 0.075), sock, sock_light, Basis.IDENTITY, 10)
+			p.claws(Vector3(x, -0.16, 0.39), 0.115, Vector3(0, -0.025, 0.06) if is_fox else Vector3(0, -0.035, 0.11), 0.02 if is_fox else 0.032, BONE_LIGHT)
+		"mouse":
+			p.cuff(Vector3(0, -0.05, 0.01), 0.15, c[1])
+			p.ball(Vector3(x, -0.155, 0.15), Vector3(0.12, 0.075, 0.27), PINK, PINK.lightened(0.2), Basis.IDENTITY, 16)
+			for i in 4:
+				var toe := Vector3(x + (i - 1.5) * 0.085, -0.165, 0.42 - 0.025 * absf(i - 1.5))
+				p.tube(PackedVector3Array([Vector3(x + (i - 1.5) * 0.05, -0.155, 0.28), toe]), PackedFloat32Array([0.042, 0.034]), PINK, PINK.lightened(0.2), 8)
+				p.ball(toe, Vector3.ONE * 0.041, PINK, PINK.lightened(0.2), Basis.IDENTITY, 8)
+		"panda":
+			var dark := _panda()
+			p.ball(Vector3(0, -0.03, 0), Vector3(0.205, 0.21, 0.21), dark, dark.lightened(0.1), Basis.IDENTITY, 14)
+			p.ball(Vector3(x, -0.11, 0.12), Vector3(0.235, 0.155, 0.24), dark, dark.lightened(0.12), Basis.IDENTITY, 16)
+			# Soles that look forward.
+			p.ball(Vector3(x, -0.12, 0.315), Vector3(0.10, 0.075, 0.055), PINK, PINK.lightened(0.2), Basis.IDENTITY, 12)
+			for i in 3:
+				p.ball(Vector3(x + (i - 1) * 0.10, -0.015 - 0.018 * absf(i - 1.0), 0.295 - 0.02 * absf(i - 1.0)), Vector3(0.036, 0.036, 0.034), PINK, PINK.lightened(0.2), Basis.IDENTITY, 8)
+		"elephant":
+			p.tube(PackedVector3Array([Vector3(0, 0.05, 0), Vector3(x, -0.07, 0.03), Vector3(x, -0.18, 0.05)]), PackedFloat32Array([0.19, 0.205, 0.235]), c[0], c[1], 18)
+			p.ball(Vector3(x, -0.165, 0.05), Vector3(0.24, 0.06, 0.245), c[0], c[1], Basis.IDENTITY, 18)
+			for i in 3:
+				p.ball(Vector3(x + (i - 1) * 0.125, -0.165, 0.265 - 0.04 * absf(i - 1.0)), Vector3(0.056, 0.05, 0.035), BONE, BONE_LIGHT, Basis(Vector3.UP, (i - 1) * 0.45), 10)
+			p.ball(Vector3(x, -0.03, 0.02), Vector3(0.212, 0.018, 0.212), _colors.skin_dark, _colors.skin_dark, Basis.IDENTITY, 16)
+		"lion":
+			p.ball(Vector3(x, -0.125, 0.10), Vector3(0.24, 0.135, 0.285), c[0], c[1], Basis.IDENTITY, 16)
+			for i in 8:
+				var a := TAU * i / 8
+				p.spike(Vector3(cos(a) * 0.11, 0.05, sin(a) * 0.11), Vector3(cos(a) * 0.12, -0.13, sin(a) * 0.12), 0.08, _colors.accent if i % 2 else _colors.skin_dark, _colors.accent_light if i % 2 else _colors.accent)
+			for i in 3:
+				p.ball(Vector3(x + (i - 1) * 0.13, -0.15, 0.345 - 0.045 * absf(i - 1.0)), Vector3(0.074, 0.066, 0.08), c[2], c[3], Basis.IDENTITY, 10)
+			p.claws(Vector3(x, -0.16, 0.40), 0.13, Vector3(0, -0.035, 0.09), 0.028, BONE_LIGHT)
 	p.add_to(leg)
 	return true
 

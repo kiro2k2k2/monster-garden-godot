@@ -68,7 +68,7 @@ func _run() -> void:
 	flat.material = material
 	border_view.add_child(flat)
 
-	var ids: Array = rules.fruits.keys() + rules.treasures.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove"]
+	var ids: Array = rules.fruits.keys() + rules.treasures.keys() + rules.brushes.keys() + ["egg_basic", "egg_light", "egg_dark", "coin", "heart", "heart_broken", "halo", "horns", "crown", "hand", "glove", "mystery_chest"]
 	for animal: String in ["injector"] + rules.animals_to_wear.keys():
 		ids.append("dna_" + animal)
 	for kind: String in ["run", "climb", "swim", "fly", "chest", "relic", "rest", "boss", "special"]:
@@ -84,10 +84,13 @@ func _run() -> void:
 		if id in ["monkeystaff", "fireorb", "rockorb", "moonorb", "hand", "glove", "heart", "heart_broken", "horns"] or id.begins_with("relic_") or id.begins_with("stop_") and id != "stop_chest":
 			model.rotation.y = 0.0
 		var box := AABB()
-		for part: Node in [model] + model.get_children():
+		model.process_mode = Node.PROCESS_MODE_DISABLED
+		for part: Node in [model] + model.find_children("*", "MeshInstance3D", true, false):
 			if part is MeshInstance3D:
-				box = part.get_aabb() if box.size == Vector3.ZERO else box.merge(part.get_aabb())
-		var middle := model.basis * box.get_center()
+				var place: Transform3D = model.global_transform.affine_inverse() * part.global_transform
+				var own: AABB = Transform3D(Basis.from_scale(model.scale)) * place * part.get_aabb()
+				box = own if box.size == Vector3.ZERO else box.merge(own)
+		var middle := Basis(Vector3.UP, model.rotation.y) * box.get_center()
 		var radius := maxf(box.size.x, box.size.y) * 0.5
 		camera.position = middle + Vector3(0, 0.25, 1).normalized() * radius * 7.4
 		camera.look_at(middle)

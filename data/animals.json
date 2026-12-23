@@ -13,5 +13,11 @@
 	{ "id": "griffin", "name": { "en": "Griffin", "de": "Greif" }, "needs": ["run", "climb", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
 	{ "id": "duck", "name": { "en": "Duck", "de": "Ente" }, "needs": ["run", "swim", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
 	{ "id": "squirrel", "name": { "en": "Flying Squirrel", "de": "Flughörnchen" }, "needs": ["climb", "swim", "fly"], "step": 10, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
-	{ "id": "dragon", "name": { "en": "Dragon", "de": "Drache" }, "needs": ["run", "climb", "swim", "fly"], "step": 20, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] }
+	{ "id": "dragon", "name": { "en": "Dragon", "de": "Drache" }, "needs": ["run", "climb", "swim", "fly"], "step": 20, "parts": ["ears", "face", "arms", "chest", "feet", "wings"] },
+	{ "id": "fox", "name": { "en": "Fox", "de": "Fuchs" }, "needs": [], "hidden": "rare", "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "wolf", "name": { "en": "Wolf", "de": "Wolf" }, "needs": [], "hidden": "rare", "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "mouse", "name": { "en": "Mouse", "de": "Maus" }, "needs": [], "hidden": "rare", "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "panda", "name": { "en": "Panda", "de": "Panda" }, "needs": [], "hidden": "epic", "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "elephant", "name": { "en": "Elephant", "de": "Elefant" }, "needs": [], "hidden": "epic", "parts": ["ears", "face", "arms", "chest", "feet"] },
+	{ "id": "lion", "name": { "en": "Lion", "de": "Löwe" }, "needs": [], "hidden": "legendary", "parts": ["ears", "face", "arms", "chest", "feet"] }
 ]
