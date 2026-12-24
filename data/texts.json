@@ -552,8 +552,8 @@
     "de": "Was kann drin sein?"
   },
   "chest_list_note": {
-    "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count} to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing parts in Soul Link.",
-    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Teile in der Seelenverbindung frei."
+    "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count}% to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing parts in Soul Link.",
+    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} % auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Teile in der Seelenverbindung frei."
   },
   "chest_brushes": {
     "en": "{count} random brushes",
@@ -600,8 +600,8 @@
     "de": "Verborgene Seelen"
   },
   "hidden_note": {
-    "en": "Found in the mystery chest, or unlocked with shards. You get shards when you find a part of a complete animal. +{count} to Run, Climb, Swim and Fly per worn part.",
-    "de": "Aus der geheimnisvollen Truhe oder mit Splittern. Splitter gibt es, wenn du ein Teil eines schon kompletten Tiers findest. +{count} auf alle vier Fähigkeiten pro getragenem Teil."
+    "en": "Found in the mystery chest, or unlocked with shards. You get shards when you find a part of a complete animal. +{count}% to Run, Climb, Swim and Fly per worn part.",
+    "de": "Aus der geheimnisvollen Truhe oder mit Splittern. Splitter gibt es, wenn du ein Teil eines schon kompletten Tiers findest. +{count} % auf alle vier Fähigkeiten pro getragenem Teil."
   },
   "hidden_locked": {
     "en": "{animal} is a hidden soul. Look for it in the mystery chest or unlock it with shards.",
@@ -636,8 +636,8 @@
     "de": "{animal} ist komplett! Alle deine Monster können es tragen."
   },
   "codex_hidden_text": {
-    "en": "Mystery chest or shards, {parts} parts. +{count} to Run, Climb, Swim and Fly per worn part",
-    "de": "Geheimnisvolle Truhe oder Splitter, {parts} Teile. +{count} auf alle vier Fähigkeiten pro getragenem Teil"
+    "en": "Mystery chest or shards, {parts} parts. +{count}% to Run, Climb, Swim and Fly per worn part",
+    "de": "Geheimnisvolle Truhe oder Splitter, {parts} Teile. +{count} % auf alle vier Fähigkeiten pro getragenem Teil"
   },
   "rarity_rare": {
     "en": "rare",

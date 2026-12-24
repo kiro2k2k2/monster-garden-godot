@@ -65,10 +65,13 @@ func worn(animal: String) -> int:
 	return equip.values().count(animal)
 
 
-## What the worn hidden souls add to run, climb, swim and fly. It is never a part of the
-## stats, so it is gone when the parts come off.
-func hidden_bonus() -> float:
-	return float(Rules.data.mystery_chest.stats_per_part) * equip.values().filter(func(animal: String) -> bool: return animal in Rules.hidden_animals).size()
+## What the worn hidden souls add to this stat, a percentage of the monster's own value. It
+## is never a part of the stats, so it is gone when the parts come off.
+func hidden_bonus(stat: String) -> float:
+	if stat == "stamina":
+		return 0.0
+	var worn_parts := equip.values().filter(func(animal: String) -> bool: return animal in Rules.hidden_animals).size()
+	return stats[stat] * Rules.data.mystery_chest.percent_per_part * worn_parts / 100.0
 
 
 func can_wear(slot: String, animal: String) -> bool:

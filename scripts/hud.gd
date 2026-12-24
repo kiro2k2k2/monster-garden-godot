@@ -488,8 +488,8 @@ func _fill_monster_panel() -> void:
 		row[1].max_value = Rules.data.stats.stamina_max if stat == "stamina" else maxf(10.0, ceilf(most * 1.2 / 5.0) * 5.0)
 		row[1].value = value
 		row[2].text = Rules.number(value)
-		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + (monster.hidden_bonus() if stat != "stamina" else 0.0)
-		row[3].text = "+" + Rules.number(boost) if boost > 0.0 else ""
+		var boost := Rules.shown_boost(Rules.alignment_boost(monster, stat)) + monster.hidden_bonus(stat)
+		row[3].text = Rules.bonus(boost)
 	_love_name.text = Rules.text("love" if monster.love >= 0.0 else "hate")
 	_love_bar.value = absf(monster.love)
 	_love_label.text = str(roundi(monster.love))
@@ -1058,7 +1058,7 @@ func _add_hidden_title() -> void:
 	var title := _label(Rules.text("hidden_souls"), "TitleLabel")
 	title.add_theme_font_size_override("font_size", 20)
 	words.add_child(title)
-	var note := _label(Rules.text("hidden_note", {"count": int(Rules.data.mystery_chest.stats_per_part)}), "SmallLabel")
+	var note := _label(Rules.text("hidden_note", {"count": int(Rules.data.mystery_chest.percent_per_part)}), "SmallLabel")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 430
 	words.add_child(note)
@@ -1128,7 +1128,7 @@ func _open_chest_list() -> void:
 	var rule: Dictionary = Rules.data.mystery_chest
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 6)
-	var note := _paragraph(Rules.text("chest_list_note", {"count": int(rule.stats_per_part), "brushes": int(rule.brushes)}))
+	var note := _paragraph(Rules.text("chest_list_note", {"count": int(rule.percent_per_part), "brushes": int(rule.brushes)}))
 	note.theme_type_variation = "SmallLabel"
 	note.custom_minimum_size.x = 640
 	lines.add_child(note)

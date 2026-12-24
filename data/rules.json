@@ -11,7 +11,7 @@
   "love": { "min": -100, "max": 100, "start": 0, "hearts_float_from": 50, "small_sign_from": 40, "big_sign_from": 80, "hate_aura_from": 50, "hate_aura_full": 60 },
   "punish": { "love": -5, "coins": 5 },
   "mystery_chest": {
-    "price": 250, "brushes": 2, "stats_per_part": 1,
+    "price": 250, "brushes": 2, "percent_per_part": 1,
     "chances": { "rare": 100, "epic": 27, "legendary": 7 }
   },
   "shards": {

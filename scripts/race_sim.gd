@@ -212,7 +212,7 @@ func speed_of(value: float) -> float:
 ## A stat of the player with everything that counts in this race.
 func stat_value(stat: String) -> float:
 	var from := "run" if stat == "climb" and effects.has("wall") else stat
-	return player.data.stats[from] + player.data.hidden_bonus() + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
+	return player.data.stats[from] + player.data.hidden_bonus(from) + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
 
 
 func is_thunder_on() -> bool:

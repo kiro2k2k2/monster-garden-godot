@@ -72,6 +72,13 @@ func number(value: float) -> String:
 	return "%d" % int(rounded) if is_equal_approx(rounded, roundf(rounded)) else "%.1f" % rounded
 
 
+## A bonus beside a stat, or nothing. Very small ones have two digits: "+0.02".
+func bonus(value: float) -> String:
+	if value < 0.005:
+		return ""
+	return "+" + ("%.2f" % value if value < 0.05 else number(value))
+
+
 ## Rounds like Math.round(x * 10) / 10 in the browser game.
 func one_digit(value: float) -> float:
 	return floorf(value * 10.0 + 0.5) / 10.0

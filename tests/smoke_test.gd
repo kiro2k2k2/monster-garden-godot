@@ -610,23 +610,29 @@ func _check_mystery_chest() -> void:
 	_check("epic ones give 5 shards, rare ones 3", _game._find_soul("panda").get("shards") == 5 and _game._find_soul("fox").get("shards") == 3 and _game.shards == 16)
 	await _check_shards(hud)
 
+	var own: Dictionary = data.stats
+	data.stats = {"run": 1.0, "climb": 20.0, "swim": 100.0, "fly": 250.0, "stamina": 5.0}
 	var stats: Dictionary = data.stats.duplicate()
 	var none: Array[String] = []
 	var track: Array[String] = ["run", "climb", "swim", "fly"]
 	var sim: RefCounted = load("res://scripts/race_sim.gd").new(track, data, none, "run", 0)
 	var plain: Array = track.map(sim.stat_value)
-	_check("a found soul can be worn without any points", _game.wear(data, "ears", "lion") and data.hidden_bonus() == 1.0)
+	_check("a found soul can be worn without any points", _game.wear(data, "ears", "lion") and is_equal_approx(data.hidden_bonus("swim"), 1.0) and is_equal_approx(data.hidden_bonus("run"), 0.01))
 	_check("a soul that was not found can't", not _game.wear(data, "arms", "fox"))
 	_game.wear_all(data, "lion")
 	var worn: Array = track.map(sim.stat_value)
-	_check("five worn parts give +5 to all four stats in a race", data.hidden_bonus() == 5.0 and range(4).all(func(i: int) -> bool: return is_equal_approx(worn[i], plain[i] + 5.0)))
+	_check("five worn parts give 5% of its own value to every stat but stamina in a race", data.hidden_bonus("stamina") == 0.0 and range(4).all(func(i: int) -> bool: return is_equal_approx(worn[i], plain[i] + stats[track[i]] * 0.05)))
+	var climber: RefCounted = load("res://scripts/race_sim.gd").new(track, data, ["shadow"] as Array[String], "climb", 0)
+	_check("with the Shadow Scroll climbing gets the bonus of the run stat", is_equal_approx(climber.stat_value("climb"), climber.stat_value("run")))
+	_check("small bonuses are shown too", [0.0, 0.01, 0.02, 0.05, 1.0, 12.5].map(_rules.bonus) == ["", "+0.01", "+0.02", "+0.1", "+1", "+12.5"])
 	_check("the own stats don't change", data.stats == stats)
 	var other: Object = load("res://scripts/monster_data.gd").from_save(JSON.parse_string(JSON.stringify(data.to_save())))
 	_check("worn hidden parts are saved", other.equip == data.equip)
 	_game.save()
 	_check("found souls are in the save file", JSON.parse_string(FileAccess.get_file_as_string(SAVE)).get("hidden_souls", {}).get("lion") == 5.0)
 	data.equip.clear()
-	_check("without the parts the bonus is gone", data.hidden_bonus() == 0.0 and track.map(sim.stat_value) == plain and data.stats == stats)
+	_check("without the parts the bonus is gone", data.hidden_bonus("run") == 0.0 and track.map(sim.stat_value) == plain and data.stats == stats)
+	data.stats = own
 	var rivals := true
 	for i in 40:
 		for racer: RefCounted in load("res://scripts/race_sim.gd").new(track, data, none, "main", 3).racers.slice(1):
@@ -1054,7 +1060,7 @@ func _check_rival_strength() -> void:
 	var bonuses: Array[String] = ["crest", "wind", "trident"]
 	monster.align = 100.0
 	monster.equip = {"ears": _rules.hidden_animals[0]}
-	good = absf(strength.call(bonuses, "boss", 8, 1) / before - 1.0) < 0.03 and monster.hidden_bonus() > 0.0
+	good = absf(strength.call(bonuses, "boss", 8, 1) / before - 1.0) < 0.03 and monster.hidden_bonus("run") > 0.0
 	monster.align = 0.0
 	monster.equip = {}
 	_check("relics, worn parts and alignment never make rivals stronger", good)
