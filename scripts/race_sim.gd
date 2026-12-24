@@ -78,16 +78,23 @@ func _init(parts: Array[String], monster: MonsterData, relics: Array[String], ma
 
 ## The DNA that the rivals of a race are made from, before the numbers of the world and the
 ## race. It fits the permanent stats of the player at this moment: relics, worn parts and the
-## alignment never count. The stats this track needs count a bit more, strong monsters get
-## a small advantage, and every world has a minimum.
+## alignment never count. A stat far above the other three counts only up to a limit. The
+## stats this track needs count a bit more, strong monsters get a small advantage, and
+## every world has a minimum.
 static func reference_dna(stats: Dictionary, parts: Array[String], world: Dictionary) -> float:
 	var rule: Dictionary = Rules.data.race.rivals.reference
+	var all := 0.0
+	for stat in MapRun.RACE_KINDS:
+		all += stats[stat]
+	var counted := {}
 	var average := 0.0
 	for stat in MapRun.RACE_KINDS:
-		average += stats[stat] / MapRun.RACE_KINDS.size()
+		var others: float = (all - stats[stat]) / (MapRun.RACE_KINDS.size() - 1)
+		counted[stat] = minf(stats[stat], others * rule.most_of_others)
+		average += counted[stat] / MapRun.RACE_KINDS.size()
 	var on_track := 0.0
 	for part in parts:
-		on_track += stats[part] / parts.size()
+		on_track += counted[part] / parts.size()
 	var advantage: float = rule.most_advantage * maxf(0.0, average - 1.0) / (average + rule.advantage_slowness)
 	return maxf(lerpf(average, on_track, rule.track_share) * (1.0 - advantage), world.least_dna)
 
@@ -96,12 +103,14 @@ func _add_rivals(main: String, row: int, difficulty: String) -> void:
 	var is_boss := main == "boss"
 	var costumes := _boss_costumes() if is_boss else []
 	var rule: Dictionary = _rule.rivals
+	# A world can have its own numbers for the boss.
+	var boss_strength: float = _world.get("boss_strength", {}).get(difficulty, Rules.data.map.boss[difficulty].strength)
 	var reference := reference_dna(player.data.stats, track.parts, _world)
 	var names: Array = rule.names.duplicate()
 	names.shuffle()
 	for i in int(rule.count):
 		var racer := Racer.new()
-		var strength: float = reference * ((Rules.data.map.boss[difficulty].strength if is_boss else rule.strength + rule.stronger_per_row * row) + randf_range(-0.5, 0.5) * rule.spread) * _world.rivals
+		var strength: float = reference * ((boss_strength if is_boss else rule.strength + rule.stronger_per_row * row) + randf_range(-0.5, 0.5) * rule.spread) * _world.rivals
 		for stat in MapRun.RACE_KINDS:
 			var focus: float = 1.0 if is_boss else (rule.main_stat if stat in MapRun.stats_of(main) else rule.other_stats)
 			racer.base[stat] = speed_of(strength * focus * (1.0 + randf_range(-0.5, 0.5) * rule.luck))

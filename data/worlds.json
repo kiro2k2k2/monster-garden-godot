@@ -19,7 +19,7 @@
 	},
 	{
 		"id": "moon", "name": { "en": "Moon Island", "de": "Mond Insel" }, "skills": 4,
-		"rivals": 1.35, "least_dna": 25, "chase": { "from": 0.2, "until": 0.1 }, "coins": 2.5, "dna_quality": { "light": 20, "medium": 50, "heavy": 30 },
+		"rivals": 1.35, "least_dna": 25, "boss_strength": { "normal": 1.0 }, "chase": { "from": 0.2, "until": 0.1 }, "coins": 2.5, "dna_quality": { "light": 20, "medium": 50, "heavy": 30 },
 		"treasure": "moonorb", "costumes": [1, 4], "costume_needs": [4, 3],
 		"special": { "stats": 1.0, "weakest": 4, "coins": [70, 75], "wild_chance": 1.0 }
 	}

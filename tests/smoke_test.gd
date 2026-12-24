@@ -1020,10 +1020,14 @@ func _check_rival_strength() -> void:
 	for row: Array in [[1.0, 1.0], [21.0, 19.425], [100.0, 87.521]]:
 		good = good and absf(sims.reference_dna(even.call(row[0]), all, worlds[0]) - row[1]) < 0.001
 	_check("strong monsters get a small advantage, never more than 15%", good and sims.reference_dna(even.call(1e6), all, worlds[0]) >= 850000.0)
-	# Average 25. Three parts run and one swim: 0.75 * 70 + 0.25 * 10 = 55, so 0.6 * 25 + 0.4 * 55 = 37.
-	var uneven := {"run": 70.0, "climb": 10.0, "swim": 10.0, "fly": 10.0, "stamina": 7.0}
+	# Average 25. Three parts run and one swim: 0.75 * 31 + 0.25 * 23 = 29, so 0.6 * 25 + 0.4 * 29 = 26.6.
+	var uneven := {"run": 31.0, "climb": 23.0, "swim": 23.0, "fly": 23.0, "stamina": 7.0}
 	var mix: Array[String] = ["run", "swim", "run", "run"]
-	_check("the stats of the track count 40%, by their number of parts", is_equal_approx(sims.reference_dna(uneven, mix, worlds[0]), 37.0 * (1.0 - 0.15 * 24.0 / 44.0)))
+	_check("the stats of the track count 40%, by their number of parts", is_equal_approx(sims.reference_dna(uneven, mix, worlds[0]), 26.6 * (1.0 - 0.15 * 24.0 / 44.0)))
+	# The other three have 25 on average, so 80 counts as 37.5. That makes an average of 28.125.
+	var special := {"run": 80.0, "climb": 20.0, "swim": 25.0, "fly": 30.0, "stamina": 7.0}
+	_check("one strong stat counts only up to 1.5 times the other three", is_equal_approx(sims.reference_dna(special, all, worlds[0]), 28.125 * (1.0 - 0.15 * 27.125 / 47.125))
+		and is_equal_approx(sims.reference_dna(special.merged({"run": 200.0}, true), mix, worlds[0]), sims.reference_dna(special, mix, worlds[0])) and special.run == 80.0)
 	good = true
 	for i in 4:
 		good = good and sims.reference_dna(even.call(1.0), all, worlds[i]) == [1.0, 5.0, 12.0, 25.0][i] and sims.reference_dna(even.call(100.0), all, worlds[i]) > 87.0
@@ -1043,9 +1047,9 @@ func _check_rival_strength() -> void:
 	good = true
 	for world in [1, 2, 3, 4]:
 		var base: float = sims.reference_dna(monster.stats, all, worlds[world - 1]) * [1.0, 1.1, 1.22, 1.35][world - 1]
-		good = good and absf(strength.call(none, "boss", 8, world) / (base * 1.08) - 1.0) < 0.02
+		good = good and absf(strength.call(none, "boss", 8, world) / (base * (1.0 if world == 4 else 1.08)) - 1.0) < 0.02
 		good = good and absf(strength.call(none, "run+climb+swim+fly", 5, world) / (base * 1.08 * (0.84 + 0.017 * 5)) - 1.0) < 0.02
-	_check("races and bosses use reference x world x race", good)
+	_check("races and bosses use reference x world x race, the last boss is a bit weaker", good)
 	var before: float = strength.call(none, "boss", 8, 1)
 	var bonuses: Array[String] = ["crest", "wind", "trident"]
 	monster.align = 100.0
