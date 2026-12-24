@@ -58,13 +58,15 @@
     "race": { "coins": [12, 10, 8], "bonus_chance": 0.35, "bonus_coins": [3, 8], "relic_chance": [0.3, 0.2, 0.1], "green": 0.7, "blue": 0.24, "purple": 0.06 },
     "boss": { "normal": { "strength": 1.08, "coins": 3, "egg": 0.25 }, "hard": { "strength": 1.2, "coins": 4, "egg": 0.4 }, "vhard": { "strength": 1.35, "coins": 5, "egg": 0.65 }, "extreme": { "strength": 1.5, "coins": 7, "egg": 1.0 } },
     "special": { "parts": 8, "weakest_bonus": 10, "align": 96 },
-    "mini_race": { "parts": 5, "dna_quality": ["heavy", "medium", "light"] },
+    "shop": { "swaps": 4, "relic_price": 50 },
     "lost_love": 1, "lost_love_all_lives": 2
   },
   "race": {
     "part_length": 30, "wall": { "before": 7, "height": 16, "after": 7 },
     "speed": { "base": 2, "factor": 1.1 },
     "countdown": 3.2, "fast_forward": 2.2, "longest_wait": 14, "stamina_drops_every": 10,
+    "start": { "dash_from": 2.0, "perfect_from": 1.0, "perfect_share": 0.2, "perfect_boost": 0.3 },
+    "first": { "parts": ["run", "climb", "swim", "fly"], "rival_speed": 0.85, "rival_costume": "duck", "prize": "rare" },
     "nitro": { "boost": 0.3, "seconds": 3, "most_from_stamina": 6 },
     "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
     "rivals": {
@@ -76,6 +78,7 @@
     "chase": { "from": 0.1, "until": 0.05 },
     "relics": { "slow": 0.2, "gas_every": 5, "gas_seconds": 1, "storm_seconds": 2, "thunder_seconds": 2, "thunder_boost": 0.15, "cloud_dash": 0.1, "gust": 0.5 }
   },
+  "achievements": { "easy": 10, "middle": 25, "hard": 50 },
   "cheat_lock": { "salt": "48a0c26b6bd984fe1277601b72a92ea5", "rounds": 20000, "hash": "236525987fad36d133ce42085d9c76df5e3bd8ba82609b11b9d9c7ebc14238c3" },
   "test_gifts": { "chest_coins": 5000, "shards": 50, "coins": 50, "eggs": 1, "dna": 3, "max_stat": 50, "all_parts_stat": 120 }
 }

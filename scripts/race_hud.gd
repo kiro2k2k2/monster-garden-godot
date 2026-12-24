@@ -16,6 +16,9 @@ var _names: VBoxContainer
 var _place: Label
 var _big: Label
 var _big_tween: Tween
+## Fills up while the countdown runs.
+var start_meter := StartMeter.new()
+var _popup: Label
 var _terrain: Dictionary = {}  # icon, name, speed, stat, state
 var _nitro: Array = []  # button, bar, value
 var _dash: Array = []
@@ -62,6 +65,23 @@ func setup(sim: RaceSim) -> void:
 	_big.offset_bottom = 230
 	_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_big.modulate.a = 0.0
+	_popup = _outlined("", 36 if Phone.is_phone else 44)
+	_root.add_child(_popup)
+	_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_popup.offset_left = -400
+	_popup.offset_right = 400
+	_popup.offset_top = 78 if Phone.is_phone else 222
+	_popup.offset_bottom = _popup.offset_top + 60
+	_popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_popup.hide()
+	_root.add_child(start_meter)
+	start_meter.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	var high := 190.0 if Phone.is_phone else 260.0
+	start_meter.offset_left = 150 if Phone.is_phone else 200
+	start_meter.offset_right = start_meter.offset_left + 46
+	start_meter.offset_top = -high / 2.0 - 10.0
+	start_meter.offset_bottom = high / 2.0 - 10.0
+	start_meter.hide()
 	_build_toast()
 	refresh(1.0, false)
 	for part in _only_racing:
@@ -110,7 +130,7 @@ func _build_right() -> void:
 	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_build_terrain(column)
-	if not Game.run.relics.is_empty():
+	if not _sim.relics.is_empty():
 		_build_relics(column)
 
 
@@ -124,10 +144,10 @@ func _build_relics(column: Control) -> void:
 		lines.add_child(_label(Rules.text("relics"), "SmallLabel"))
 	var grid := GridContainer.new()
 	# Many relics are a bit smaller, so on a phone they stay above the dash button.
-	var is_full := Game.run.relics.size() > 8
+	var is_full := _sim.relics.size() > 8
 	grid.columns = 6 if is_full else 4
 	lines.add_child(grid)
-	for id in Game.run.relics:
+	for id in _sim.relics:
 		var icon := _icon("relic_" + id, 31 if is_full else 44)
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		if not Phone.is_touch:
@@ -347,6 +367,22 @@ func big_text(text: String, seconds: float) -> void:
 	_big_tween.tween_property(_big, "modulate:a", 0.0, 0.2)
 
 
+## The answer to a press during the countdown: "dash" or "perfect".
+func show_start_press(what: String) -> void:
+	start_meter.hold()
+	_popup.text = Rules.text("start_" + what)
+	_popup.add_theme_color_override("font_color", Color("#ff6a4a") if what == "perfect" else Color("#8fe0ff"))
+	_popup.pivot_offset = _popup.size / 2.0
+	_popup.scale = Vector2.ONE * 0.4
+	_popup.modulate.a = 1.0
+	_popup.show()
+	var tween := create_tween()
+	tween.tween_property(_popup, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(1.5)
+	tween.tween_property(_popup, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(_popup.hide)
+
+
 # --- keys ---
 
 static func key_name(what: String) -> String:
@@ -424,11 +460,17 @@ func show_race() -> void:
 	_asks_key = ""
 	for part in _only_racing:
 		part.show()
+	start_meter.show()
 
 
-func show_intro(title: String) -> void:
+## The first race of a new player can't be left.
+func show_intro(title: String, is_first := false) -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
+	if is_first:
+		var words := _paragraph(Rules.text("first_race_text", {"rival": _sim.racers[1].data.name, "name": _sim.player.data.name}))
+		words.custom_minimum_size.x = 480
+		lines.add_child(words)
 	_track_row(lines, _sim.track.parts)
 	var counts := GridContainer.new()
 	counts.columns = 3
@@ -444,6 +486,9 @@ func show_intro(title: String) -> void:
 	for racer in _sim.racers:
 		if racer.is_champion:
 			lines.add_child(_label(Rules.text("race_against", {"name": racer.data.name}), ""))
+	var start_help := _paragraph(Rules.text("start_help"))
+	start_help.custom_minimum_size.x = 480
+	lines.add_child(start_help)
 	var help := _paragraph(Rules.text("race_help", {"nitro": "%.0f" % _sim.nitro_max, "dash": "%.1f" % _sim.dash_cooldown}))
 	help.theme_type_variation = "SmallLabel"
 	help.custom_minimum_size.x = 480
@@ -459,5 +504,8 @@ func show_intro(title: String) -> void:
 		keys.add_child(button)
 		_key_buttons[what] = button
 	_show_keys()
-	_open_window(title, lines, [["back", back_wanted.emit], ["start", start_wanted.emit]], true)
+	var actions := [["start", start_wanted.emit]]
+	if not is_first:
+		actions.push_front(["back", back_wanted.emit])
+	_open_window(title, lines, actions, true)
 	_must_answer = true

@@ -43,18 +43,23 @@ var dash_cooldown := 6.0
 var dash_ready := 0.0
 ## What the relics do, effect -> strength. For a stat it is what they add to it.
 var effects: Dictionary = {}
+## The ones the player has in this race.
+var relics: Array[String] = []
 
 ## The numbers of the island, see worlds.json.
 var _world: Dictionary
 var _rule: Dictionary = Rules.data.race
 var _next_gas := 0.0
+## How much faster the dash of the player is that runs now.
+var _dash_boost := 0.0
 
 
 ## "main" is the kind of the race, like "run" or "run+swim", and "row" its row on the map: later rivals are stronger.
-## It can also be "boss", with a difficulty, or "special".
-func _init(parts: Array[String], monster: MonsterData, relics: Array[String], main: String, row: int, difficulty := "normal", world := 1) -> void:
+## It can also be "boss", with a difficulty, "special", or "first" for the first race of a new player.
+func _init(parts: Array[String], monster: MonsterData, own_relics: Array[String], main: String, row: int, difficulty := "normal", world := 1) -> void:
 	_world = Rules.world(world)
 	track = RaceTrack.new(parts)
+	relics = own_relics
 	for id in relics:
 		var effect: Dictionary = Rules.relics[id].effect
 		for what: String in effect:
@@ -72,6 +77,8 @@ func _init(parts: Array[String], monster: MonsterData, relics: Array[String], ma
 	_next_gas = _rule.relics.gas_every
 	if main == "special":
 		_add_champion()
+	elif main == "first":
+		_add_first_rival()
 	else:
 		_add_rivals(main, row, difficulty)
 
@@ -173,6 +180,19 @@ func _add_champion() -> void:
 	racer.data.name = Rules.text("champion_holy" if is_holy else "champion_dark", {"animal": Rules.item_name(Rules.animals_to_wear[animal])})
 
 
+## The only rival of the very first race. It looks like a fair one with 1 in every stat,
+## but it is always slower, so that a new player wins.
+func _add_first_rival() -> void:
+	var racer := Racer.new()
+	racer.data = MonsterData.hatch("basic")
+	racer.data.name = Rules.text("first_race_rival")
+	racer.data.equip = full_costume(_rule.first.rival_costume)
+	for stat in MapRun.RACE_KINDS:
+		racer.base[stat] = speed_of(racer.data.stats[stat]) * _rule.first.rival_speed
+	_plan(racer)
+	racers.append(racer)
+
+
 static func full_costume(animal: String) -> Dictionary:
 	var parts := {}
 	for slot: String in Rules.animals_to_wear[animal].parts:
@@ -232,9 +252,29 @@ func can_dash() -> bool:
 	return not player.is_finished and time >= dash_ready
 
 
-func dash() -> bool:
+## What pressing dash is worth while the countdown still runs, "left" seconds before the
+## start: "" for nothing, "dash" or "perfect".
+static func start_press(left: float) -> String:
+	var rule: Dictionary = Rules.data.race.start
+	if left > rule.dash_from:
+		return ""
+	return "dash" if left > rule.perfect_from else "perfect"
+
+
+## How full the start meter is, 0 to 1. The red part at the top begins with the last second.
+static func start_level(left: float) -> float:
+	var rule: Dictionary = Rules.data.race.start
+	var red: float = 1.0 - rule.perfect_share
+	if left > rule.perfect_from:
+		return red * clampf(inverse_lerp(Rules.data.race.countdown, rule.perfect_from, left), 0.0, 1.0)
+	return lerpf(1.0, red, clampf(left / rule.perfect_from, 0.0, 1.0))
+
+
+## "boost" is only given for a perfect start, which is stronger than a normal dash.
+func dash(boost := 0.0) -> bool:
 	if not can_dash():
 		return false
+	_dash_boost = maxf(boost, _rule.dash.boost)
 	player.dash_until = time + _rule.dash.seconds
 	dash_ready = time + dash_cooldown
 	happened.emit("dash", player)
@@ -289,7 +329,7 @@ func _move_player(kind: String, delta: float, wants_nitro: bool) -> void:
 		nitro = maxf(0.0, nitro - delta)
 	var boost := 1.0
 	if player.is_dashing:
-		boost += _rule.dash.boost + (_rule.relics.cloud_dash if effects.has("cloud") and kind == "fly" else 0.0)
+		boost += _dash_boost + (_rule.relics.cloud_dash if effects.has("cloud") and kind == "fly" else 0.0)
 	if player.is_using_nitro:
 		boost += _rule.nitro.boost
 	player.speed = speed_of(stat_value(kind) * (1.0 + _rule.relics.thunder_boost if is_thunder_on() else 1.0)) * boost

@@ -6,6 +6,8 @@ extends Node
 signal changed
 ## The selected monster is another one now.
 signal selection_changed
+## An achievement is finished. Its coins still have to be collected.
+signal achieved(id: String)
 
 ## Raise this when the save format changes, and convert old saves in _use().
 const SAVE_VERSION := 1
@@ -40,6 +42,13 @@ var first_wins: Array[String] = []
 ## The first monster of a new player is still in its egg. Saves from before this
 ## existed don't have it, so their monsters are never put back into an egg.
 var first_egg := false
+## The first egg is open, but the first race is not won yet. Also only for new players.
+var first_race := false
+## What the achievements count: "wins" -> 3, or a list of different things: "skills" -> ["run"].
+var progress: Dictionary = {}
+## Achievements whose coins were collected.
+var claimed: Array[String] = []
+var _just_achieved: Array[String] = []
 
 ## Food on its way to the mouth, as [bag, id]. A save still counts it as not eaten, so
 ## nothing is lost if the game closes now.
@@ -105,7 +114,8 @@ func save() -> void:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
 		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "hidden_souls": hidden_souls, "shards": shards, "settings": settings,
-		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins, "first_egg": first_egg}, "\t")
+		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins, "first_egg": first_egg, "first_race": first_race,
+		"achievements": {"progress": progress, "claimed": claimed}}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
 	save_works = file != null and file.store_string(text)
@@ -202,6 +212,7 @@ func _use(saved: Variant) -> bool:
 		stock = Rules.roll_stock()
 	run = MapRun.from_save(saved.get("run"))
 	first_egg = saved.get("first_egg") == true
+	first_race = saved.get("first_race") == true
 	if saved.get("first_wins") is Array:
 		for id: String in Rules.worlds.map(func(world: Dictionary) -> String: return world.id):
 			if id in saved.first_wins:
@@ -234,6 +245,7 @@ func _use(saved: Variant) -> bool:
 				settings[option] = saved_settings[option]
 		if saved_settings.get("free_chest") in ["won", "shown", "used"]:
 			settings.free_chest = saved_settings.free_chest
+	_use_achievements(saved.get("achievements"))
 	return true
 
 
@@ -252,6 +264,10 @@ func _empty() -> void:
 	worlds_open = 1
 	first_wins = []
 	first_egg = false
+	first_race = false
+	progress = {}
+	claimed = []
+	_just_achieved = []
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
 		"language": "", "tutorial_done": false, "tutorial_gift": false, "free_chest": "",
 		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
@@ -269,8 +285,13 @@ func _take_counts(from: Variant, into: Dictionary, allowed: Array) -> void:
 
 
 func _done() -> void:
+	_look_for_achievements()
 	save()
 	changed.emit()
+	var news := _just_achieved
+	_just_achieved = []
+	for id in news:
+		achieved.emit(id)
 
 
 # --- monsters ---
@@ -278,7 +299,20 @@ func _done() -> void:
 ## The first monster is out. Saved at once, so the egg never comes back.
 func open_first_egg() -> void:
 	first_egg = false
+	first_race = true
 	_done()
+
+
+## The first race is won: a part of a hidden soul, which the monster wears at once.
+func win_first_race() -> String:
+	first_race = false
+	_count("wins")
+	var id: String = Rules.hidden_of(Rules.data.race.first.prize).pick_random()
+	_find_soul(id)
+	if selected.can_wear("ears", id):
+		selected.equip.ears = id
+	_done()
+	return id
 
 
 func is_full() -> bool:
@@ -598,6 +632,7 @@ func has_free_chest() -> bool:
 
 ## Once per player: later wins change nothing.
 func _count_win() -> void:
+	_count("wins")
 	if settings.free_chest == "":
 		settings.free_chest = "won"
 
@@ -753,16 +788,73 @@ func rest(stop: Vector2i) -> bool:
 	var tired := run.lives < int(Rules.data.map.lives)
 	run.lives += int(tired)
 	run.complete(stop)
+	run.shop = _roll_shop()
 	_done()
 	return tired
 
 
-## A mini race instead of a rest: DNA of its stat for places 1 to 3. It never costs
-## or gives a life, and the resting spot is used up.
-func finish_mini_race(stop: Vector2i, stat: String, rank: int) -> Dictionary:
-	var qualities: Array = Rules.data.map.mini_race.dna_quality
-	run.complete(stop)
-	return _receive({"dna": [[Rules.dna_for(stat), qualities[rank - 1]]]} if rank <= qualities.size() else {})
+# The little dragon at the resting spots.
+
+## Every relic can be swapped once, for another one of the same rarity. No relic is offered
+## twice, and nothing that the player has.
+func _roll_shop() -> Dictionary:
+	var mine := run.relics.duplicate()
+	mine.shuffle()
+	var taken: Array = run.relics.duplicate()
+	var swaps := []
+	for id in mine:
+		var other := Rules.random_relic(Rules.relics[id].rarity, taken)
+		if other != "" and swaps.size() < int(Rules.data.map.shop.swaps):
+			taken.append(other)
+			swaps.append({"give": id, "get": other, "done": false})
+	return {"swaps": swaps, "sold": false}
+
+
+func can_visit_shop() -> bool:
+	return run != null and not run.shop.is_empty() and run.place != MapRun.START and run.kind(run.place) == "rest"
+
+
+func swap_relic(number: int) -> bool:
+	if not can_visit_shop() or number >= run.shop.swaps.size():
+		return false
+	var swap: Dictionary = run.shop.swaps[number]
+	var place := run.relics.find(swap.give)
+	if swap.done or place < 0:
+		return false
+	run.relics[place] = swap["get"]
+	swap.done = true
+	_count("shop")
+	_done()
+	return true
+
+
+## Relics that the secret one can be.
+func _secret_relics() -> Array:
+	var offered: Array = run.shop.swaps.map(func(swap: Dictionary) -> String: return swap["get"])
+	return Rules.relics.keys().filter(func(id: String) -> bool: return id not in run.relics and id not in offered)
+
+
+func can_buy_relic() -> bool:
+	return can_visit_shop() and not run.shop.sold and coins >= int(Rules.data.map.shop.relic_price) and not _secret_relics().is_empty()
+
+
+## Returns the id of the new relic, or "".
+func buy_relic() -> String:
+	if not can_buy_relic():
+		return ""
+	var rule: Dictionary = Rules.data.map.relic_event
+	var chances := {}
+	var secret := _secret_relics()
+	for id: String in secret:  # only rarities that are left
+		chances[Rules.relics[id].rarity] = rule[Rules.relics[id].rarity]
+	var rarity := Rules.pick(chances)
+	var found: String = secret.filter(func(id: String) -> bool: return Rules.relics[id].rarity == rarity).pick_random()
+	coins -= int(Rules.data.map.shop.relic_price)
+	run.relics.append(found)
+	run.shop.sold = true
+	_count("shop")
+	_done()
+	return found
 
 
 ## Places 1 to 3 bring rewards. "difficulty" is only for the boss.
@@ -792,6 +884,15 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 			found.first_win = true
 		elif randf() < Rules.data.map.boss[difficulty].egg:
 			found.egg = Rules.EGGS.pick_random()
+	if rank == 1:
+		for stat in MapRun.stats_of(kind):
+			_collect("skills", stat)
+	if is_boss:
+		_count(world.id + "_boss")
+		if difficulty == "extreme":
+			_count("extreme")
+		if run.lives >= int(Rules.data.map.lives):
+			_count("untouched")
 	run.complete(stop)
 	_count_win()
 	return _receive(found)
@@ -821,6 +922,7 @@ func lose_race() -> void:
 func finish_special(won: bool, egg: String) -> Dictionary:
 	run.special_used = true
 	if won:
+		_count("special")
 		_count_win()
 	var coins: Array = Rules.world(run.world).special.coins
 	return _receive({"coins": randi_range(int(coins[0]), int(coins[1])), "egg": egg} if won else {})
@@ -841,6 +943,100 @@ func _receive(found: Dictionary) -> Dictionary:
 		run.relics.append(found.relic)
 	_done()
 	return found
+
+
+# --- achievements ---
+
+func _count(what: String) -> void:
+	_raise(what, int(progress.get(what, 0)) + 1)
+
+
+## Never goes down again, so an achievement stays even if the monster leaves.
+func _raise(what: String, value: int) -> void:
+	_change(what, maxi(value, int(progress.get(what, 0))))
+
+
+func _collect(what: String, thing: String) -> void:
+	var list: Array = progress.get(what, []).duplicate()
+	if thing not in list:
+		list.append(thing)
+		_change(what, list)
+
+
+func _change(what: String, value: Variant) -> void:
+	var before := Rules.achievements.keys().filter(is_achieved)
+	progress[what] = value
+	for id: String in Rules.achievements:
+		if id not in before and is_achieved(id):
+			_just_achieved.append(id)
+
+
+## Those that can be seen from the monsters and the parts that were found.
+func _look_for_achievements() -> void:
+	if first_egg:
+		return
+	var values := {"monsters": monsters.size(), "love": 0, "mix": 0, "king": 0, "soul": 0}
+	for monster in monsters:
+		values.love = maxi(values.love, floori(monster.love))
+		var animals := {}
+		for animal: String in monster.equip.values():
+			animals[animal] = true
+		values.mix = maxi(values.mix, animals.size())
+		values.king = maxi(values.king, int(monster.beast_level >= 2))
+	values.soul = int(Rules.hidden_animals.any(is_soul_complete))
+	for what: String in values:
+		if values[what] > int(progress.get(what, 0)):
+			_raise(what, values[what])
+
+
+## Saves from before the achievements get those that they can still prove.
+func _use_achievements(saved: Variant) -> void:
+	if saved is Dictionary:
+		var counts: Variant = saved.get("progress")
+		for id: String in Rules.achievements if counts is Dictionary else {}:
+			var what: String = Rules.achievements[id].counts
+			if counts.get(what) is float:
+				progress[what] = maxi(0, int(counts[what]))
+			elif counts.get(what) is Array:
+				progress[what] = MapRun.RACE_KINDS.filter(func(stat: String) -> bool: return stat in counts[what])
+	else:
+		progress = {"wins": int(settings.free_chest != ""), "noob_boss": int("noob" in first_wins), "moon_boss": int("moon" in first_wins)}
+	_look_for_achievements()
+	var paid: Variant = saved.get("claimed") if saved is Dictionary else null
+	for id: String in Rules.achievements if paid is Array else {}:
+		if id in paid and is_achieved(id):
+			claimed.append(id)
+	_just_achieved = []
+
+
+## How far it is, not more than its goal.
+func achievement_count(id: String) -> int:
+	var value: Variant = progress.get(Rules.achievements[id].counts, 0)
+	return mini(value.size() if value is Array else int(value), int(Rules.achievements[id].goal))
+
+
+func is_achieved(id: String) -> bool:
+	return achievement_count(id) >= int(Rules.achievements[id].goal)
+
+
+func can_claim(id: String) -> bool:
+	return is_achieved(id) and id not in claimed
+
+
+## Pays the coins, once.
+func claim(id: String) -> int:
+	if not can_claim(id):
+		return 0
+	var reward := Rules.achievement_reward(id)
+	claimed.append(id)
+	coins += reward
+	_done()
+	return reward
+
+
+func count_perfect_start() -> void:
+	_count("perfect")
+	_done()
 
 
 # --- test gifts, until races give rewards ---

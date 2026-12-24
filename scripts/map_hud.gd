@@ -6,6 +6,8 @@ signal back_wanted
 signal restart_wanted(world: int)
 signal stop_chosen(stop: Vector2i)
 signal go_wanted(stop: Vector2i, difficulty: String)
+## The little dragon at the resting spot shall open its shop.
+signal shop_wanted
 signal _answered(answer: String)
 
 const SKY := Color("#4db4e8")
@@ -35,6 +37,9 @@ var _world_names: Array[Label] = []
 var _mixed_symbols: Array[Array] = []
 var _cover_tween: Tween
 var _help: Label
+## The content of the shop window while it is open, and the secret relic that was bought in it.
+var _shop: VBoxContainer
+var _bought := ""
 ## On phones.
 static var _left_open := false
 static var _right_open := false
@@ -271,6 +276,10 @@ func _fill_box() -> void:
 	_box.add_child(lines)
 	if _chosen == NOWHERE:
 		lines.add_child(_label(Rules.text("pick_path"), ""))
+		if Game.can_visit_shop():
+			var visit := _button("shop_visit", shop_wanted.emit)
+			visit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			lines.add_child(visit)
 	else:
 		_fill_stop(lines)
 	_box.reset_size.call_deferred()
@@ -490,62 +499,121 @@ func choose_relic(list: Array[String]) -> String:
 	return await _answered
 
 
-## At the resting spot. Returns "" for a rest or the stat of a mini race.
-func ask_rest() -> String:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var lines := _rest_card(row, "stop_rest", Rules.text("rest_now"), "")
-	lines.add_child(_small(Rules.text("rest_life" if Game.run.lives < int(Rules.data.map.lives) else "rest_full")))
-	for stat in MapRun.RACE_KINDS:
-		lines = _rest_card(row, "stop_" + stat, Rules.text("mini_race_title", {"stat": Rules.text("stat_" + stat)}), stat)
-		var dna := _icon("dna_" + Rules.dna_for(stat), 36 if Phone.is_phone else 44)
-		dna.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		lines.add_child(dna)
-		lines.add_child(_small("%s\n%s" % [Rules.text("dna_" + Rules.dna_for(stat)),
-			Rules.text("race_your_stat", {"stat": Rules.text("stat_" + stat), "value": Rules.number(Game.selected.stats[stat])})]))
-	Sound.play("chime")
-	var all := VBoxContainer.new()
-	all.add_theme_constant_override("separation", 12)
-	var text := _paragraph(Rules.text("rest_choose"))
-	text.custom_minimum_size.x = 740 if Phone.is_phone else 860
-	all.add_child(text)
-	all.add_child(row)
-	_open_window(Rules.text("map_rest"), all, [])
+## The shop of the little dragon. Waits until the player leaves it.
+func show_shop() -> void:
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast.modulate.a = 0.0  # it would cover the words of the dragon
+	_shop = VBoxContainer.new()
+	_shop.add_theme_constant_override("separation", 12)
+	_fill_shop()
+	_open_window(Rules.text("shop_title"), _shop, [["shop_leave", _answered.emit.bind("")]])
 	_must_answer = true
-	return await _answered
+	await _answered
+	_shop = null
+	_bought = ""
 
 
-func _small(text: String) -> Label:
-	var label := _label(text, "SmallLabel")
+func is_shop_open() -> bool:
+	return _shop != null
+
+
+func _fill_shop() -> void:
+	_clear(_shop)
+	var shop := Game.run.shop
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	_shop.add_child(top)
+	top.add_child(_icon("dragon_kid", 64 if Phone.is_phone else 104))
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(words)
+	var hello := _paragraph(Rules.text("shop_no_relics" if shop.swaps.is_empty() else "shop_hello"))
+	hello.custom_minimum_size.x = 520
+	words.add_child(hello)
+	var purse := HBoxContainer.new()
+	words.add_child(purse)
+	purse.add_child(_icon("coin", 26))
+	purse.add_child(_label(Rules.text("coins", {"count": Game.coins}), ""))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	_shop.add_child(row)
+	for i in shop.swaps.size():
+		_swap_card(row, i)
+	var lines := _shop_card(row)
+	if _bought != "" and shop.sold:
+		_shop_relic(lines, _bought, "shop_get")
+	else:
+		_shop_picture(lines, "stop_relic", 72)
+		lines.add_child(_small(Rules.text("shop_secret"), ""))
+		lines.add_child(_small(Rules.text("shop_secret_text")))
+	var buy := _shop_button(lines, Rules.text("shop_sold") if shop.sold else Rules.text("buy", {"price": int(Rules.data.map.shop.relic_price)}), func() -> void:
+		_bought = Game.buy_relic()
+		if _bought != "":
+			Sound.play("coin")
+			Sound.play("bright", -6.0)
+			_fill_shop())
+	buy.disabled = not Game.can_buy_relic()
+
+
+func _swap_card(row: Control, number: int) -> void:
+	var swap: Dictionary = Game.run.shop.swaps[number]
+	var lines := _shop_card(row)
+	if not swap.done:
+		_shop_relic(lines, swap.give, "shop_give")
+		lines.add_child(HSeparator.new())
+	_shop_relic(lines, swap["get"], "shop_get")
+	var button := _shop_button(lines, Rules.text("shop_swapped" if swap.done else "shop_swap"), func() -> void:
+		if Game.swap_relic(number):
+			Sound.play("bright", -6.0)
+			_fill_shop())
+	button.disabled = swap.done
+
+
+func _shop_card(row: Control) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "ItemCard"
+	row.add_child(card)
+	var lines := VBoxContainer.new()
+	lines.custom_minimum_size.x = 138 if Phone.is_phone else 188
+	lines.add_theme_constant_override("separation", 2)
+	card.add_child(lines)
+	return lines
+
+
+## Picture, name in the colour of its rarity, and what it does.
+func _shop_relic(lines: Control, id: String, title: String) -> void:
+	var relic: Dictionary = Rules.relics[id]
+	lines.add_child(_small(Rules.text(title)))
+	_shop_picture(lines, "relic_" + id, 56)
+	var name_label := _small(Rules.item_name(relic), "")
+	name_label.add_theme_color_override("font_color", RARITY[relic.rarity])
+	lines.add_child(name_label)
+	lines.add_child(_small(Rules.in_language(relic.text)))
+
+
+func _shop_picture(lines: Control, icon: String, size: float) -> void:
+	var picture := _icon(icon, size)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lines.add_child(picture)
+
+
+func _shop_button(lines: Control, title: String, action: Callable) -> Button:
+	var button := _button("", action)
+	button.text = title
+	button.add_theme_font_size_override("font_size", 15)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	lines.add_child(button)
+	return button
+
+
+func _small(text: String, style := "SmallLabel") -> Label:
+	var label := _label(text, style)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
-
-
-## A card with a button that answers. More can be added to the returned box.
-func _rest_card(parent: Control, icon: String, title: String, answer: String) -> VBoxContainer:
-	var card := PanelContainer.new()
-	card.theme_type_variation = "ItemCard"
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(card)
-	var all := VBoxContainer.new()
-	all.custom_minimum_size.x = 118 if Phone.is_phone else 160
-	card.add_child(all)
-	var picture := _icon(icon, 48 if Phone.is_phone else 72)
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	all.add_child(picture)
-	var name_label := _label(title, "")
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	all.add_child(name_label)
-	var lines := VBoxContainer.new()
-	lines.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	all.add_child(lines)
-	var button := _button("rest_button" if answer == "" else "start", func() -> void:
-		close_window()
-		_answered.emit(answer))
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	all.add_child(button)
-	return lines
 
 
 func _relic_card(parent: Control, id: String) -> VBoxContainer:

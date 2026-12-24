@@ -34,6 +34,9 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
+## What the little dragon at the resting spot offers. Empty before the monster is there.
+## "swaps": [{"give": relic, "get": relic, "done": false}], "sold": the secret relic is gone.
+var shop: Dictionary = {}
 ## The monster that started this world, and only this one can go on: its seed as text.
 ## A save from Phase 3t or 3u can have several.
 var racers: Array[String] = []
@@ -289,7 +292,7 @@ func to_save() -> Dictionary:
 		"stops": stops, "lives": lives, "relics": relics, "special_used": special_used, "place": _pair(place),
 		"shifts": shifts.map(func(row: Array) -> Array: return row.map(func(move: Vector2) -> Array: return [snappedf(move.x, 0.01), snappedf(move.y, 0.01)])),
 		"ways": ways.map(func(way: Array) -> Array: return _pair(way[0]) + _pair(way[1])),
-		"cleared": cleared.map(_pair), "special_track": special_track, "racers": racers,
+		"cleared": cleared.map(_pair), "special_track": special_track, "racers": racers, "shop": shop,
 		"tracks": tracks.keys().map(func(stop: Vector2i) -> Array: return [stop.x, stop.y, tracks[stop]]),
 	}
 
@@ -343,6 +346,7 @@ static func from_save(saved: Variant) -> MapRun:
 	run.lives = clampi(int(saved.get("lives", 0)), 0, int(rule.lives))
 	run.special_used = saved.get("special_used") == true
 	run._read_racers(saved)
+	run._read_shop(saved.get("shop"))
 	if run.open_stops().is_empty() and not run.is_over():
 		return null
 	if run.rows < int(rule.rows) and run.place.y < run.rows - 1:
@@ -417,6 +421,16 @@ func _read_racers(saved: Dictionary) -> void:
 	for id: Variant in list:
 		if id is String and id.is_valid_int() and id not in racers:
 			racers.append(id)
+
+
+func _read_shop(saved: Variant) -> void:
+	if saved is not Dictionary or saved.get("swaps") is not Array:
+		return
+	var swaps := []
+	for swap: Variant in saved.swaps:
+		if swap is Dictionary and Rules.relics.has(swap.get("give")) and Rules.relics.has(swap.get("get")):
+			swaps.append({"give": swap.give, "get": swap["get"], "done": swap.get("done") == true})
+	shop = {"swaps": swaps, "sold": saved.get("sold") == true}
 
 
 static func _is_track(parts: Variant, count: int) -> bool:

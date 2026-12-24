@@ -47,6 +47,7 @@ func _ready() -> void:
 			closed.emit())
 	hud.restart_wanted.connect(func(world: int) -> void: new_map(false, world))
 	hud.go_wanted.connect(go)
+	hud.shop_wanted.connect(_open_shop)
 	hud.stop_chosen.connect(func(_stop: Vector2i) -> void: _refresh())
 	monster = MONSTER.instantiate()
 	add_child(monster)
@@ -135,6 +136,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var stop := _stop_at(event.position)
 			if stop == MapHud.NOWHERE and _hits(event.position, monster.global_position + Vector3(0, 0.8, 0), 0.85):
 				monster.greet()
+			elif stop == MapHud.NOWHERE and _hits_keeper(event.position):
+				_open_shop()
 			else:
 				hud.show_stop(stop)
 
@@ -151,6 +154,18 @@ func _stop_at(screen: Vector2) -> Vector2i:
 		if land.ways[i].from == Game.run.place and _hits(screen, land.flags[i].global_position + Vector3(0, 1.75, 0), 0.8):
 			return land.ways[i].to
 	return MapHud.NOWHERE
+
+
+func _hits_keeper(screen: Vector2) -> bool:
+	if not Game.can_visit_shop():
+		return false
+	var keeper: DragonKid = land.stops[Game.run.place].keeper
+	return _hits(screen, keeper.to_global(DragonKid.MIDDLE), DragonKid.CLICK_RADIUS)
+
+
+func _open_shop() -> void:
+	if not busy and not hud.is_window_open() and Game.can_visit_shop():
+		visit_shop()
 
 
 func _point_at(stop: Vector2i) -> void:
@@ -200,31 +215,19 @@ func go(stop: Vector2i, difficulty: String) -> void:
 			else:
 				hud.toast(Rules.text("relic_taken", {"name": Rules.item_name(Rules.relics[id])}))
 		"rest":
-			await _use_resting_spot(stop)
+			await _sleep(stop)
+			await get_tree().create_timer(1.6).timeout  # to see the hearts
+			await visit_shop()
 	_set_busy(false)
 
 
-## Either a rest or a mini race. The monster is already there.
-func _use_resting_spot(stop: Vector2i) -> void:
-	var result := {}
-	while result.is_empty():  # Back returns to the choice
-		var stat := await hud.ask_rest()
-		if stat == "":
-			await _sleep(stop)
-			return
-		var parts: Array[String] = []
-		parts.resize(int(Rules.data.map.mini_race.parts))
-		parts.fill(stat)
-		result = await _show_race(Race.new(Rules.text("mini_race_title", {"stat": Rules.text("stat_" + stat)}), parts, stat, stop.y))
-		if not result.is_empty():
-			var tired := Game.count_race()
-			var found := Game.finish_mini_race(stop, stat, result.rank)
-			if result.rank <= 3:
-				_celebrate(1.8, [Color("#ffd93a"), Color.WHITE, MapStop.color_of(stat)])
-				await get_tree().create_timer(1.0).timeout
-			await hud.show_found(hud.result_title(result.rank), found, result.order, "mini_race_outside")
-			if tired:
-				_say_tired()
+## The little dragon offers its relics. Also when the player clicks it later.
+func visit_shop() -> void:
+	var stop: MapStop = land.stops[Game.run.place]
+	if stop.keeper:
+		stop.keeper.wave()
+	Sound.play("chime")
+	await hud.show_shop()
 
 
 func _sleep(stop: Vector2i) -> void:

@@ -15,6 +15,8 @@ signal new_run_wanted
 signal switch_back_wanted
 signal ending_wanted
 signal chest_wanted
+## A new player goes to the first race before the tutorial.
+signal first_race_wanted
 ## The camera shall show the chest, or go back.
 signal chest_look_wanted(on: bool)
 
@@ -54,6 +56,8 @@ var _listed: MonsterData
 
 var _bar_buttons: Dictionary = {}
 var _list_box: Control
+var _trophy: Button
+var _trophy_count: Label
 var _naughty: Button
 var _coins_label: Label
 var _shards_label: Label
@@ -86,6 +90,7 @@ func _build() -> void:
 	_build_items()
 	_build_hide_button()
 	_build_camera_button()
+	_build_trophy()
 	_build_toast()
 
 
@@ -97,6 +102,8 @@ func welcome() -> void:
 		_open_language(true)
 	elif Game.first_egg:
 		pass  # the garden calls this again when the monster is out
+	elif Game.first_race:
+		first_race_wanted.emit()
 	elif not Game.settings.tutorial_done:
 		start_tutorial()
 	else:
@@ -169,6 +176,19 @@ func offer_free_chest() -> void:
 	Sound.play("bright")
 
 
+## After the first race. Waits until it is read.
+func show_first_prize(id: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.add_child(_icon("dna_" + id, 110))
+	var words := _paragraph(Rules.text("first_race_prize", {"name": Game.selected.name, "animal": Rules.item_name(Rules.animals_to_wear[id])}))
+	words.custom_minimum_size.x = 380
+	row.add_child(words)
+	_open_window(Rules.text("first_race_won"), row, [["map_continue", Callable()]])
+	Sound.play("bright")
+	await window_opened  # it closes
+
+
 func _point_at_chest() -> void:
 	Game.free_chest_shown()
 	prepare_spot("mystery_chest")
@@ -235,6 +255,7 @@ func refresh(busy: bool, can_feed: bool) -> void:
 	_fill_list()
 	_fill_monster_panel()
 	_fill_items()
+	_fill_trophy()
 	if _shop_open:
 		_fill_shop()
 	if _souls_open:
@@ -298,6 +319,44 @@ func _build_top() -> void:
 	language.add_child(flag)
 	flag.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_show_cheats()
+
+
+## In the corner at the bottom right. The red number says how many are ready to collect.
+func _build_trophy() -> void:
+	_trophy = _button("", _open_achievements, "Plain")
+	_trophy.tooltip_text = Rules.text("achievements")
+	_trophy.custom_minimum_size = Vector2(CAMERA_BUTTON, CAMERA_BUTTON)
+	_root.add_child(_trophy)
+	_trophy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	var icon := _icon("trophy", 0)
+	_trophy.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	_trophy_count = _label("", "")
+	_trophy_count.add_theme_color_override("font_color", Color.WHITE)
+	_trophy_count.add_theme_font_size_override("font_size", 14)
+	_trophy_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_trophy_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dot := StyleBoxFlat.new()
+	dot.bg_color = Color("#e0303e")
+	dot.border_color = AlignBar.LINE
+	dot.set_border_width_all(2)
+	dot.set_corner_radius_all(12)
+	_trophy_count.add_theme_stylebox_override("normal", dot)
+	_trophy_count.custom_minimum_size = Vector2(24, 24)
+	_trophy.add_child(_trophy_count)
+	_trophy_count.position = Vector2(-9, -9)
+
+
+func _fill_trophy() -> void:
+	var count := Rules.achievements.keys().filter(Game.can_claim).size()
+	_trophy_count.visible = count > 0
+	_trophy_count.text = str(count)
+	# On a phone the open stats need the corner.
+	_trophy.visible = _egg_words == "" and not (Phone.is_phone and _stats_open)
+
+
+func _open_achievements() -> void:
+	_open_window(Rules.text("achievements"), Achievements.new(self), [["close", Callable()]])
 
 
 func _show_cheats() -> void:
@@ -448,6 +507,7 @@ func _build_monster_panel() -> void:
 		_stats_fold = _fold_button(scroll, _stats_open, func(on: bool) -> void:
 			_stats_open = on
 			place.reset_size()
+			_fill_trophy()
 			_fit_items())
 		top.add_child(_stats_fold)
 	for stat in Rules.stats:
@@ -603,7 +663,7 @@ func _fit_items() -> void:
 	if Phone.is_phone:
 		# Between the open panels.
 		var left: float = 22.0 + (LIST_WIDTH if _list_open else CAMERA_BUTTON)
-		var right: float = 22.0 + PANEL_WIDTH if _stats_open else 14.0
+		var right: float = 22.0 + PANEL_WIDTH if _stats_open else CAMERA_BUTTON + 22.0
 		_items_place.offset_left = left
 		_items_place.offset_right = -right
 		most = _root.size.x - left - right - 40.0

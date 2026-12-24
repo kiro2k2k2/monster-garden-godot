@@ -49,6 +49,10 @@ static func create(id: String) -> Node3D:
 			return _single(_camera())
 		"mystery_chest":
 			return MysteryChest.new()
+		"dragon_kid":
+			return DragonKid.new()
+		"trophy":
+			return _single(_trophy())
 		"monkeystaff":
 			return _single(_monkey_staff())
 		"fireorb":
@@ -238,6 +242,18 @@ static func _camera() -> MeshPainter:
 
 
 ## White glove that points to the right.
+static func _trophy() -> MeshPainter:
+	var gold := Color("#f2a81e")
+	var light := Color("#fff0a0")
+	var p := MeshPainter.new()
+	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.26), Vector2(0.17, -0.26), Vector2(0.17, -0.18), Vector2(0.12, -0.17), Vector2(0.04, -0.13), Vector2(0.035, -0.06), Vector2(0.12, -0.01), Vector2(0.19, 0.08), Vector2(0.21, 0.25), Vector2(0.23, 0.27), Vector2(0.2, 0.28), Vector2(0.17, 0.22), Vector2(0, 0.2)]),
+		PackedColorArray([WOOD, WOOD, WOOD, gold, gold, gold, gold, light, light, gold, gold, gold, gold]), Basis.IDENTITY, 28)
+	for side: float in [-1.0, 1.0]:
+		_curved(p, PackedVector3Array([Vector3(side * 0.19, 0.21, 0), Vector3(side * 0.31, 0.19, 0), Vector3(side * 0.29, 0.05, 0), Vector3(side * 0.15, 0.02, 0)]), PackedFloat32Array([0.028, 0.03, 0.03, 0.026]), gold, light)
+	MapModels._star(p, Vector3(0, 0.11, 0.2), 0.085, Color("#ff6a4a"), Color("#ffd0a0"))
+	return p
+
+
 static func _pointing_hand() -> MeshPainter:
 	var p := MeshPainter.new()
 	var turn := Basis(Vector3.BACK, -PI / 2)

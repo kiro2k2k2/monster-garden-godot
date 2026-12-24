@@ -68,6 +68,26 @@ func _check_first_egg() -> void:
 		await process_frame
 		if not _garden.busy:
 			break
+	while _garden.race == null or _garden.race.hud == null:
+		await process_frame
+	await _check_screen("first-race-start")
+	var race: Node = _garden.race
+	race.hud.start_wanted.emit()
+	race.hud.close_window()
+	while race._countdown > 0.6:
+		await process_frame
+	var dash: Vector2 = race.hud._dash[0].get_global_rect().get_center()
+	_finger(0, dash, true)
+	_finger(0, dash, false)
+	_check("a tap on DASH in the red part is a perfect start", race._start_press == "perfect")
+	await _wait(6)
+	await _check_screen("first-race-countdown")
+	race.finished.emit({"rank": 1, "order": []})
+	while _garden.race != null or not hud.is_window_open():
+		await process_frame
+	await _check_screen("first-race-prize")
+	hud._window.find_children("*", "Button", true, false).back().pressed.emit()
+	await _wait(3)
 	good = good and hud._tutorial != null
 	hud._tutorial.finish()
 	_check("two taps open the first egg, its words and the hand are on the screen", good and _garden.first_egg == null and _garden._nodes.size() == 1 and hud._list_box.visible)
@@ -109,7 +129,7 @@ func _check_garden_menus(language: String) -> void:
 	await _check_screen("%s-garden-open-panels" % language)
 	_check("%s: the stats and the Naughty! button fit without scrolling or can be scrolled to" % language, _reachable(hud._naughty))
 	hud.prepare_spot("")
-	for entry: Array in [["shop", hud._open_shop], ["souls", hud._open_souls], ["unlock", hud._ask_unlock.bind("lion")], ["codex", hud._open_codex], ["options", hud._open_options], ["help", hud._open_help],
+	for entry: Array in [["shop", hud._open_shop], ["souls", hud._open_souls], ["unlock", hud._ask_unlock.bind("lion")], ["codex", hud._open_codex], ["achievements", hud._open_achievements], ["options", hud._open_options], ["help", hud._open_help],
 			["test", hud._open_test], ["animations", hud._open_animations], ["language", hud._open_language], ["rename", hud._ask_rename], ["password", hud._ask_cheat_password],
 			["hatch", hud._ask_hatch.bind("light")], ["release", hud._ask_release.bind(_game.selected)], ["naughty", hud._ask_punish], ["delete", hud._ask_start_over],
 			["chest", hud.open_chest], ["chest-list", hud._open_chest_list], ["chest-soul", hud.show_chest_find.bind({"brushes": ["brush0", "brush1"], "souls": [{"soul": "fox", "count": 5, "shards": 3}, {"soul": "elephant", "count": 2}, {"soul": "lion", "count": 1}]})]]:
@@ -157,7 +177,8 @@ func _check_screen(what: String) -> void:
 
 ## Its box is wider than the words in it.
 func _big_text() -> Label:
-	return _garden.world.race.hud._big if _garden.world and _garden.world.race else null
+	var race: Node = _garden.race if _garden.race else (_garden.world.race if _garden.world else null)
+	return race.hud._big if race else null
 
 
 func _reachable(part: Control) -> bool:
@@ -310,8 +331,9 @@ func _check_map() -> void:
 	hud.close_window()
 	hud.choose_relic(_three_relics())
 	await _check_screen("map-relics")
-	hud.ask_rest()
-	await _check_screen("map-rest")
+	_game.run.shop = _game._roll_shop()
+	hud.show_shop()
+	await _check_screen("map-shop")
 	hud.close_window()
 	await _wait(30)
 	await _check_joystick(world.rig, hud, "map")

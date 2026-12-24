@@ -10,6 +10,9 @@ const RADIUS := 1.75
 
 var kind := ""
 
+## The little dragon with its shop, only at resting spots.
+var keeper: DragonKid
+
 var _picture: Sprite3D
 var _ring: MeshInstance3D
 var _arrow: MeshInstance3D
@@ -135,8 +138,12 @@ func _build_props() -> void:
 			MapModels._gem(p, Vector3(1.6, 1.5, 0), 0.3, 0.46, Color("#1f8f9b"), Color("#8ff5ea"))
 		"rest":
 			var cloth := Color("#3f9f6a")
-			p.lathe(Vector3(1.75, -0.05, -0.1), PackedVector2Array([Vector2(1.0, 0), Vector2(0.78, 0.5), Vector2(0.4, 1.15), Vector2(0.08, 1.75), Vector2(0, 1.8)]), PackedColorArray([cloth.darkened(0.2), cloth, cloth.lightened(0.25), Color("#fff3c0"), Color("#fff3c0")]), Basis.IDENTITY, 8)
-			p.ball(Vector3(1.4, 0.32, 0.62), Vector3(0.3, 0.45, 0.2), Color("#3a2850"), Color("#5a4080"), Basis(Vector3.UP, -0.5), 12)
+			keeper = DragonKid.new()
+			keeper.position = Vector3(1.75, 0.02, 0.95)
+			keeper.rotation.y = -0.2
+			add_child(keeper)
+			p.lathe(Vector3(2.15, -0.05, -0.75), PackedVector2Array([Vector2(1.25, 0), Vector2(0.98, 0.62), Vector2(0.5, 1.45), Vector2(0.1, 2.2), Vector2(0, 2.26)]), PackedColorArray([cloth.darkened(0.2), cloth, cloth.lightened(0.25), Color("#fff3c0"), Color("#fff3c0")]), Basis.IDENTITY, 8)
+			p.ball(Vector3(1.85, 0.42, 0.18), Vector3(0.42, 0.62, 0.24), Color("#3a2850"), Color("#5a4080"), Basis(Vector3.UP, -0.5), 12)
 			for i in 6:  # campfire
 				var a := TAU * i / 6
 				p.ball(Vector3(-1.7 + cos(a) * 0.4, 0.03, sin(a) * 0.4), Vector3(0.17, 0.12, 0.15), Scenery.STONE_DARK, Scenery.STONE_LIGHT, Basis.IDENTITY, 8)

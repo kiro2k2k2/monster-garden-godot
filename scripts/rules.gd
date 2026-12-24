@@ -24,6 +24,8 @@ var hidden_animals: Array[String] = []
 var songs: Dictionary = {}
 ## Relics of the world map by id, see data/relics.json.
 var relics: Dictionary = {}
+## Achievements by id, see data/achievements.json. "counts" is what Game counts for it.
+var achievements: Dictionary = {}
 ## "en" or "de". Game.choose_language() changes and saves it.
 var language := "en"
 
@@ -45,6 +47,8 @@ func _ready() -> void:
 		songs[song.id] = song
 	for relic: Dictionary in _read("res://data/relics.json"):
 		relics[relic.id] = relic
+	for achievement: Dictionary in _read("res://data/achievements.json"):
+		achievements[achievement.id] = achievement
 	stats.assign(data.stats.order)
 	animals.assign(data.dna.animals.keys())
 
@@ -138,6 +142,10 @@ func skills_text(kind: String) -> String:
 func treasure_text(id: String) -> String:
 	var gifts: Dictionary = treasures[id].stats
 	return ", ".join(gifts.keys().map(func(stat: String) -> String: return "+%d %s" % [int(gifts[stat]), text("stat_" + stat)]))
+
+
+func achievement_reward(id: String) -> int:
+	return int(data.achievements[achievements[id].level])
 
 
 # --- alignment: -100 is devilish, 0 neutral, 100 angelic ---

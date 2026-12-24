@@ -31,11 +31,16 @@ var hud: RaceHud
 var rig := MapCamera.new()
 var land: RaceLand
 var _title := ""
+## The first race of a new player.
+var is_first := false
 ## True while the player holds the nitro key.
 var wants_nitro := false
 
 var _runners: Array[Runner] = []
 var _countdown := 0.0
+## What the player pressed during the countdown: "", "dash" or "perfect". Remembered until GO.
+var _start_press := ""
+var _world := 1
 var _shown_count := 0
 var _after := 0.0
 var _rule: Dictionary = Rules.data.race
@@ -63,12 +68,17 @@ class Runner:
 ## See RaceSim for bosses.
 func _init(title: String, parts: Array[String], main: String, row: int, difficulty := "normal") -> void:
 	_title = title
-	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty, Game.run.world)
+	var relics: Array[String] = []
+	if main != "first":  # that one comes before the first map
+		relics = Game.run.relics
+		_world = Game.run.world
+	sim = RaceSim.new(parts, Game.selected, relics, main, row, difficulty, _world)
+	is_first = main == "first"
 	sim.happened.connect(_on_happened)
 
 
 func _ready() -> void:
-	land = RaceLand.new(sim.track, Game.run.world)
+	land = RaceLand.new(sim.track, _world)
 	add_child(land)
 	var lanes := [0, 1, 4, 5]
 	lanes.shuffle()
@@ -113,7 +123,7 @@ func _ready() -> void:
 	hud.back_wanted.connect(func() -> void: finished.emit({}))
 	hud.dash_wanted.connect(dash)
 	hud.nitro_held.connect(func(on: bool) -> void: wants_nitro = on)
-	hud.show_intro(_title)
+	hud.show_intro(_title, is_first)
 
 
 func _add_boss_mark(monster: Monster) -> void:
@@ -142,6 +152,11 @@ func start() -> void:
 func dash() -> void:
 	if state == State.RUNNING:
 		sim.dash()
+	elif state == State.COUNTDOWN and _start_press == "":
+		_start_press = RaceSim.start_press(_countdown)
+		if _start_press != "":  # too early counts as not pressed
+			hud.show_start_press(_start_press)
+			Sound.play("bright" if _start_press == "perfect" else "click", -10.0)
 
 
 func _process(delta: float) -> void:
@@ -150,6 +165,7 @@ func _process(delta: float) -> void:
 	match state:
 		State.COUNTDOWN:
 			_countdown -= delta
+			hud.start_meter.level = RaceSim.start_level(_countdown)
 			var count := ceili(_countdown)
 			if _countdown <= 0.0:
 				_go()
@@ -190,6 +206,9 @@ func _go() -> void:
 	Sound.play("race_go", -6.0)
 	for runner in _runners:
 		runner.monster.start_travel("run")
+	hud.start_meter.hide()
+	if _start_press != "":
+		sim.dash(_rule.start.perfect_boost if _start_press == "perfect" else 0.0)
 
 
 func _run(delta: float) -> void:
@@ -373,6 +392,8 @@ func _on_happened(what: String, racer: RaceSim.Racer) -> void:
 
 
 func _finish(rank: int) -> void:
+	if _start_press == "perfect":
+		Game.count_perfect_start()
 	var is_good := rank <= 3
 	hud.big_text(Rules.text("race_finished", {"place": hud.place_name(rank)}), 2.4)
 	Sound.play_jingle("win" if is_good else "lose")

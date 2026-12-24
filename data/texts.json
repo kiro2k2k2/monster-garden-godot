@@ -1156,8 +1156,8 @@
     "de": "Relikte"
   },
   "relics_none": {
-    "en": "None yet. Find them in chests and relic events.",
-    "de": "Noch keine. Finde sie in Truhen und Relikt Events."
+    "en": "None yet. Find them in chests, relic events and races.",
+    "de": "Noch keine. Finde sie in Truhen, Relikt Events und Rennen."
   },
   "pick_path": {
     "en": "Choose your path on the map ahead of you.",
@@ -1191,37 +1191,9 @@
     "en": "Choose 1 of 3 relics. Mostly green (common), sometimes blue (rare) and very rarely purple (epic). Relics last this run only.",
     "de": "Wähle 1 von 3 Relikten. Meist grün (gewöhnlich), manchmal blau (selten) und sehr selten lila (episch). Relikte halten nur diesen Lauf."
   },
-  "mini_race_title": {
-    "en": "Mini race: {stat}",
-    "de": "Mini-Rennen: {stat}"
-  },
-  "rest_now": {
-    "en": "Rest",
-    "de": "Ausruhen"
-  },
-  "rest_button": {
-    "en": "Rest",
-    "de": "Ausruhen"
-  },
-  "rest_life": {
-    "en": "Regain 1 life",
-    "de": "1 Leben zurück"
-  },
-  "rest_full": {
-    "en": "Your lives are already full",
-    "de": "Deine Leben sind schon voll"
-  },
-  "rest_choose": {
-    "en": "Take a rest, or run a mini race instead. Mini races are half as long and only one skill. 1st place wins 1 Heavy DNA of that skill, 2nd a Medium one and 3rd a Light one. You never lose a life in a mini race, but you don't regain one either.",
-    "de": "Ruh dich aus oder lauf stattdessen ein Mini-Rennen. Mini-Rennen sind halb so lang und nur eine Fähigkeit. Platz 1 gewinnt 1 schwere DNA dieser Fähigkeit, Platz 2 eine mittlere und Platz 3 eine leichte. Im Mini-Rennen verlierst du nie ein Leben, bekommst aber auch keins zurück."
-  },
-  "mini_race_outside": {
-    "en": "No reward this time, but it didn't cost a life. The resting spot is used up.",
-    "de": "Diesmal keine Belohnung, aber es hat kein Leben gekostet. Der Schlafplatz ist verbraucht."
-  },
   "map_rest_text": {
-    "en": "The last rest before the boss. Regain 1 life, or run a short mini race of one skill for DNA.",
-    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück oder lauf ein kurzes Mini-Rennen einer Fähigkeit für DNA."
+    "en": "The last rest before the boss. Regain 1 life and visit the little dragon, who swaps relics and sells a secret one.",
+    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück und besuch den kleinen Drachen, der Relikte tauscht und ein geheimes verkauft."
   },
   "map_boss_text": {
     "en": "A tough race over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and open the way to the next world. The first win on Normal also gives a light or dark egg. Harder versions give more coins and more often an egg.",
@@ -1476,8 +1448,8 @@
     "de": "Relikte"
   },
   "codex_relics_note": {
-    "en": "Relics come from chests, relic events and won races on the world map. They last until your lives are gone. Their bonuses count in races. A percentage counts from the monster's own stat.",
-    "de": "Relikte kommen aus Truhen, Relikt Events und gewonnenen Rennen auf der Weltkarte. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen. Prozente zählen vom eigenen Wert des Monsters."
+    "en": "Relics come from chests, relic events, won races on the world map and the shop of the little dragon at the resting spots. They last until your lives are gone. Their bonuses count in races. A percentage counts from the monster's own stat.",
+    "de": "Relikte kommen aus Truhen, Relikt Events, gewonnenen Rennen auf der Weltkarte und aus dem Laden des kleinen Drachen an den Schlafplätzen. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen. Prozente zählen vom eigenen Wert des Monsters."
   },
   "race_parts": {
     "en": "This race has {count} parts: {parts}.",
@@ -1662,5 +1634,117 @@
   "race_dash_touch": {
     "en": "DASH · tap",
     "de": "DASH · tippen"
+  },
+  "start_perfect": {
+    "en": "Perfect start!",
+    "de": "Perfekter Start!"
+  },
+  "start_dash": {
+    "en": "Dash!",
+    "de": "Dash!"
+  },
+  "start_help": {
+    "en": "Tip: watch the bar during the countdown and press dash once. In the red part at the top it is a perfect start.",
+    "de": "Tipp: Achte beim Countdown auf den Balken und drück einmal Dash. Im roten Bereich ganz oben gibt es einen perfekten Start."
+  },
+  "first_race_title": {
+    "en": "Your first race!",
+    "de": "Dein erstes Rennen!"
+  },
+  "first_race_rival": {
+    "en": "Quacky",
+    "de": "Quaki"
+  },
+  "first_race_text": {
+    "en": "{rival} waddles over and wants to race {name}! Come in first to win your first animal part.",
+    "de": "{rival} watschelt herbei und will gegen {name} rennen! Werde Erster und gewinne dein erstes Tierteil."
+  },
+  "first_race_won": {
+    "en": "You won your first race!",
+    "de": "Du hast dein erstes Rennen gewonnen!"
+  },
+  "first_race_prize": {
+    "en": "{name} won a part of a hidden soul: {animal}! It wears the ears already. Look in Soul Link to change them.",
+    "de": "{name} hat einen Teil einer verborgenen Seele gewonnen: {animal}! Die Ohren trägt es schon. Unter Seelenverbindung kannst du sie wechseln."
+  },
+  "shop_title": {
+    "en": "Little dragon's shop",
+    "de": "Laden des kleinen Drachen"
+  },
+  "shop_visit": {
+    "en": "Visit the shop",
+    "de": "Laden besuchen"
+  },
+  "shop_hello": {
+    "en": "Rawr! I am small, but my treasures are big. I swap each of your relics once for another one of the same rarity.",
+    "de": "Rawr! Ich bin klein, aber meine Schätze sind groß. Ich tausche jedes deiner Relikte einmal gegen ein anderes der gleichen Seltenheit."
+  },
+  "shop_no_relics": {
+    "en": "Rawr! You have no relics to swap yet. But I have a secret one for you!",
+    "de": "Rawr! Du hast noch keine Relikte zum Tauschen. Aber ich habe ein geheimes für dich!"
+  },
+  "shop_give": {
+    "en": "You give",
+    "de": "Du gibst"
+  },
+  "shop_get": {
+    "en": "You get",
+    "de": "Du bekommst"
+  },
+  "shop_swap": {
+    "en": "Swap",
+    "de": "Tauschen"
+  },
+  "shop_swapped": {
+    "en": "Swapped",
+    "de": "Getauscht"
+  },
+  "shop_secret": {
+    "en": "Secret relic",
+    "de": "Geheimes Relikt"
+  },
+  "shop_secret_text": {
+    "en": "A random relic you do not have yet. Mostly common, sometimes rare, very rarely epic.",
+    "de": "Ein zufälliges Relikt, das du noch nicht hast. Meist gewöhnlich, manchmal selten, sehr selten episch."
+  },
+  "shop_sold": {
+    "en": "Sold",
+    "de": "Verkauft"
+  },
+  "shop_leave": {
+    "en": "Bye bye!",
+    "de": "Tschüss!"
+  },
+  "achievements": {
+    "en": "Achievements",
+    "de": "Achievements"
+  },
+  "achievements_note": {
+    "en": "Finished ones get a golden border. Press them to collect your coins.",
+    "de": "Fertige bekommen einen goldenen Rand. Drück darauf, um dein Gold abzuholen."
+  },
+  "achievements_easy": {
+    "en": "Easy",
+    "de": "Leicht"
+  },
+  "achievements_middle": {
+    "en": "Medium",
+    "de": "Mittel"
+  },
+  "achievements_hard": {
+    "en": "Hard",
+    "de": "Schwer"
+  },
+  "achievement_collect": {
+    "en": "Collect",
+    "de": "Abholen"
+  },
+  "achievement_done": {
+    "en": "Achievement unlocked!",
+    "de": "Achievement geschafft!"
+  },
+  "achievement_paid": {
+    "en": "+{coins} coins",
+    "de": "+{coins} Gold"
   }
 }

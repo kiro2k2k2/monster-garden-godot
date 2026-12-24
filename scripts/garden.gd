@@ -18,6 +18,8 @@ var chest: MysteryChest
 var first_egg: FirstEgg
 ## The world map while it is open. The garden rests meanwhile.
 var world: WorldMap
+## The first race of a new player while it runs.
+var race: Race
 ## The intro while it runs.
 var intro: Intro
 
@@ -62,6 +64,13 @@ func _ready() -> void:
 		open_map())
 	hud.ending_wanted.connect(watch_ending)
 	hud.chest_wanted.connect(open_chest)
+	hud.first_race_wanted.connect(run_first_race)
+	var news := AchievementNews.new()
+	news.must_wait = func() -> bool:
+		if world:
+			return world.race != null or world.ending != null or world.hud.is_window_open()
+		return intro != null or race != null or hud.is_window_open()
+	add_child(news)
 	hud.chest_area = _chest_area
 	hud.egg_area = _egg_area
 	hud.chest_look_wanted.connect(_look_at_chest)
@@ -109,7 +118,7 @@ func selected_monster() -> Monster:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if world or intro:
+	if world or intro or race:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -507,6 +516,44 @@ func _open_first_egg() -> void:
 	egg.queue_free()
 	await get_tree().create_timer(1.6).timeout  # time to look at it
 	_set_busy(false)
+	hud.welcome()
+
+
+# --- the first race ---
+
+## Right after the first monster is out: a short race against one funny rival. It is easy,
+## and whoever still loses it may try again. The prize is the first animal part.
+func run_first_race() -> void:
+	if busy or world or race:
+		return
+	_set_busy(true)
+	rig.set_free(false)
+	_rest(true)
+	var parts: Array[String] = []
+	parts.assign(Rules.data.race.first.parts)
+	var has_won := false
+	while not has_won:
+		race = Race.new(Rules.text("first_race_title"), parts, "first", 0)
+		add_child(race)
+		race.hud.flash()
+		var result: Dictionary = await race.finished
+		has_won = result.rank == 1
+		race.free.call_deferred()
+		await get_tree().process_frame
+	race = null
+	_rest(false)
+	rig.camera.make_current()
+	hud.flash()
+	Sound.play_song(Game.settings.song)
+	var prize := Game.win_first_race()
+	var monster := selected_monster()
+	monster.refresh_look()
+	monster.celebrate(3.0)
+	Sound.play("hatch")
+	Effects.burst(self, monster.position + Vector3(0, 1.2, 0), [Color("#ffd93a"), Color.WHITE, Color("#ff7a9a"), Color("#8fd0ff")], 34, 2.0)
+	_set_busy(false)
+	await get_tree().create_timer(1.2).timeout  # time to see the new ears
+	await hud.show_first_prize(prize)
 	hud.welcome()
 
 

@@ -50,6 +50,9 @@ func _run() -> void:
 	await _check_intro()
 	_check_tracks()
 	_check_race_rules()
+	_check_start_boost()
+	_check_achievements()
+	_check_shop_rules()
 	_check_boss_rules()
 	_check_volcano_rules()
 	_check_canyon_rules()
@@ -76,7 +79,8 @@ func _check_first_start() -> void:
 	_check("German is used at once", _rules.language == "de" and hud._bar_buttons.shop.text == "Shop" and hud._bar_buttons.world_map.text == "Weltkarte")
 	await _check_first_egg()
 	hud = _garden.hud  # the garden was built again
-	await process_frame
+	await _check_first_race()
+	hud = _garden.hud
 	_check("then the tutorial starts and gives 1 Rabbit DNA", hud._tutorial != null and _game.dna.rabbit.light == 1 and not _garden.rig.keys_enabled)
 	var visible := true
 	var screen := Rect2(Vector2.ZERO, hud._root.size).grow(1.0)
@@ -131,15 +135,17 @@ func _check_first_egg() -> void:
 	_check("closing the game before it is open brings the egg back, with the same monster", _garden.first_egg != null and _game.selected.name == inside and hud._tutorial == null)
 	_click_egg()
 	_click_egg()
-	await _until_free()
+	while _garden.race == null:
+		await process_frame
 	_check("after two clicks the monster is out, and the menus come", _garden.first_egg == null and _garden._nodes.size() == 1 and _garden.selected_monster().selected
 		and _game.monsters.size() == 1 and _game.selected.name == inside and hud._list_box.visible and hud._corner.visible and _game.eggs.basic == 2)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	_check("it is saved that the egg is open", saved.first_egg == false)
 	saved.erase("first_egg")
-	_check("a save from before this has no egg", _game._use(saved) and not _game.first_egg)
+	_check("the first race is still to come, and that is saved", saved.first_race == true)
+	saved.erase("first_race")
+	_check("a save from before this has no egg and no first race", _game._use(saved) and not _game.first_egg and not _game.first_race)
 	_game.start()
-	_rebuild_garden()
 
 
 # --- rules ---
@@ -563,6 +569,8 @@ func _check_damaged_saves() -> void:
 		_game.set_option(option, true)
 	_game.choose_language("en")
 	_game.open_first_egg()
+	_game.first_race = false
+	_game.save()
 
 
 # --- garden ---
@@ -1438,6 +1446,201 @@ func _check_race_rules() -> void:
 	_check("a wall goes straight up", is_equal_approx(track.place(47.0).y, 10.0) and track.is_on_wall(47.0) and is_equal_approx(track.levels[2], 16.0) and is_equal_approx(track.place(60.0).x, 44.0))
 
 
+## Straight after the first egg: one rival, four parts, and a part of an animal as the prize.
+func _check_first_race() -> void:
+	# As if the garden was opened with the race still to come.
+	_game.first_race = true
+	_game.selected.equip.clear()
+	_game.save()
+	_rebuild_garden()
+	while _garden.race == null or _garden.race.hud == null:
+		await process_frame
+	var race: Node = _garden.race
+	var stats: Dictionary = _game.selected.stats.duplicate()
+	_check("the first race: 4 parts, one rival with 1 in every stat, no way back", race.sim.track.parts == ["run", "climb", "swim", "fly"] and race.sim.racers.size() == 2
+		and race.sim.racers[1].data.stats.run == 1.0 and race.hud._window.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == _rules.text("back")).is_empty()
+		and not _garden.hud.visible and _garden.hud._tutorial == null)
+	race.hud.close_window()
+	race.finished.emit({"rank": 2, "order": race.sim.order()})
+	for i in 4:
+		await process_frame
+	_check("whoever loses it can try again", _game.first_race and _garden.race != null and _garden.race != race and _garden.race.hud.is_window_open())
+	race = _garden.race
+	race.hud.close_window()
+	race.start()
+	while race._countdown > 0.5:
+		await process_frame
+	race.dash()
+	race.hud.start_meter.level = 0.1
+	_check("a press in the red part is remembered, but nobody runs before GO", race._start_press == "perfect" and race.state == 1 and race.sim.time == 0.0 and race.hud.start_meter.level > 0.8 and race.hud._popup.text == _rules.text("start_perfect"))
+	while race.state != 2:
+		await process_frame
+	await process_frame
+	_check("at GO it is a dash of 30%, and dash has to load again", race.sim.player.is_dashing and is_equal_approx(race.sim.player.speed, 3.1 * 1.3) and not race.sim.can_dash() and not race.hud.start_meter.visible)
+	while _garden.race != null:
+		await process_frame
+	while not _garden.hud.is_window_open():
+		await process_frame
+	var id: String = _game.selected.equip.get("ears", "")
+	_check("the winner wears the ears of a hidden animal, the stats stay", not _game.first_race and _rules.hidden_of("rare").has(id) and _game.hidden_souls[id] == 1 and _game.selected.stats == stats and _game.settings.free_chest == "")
+	_game.selected.equip.clear()  # the next checks begin without parts
+	_game.hidden_souls.clear()
+	_check("first victory and perfect start are achieved", _game.can_claim("wins") and _game.can_claim("perfect") and _garden.hud._trophy_count.text == "2")
+	_garden.hud._window.find_children("*", "Button", true, false).back().pressed.emit()
+	await process_frame
+	await process_frame
+
+
+func _check_start_boost() -> void:
+	var sims: GDScript = load("res://scripts/race_sim.gd")
+	var presses := [3.2, 2.5, 2.01, 2.0, 1.5, 1.01, 1.0, 0.5, 0.01].map(func(left: float) -> String: return sims.start_press(left))
+	_check("start: nothing at 3, a dash at 2, perfect at 1", presses == ["", "", "", "dash", "dash", "dash", "perfect", "perfect", "perfect"])
+	var good := is_equal_approx(sims.start_level(3.2), 0.0) and is_equal_approx(sims.start_level(1.0), 0.8) and is_equal_approx(sims.start_level(0.0), 1.0)
+	for i in 31:
+		good = good and sims.start_level(3.2 - i * 0.1) < sims.start_level(3.1 - i * 0.1)
+	_check("start: the bar always goes up, the red part is the top 20%", good)
+	var none: Array[String] = []
+	for boost: float in [0.0, 0.3]:
+		var sim := _new_race(none, 9.0)
+		sim.dash(boost)
+		sim.step(0.034, false)
+		var speed: float = sim.player.speed
+		for i in 70:
+			sim.step(0.034, false)
+		good = good and is_equal_approx(speed, 5.3 * (1.0 + maxf(boost, 0.1))) and is_equal_approx(sim.player.speed, 5.3) and not sim.can_dash()
+		while not sim.can_dash():
+			sim.step(0.034, false)
+		sim.dash()
+		sim.step(0.034, false)
+		good = good and is_equal_approx(sim.player.speed, 5.3 * 1.1)
+	_check("start: 30% or 10% for 2 seconds, later dashes give 10% again", good)
+	# The first race can be won without pressing anything.
+	var parts: Array[String] = ["run", "climb", "swim", "fly"]
+	var monster: Object = load("res://scripts/monster_data.gd").hatch("basic")
+	var wins := 0
+	var closest := INF
+	for i in 200:
+		var sim: RefCounted = sims.new(parts, monster, none, "first", 0)
+		while not sim.is_over():
+			sim.step(0.034, false)
+		wins += int(sim.rank(sim.player) == 1)
+		closest = minf(closest, sim.racers[1].time - sim.player.time)
+	print("      first race without any key: %d of 200 won, closest by %.2f s" % [wins, closest])
+	_check("the first race is always won, even without nitro and dash", wins == 200)
+
+
+func _check_achievements() -> void:
+	var before := FileAccess.get_file_as_string(SAVE)
+	var list: Dictionary = _rules.achievements
+	var good := list.size() == 15
+	for id: String in list:
+		good = good and list[id].level in ["easy", "middle", "hard"] and list[id].name.has("de") and list[id].text.has("de") and ResourceLoader.exists("res://assets/icons/%s.png" % list[id].icon)
+	_check("15 achievements with a picture and texts in both languages", good)
+	_game.progress = {}
+	_game.claimed.clear()
+	var news := []
+	var listen := func(id: String) -> void: news.append(id)
+	_game.achieved.connect(listen)
+	var monster: Object = _game.selected
+	monster.love = 39.0
+	monster.equip.clear()
+	_game._done()
+	_check("39 love is not enough", not _game.is_achieved("friends") and _game.achievement_count("friends") >= 0)
+	monster.love = 40.0
+	_game._done()
+	monster.love = 0.0
+	_game._done()
+	_check("40 love finishes it, once and for good", news.count("friends") == 1 and _game.is_achieved("friends"))
+	var coins: int = _game.coins
+	good = _game.claim("friends") == 10 and _game.claim("friends") == 0 and _game.claim("moon") == 0 and _game.coins == coins + 10
+	_check("pressing it gives 10 coins, only once, and nothing for unfinished ones", good)
+	for i in 10:
+		_game.count_perfect_start()
+	_check("10 perfect starts give a medium one with 25 coins", _game.claim("starter") == 25 and news.count("perfect") == 1)
+	var run: Object = _game.run
+	_game.run = load("res://scripts/map_run.gd").create()
+	_game.run.take(monster)
+	for stat: String in ["run", "climb", "swim", "fly"]:
+		_game.run.stops[0][0] = stat
+		_game.win_race(Vector2i(0, 0), 1 if stat != "fly" else 2)
+	good = _game.achievement_count("allround") == 3
+	_game.win_race(Vector2i(0, 0), 1)
+	good = good and _game.is_achieved("allround") and not _game.is_achieved("noob")
+	_game.win_race(_game.run.boss(), 3, "extreme")
+	good = good and ["noob", "extreme", "untouched"].all(_game.is_achieved) and _game.claim("extreme") == 50
+	_check("races and bosses count", good)
+	_game.achieved.disconnect(listen)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var progress := JSON.stringify(_game.progress)
+	var claimed: Array = _game.claimed.duplicate()
+	_game.start()
+	_check("they are saved", JSON.stringify(_game.progress) == progress and _game.claimed == claimed)
+	saved.erase("achievements")
+	saved.settings.free_chest = "used"
+	saved.first_wins = ["noob"]
+	_game._empty()
+	_game._use(saved)
+	_check("an older save gets those it can prove, ready to collect", _game.can_claim("wins") and _game.can_claim("noob") and not _game.is_achieved("special") and _game._just_achieved.is_empty())
+	saved.achievements = {"progress": {"love": "x", "skills": [1, "run", "bad"], "perfect": -4}, "claimed": ["moon", 3]}
+	_game._empty()
+	_check("damaged achievements do no harm", _game._use(saved) and _game.progress.skills == ["run"] and _game.claimed.is_empty())
+	_write(SAVE, before)
+	_game.start()
+	_rebuild_garden()
+	# The window, pressed like a player does.
+	_game.progress.perfect = 1
+	_game.claimed.clear()
+	coins = _game.coins
+	_garden.hud._open_achievements()
+	_garden.hud._window.find_child("collect_perfect", true, false).pressed.emit()
+	_check("a press on the golden card in the window pays", _game.coins == coins + 10 and "perfect" in _game.claimed)
+	_garden.hud.close_window()
+
+
+func _check_shop_rules() -> void:
+	var before := FileAccess.get_file_as_string(SAVE)
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	var saves := true
+	for turn in 300:
+		_game.run = maps.create()
+		var ids: Array = _rules.relics.keys()
+		ids.shuffle()
+		_game.run.relics.assign(ids.slice(0, turn % 19))
+		var stop := Vector2i(turn % 3, 7)
+		_game.run.shop = {}
+		good = good and not _game.can_visit_shop()
+		_game.run.complete(stop)
+		_game.run.shop = _game._roll_shop()
+		var shop: Dictionary = _game.run.shop
+		var new: Array = shop.swaps.map(func(swap: Dictionary) -> String: return swap["get"])
+		good = good and shop.swaps.size() <= mini(4, turn % 19) and (turn % 19 > 4 or turn % 19 == 0 or shop.swaps.size() == turn % 19 or turn % 19 > 2)
+		for swap: Dictionary in shop.swaps:
+			good = good and swap["get"] not in _game.run.relics and _rules.relics[swap["get"]].rarity == _rules.relics[swap.give].rarity and new.count(swap["get"]) == 1
+		if turn % 30 == 0:
+			var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(_game.run.to_save())))
+			saves = saves and JSON.stringify(again.to_save()) == JSON.stringify(_game.run.to_save())
+		if turn % 5 == 0:
+			_game.coins = 49
+			good = good and _game.buy_relic() == ""
+			_game.coins = 120
+			var count: int = _game.run.relics.size()
+			var bought: String = _game.buy_relic()
+			good = good and (bought == "" or (_game.coins == 70 and _game.run.relics.size() == count + 1 and bought not in new and _game.buy_relic() == ""))
+			good = good and (bought != "" or count + new.size() >= 18)
+			for i in shop.swaps.size():
+				good = good and _game.swap_relic(i) and not _game.swap_relic(i)
+			var different := {}
+			for id: String in _game.run.relics:
+				different[id] = true
+			good = good and different.size() == _game.run.relics.size()
+	_check("shop: up to 4 swaps in the same rarity, never the same relic, each once, and one secret relic for 50 coins", good)
+	_check("shop: the offers are saved", saves)
+	_write(SAVE, before)
+	_game.start()
+	_rebuild_garden()
+
+
 ## One real race with the monsters on the track, against slow rivals.
 func _check_race(world: Node) -> void:
 	world.go(Vector2i(1, 0), "")
@@ -1560,41 +1763,36 @@ func _check_boss_race(world: Node) -> void:
 	_game.run.lives = lives
 
 
-func _check_mini_race(world: Node) -> void:
-	var before := JSON.stringify(_game.run.to_save())
+## The rest comes by itself, then the little dragon opens its shop.
+func _check_shop_visit(world: Node) -> void:
+	_game.run.relics.assign(["swift", "wind", "crest", "cloud", "pick"])
+	_game.coins += 100
 	var stop: Vector2i = _game.run.open_stops()[0]
+	var lives: int = _game.run.lives
+	_check("a little dragon waits at every resting spot", range(3).all(func(lane: int) -> bool: return world.land.stops[Vector2i(lane, 7)].keeper != null))
 	world.go(stop, "")
 	while not world.hud.is_window_open():
 		await process_frame
-	_check("the resting spot offers a rest and 4 mini races", world.hud._window.find_children("*", "Button", true, false).size() == 5)
-	for turn in 2:
-		world.hud.close_window()
-		world.hud._answered.emit("swim")
-		while world.race == null or world.race.hud == null:
-			await process_frame
-		var parts: Array = world.race.sim.track.parts
-		if turn == 0:
-			_check("a mini race has 5 parts of one stat", parts == ["swim", "swim", "swim", "swim", "swim"])
-			world.race.hud.back_wanted.emit()
-			while not world.hud.is_window_open():
-				await process_frame
-			_check("Back returns to the choice", world.race == null and JSON.stringify(_game.run.to_save()) == before)
-	var lives: int = _game.run.lives
-	var races: int = _game.selected.races
-	var heavy: int = _game.dna.dolphin.heavy
-	world.race.hud.close_window()
-	world.race.finished.emit({"rank": 1, "order": world.race.sim.order()})
+	_check("the monster rests by itself, then the shop offers 4 swaps and a secret relic", _game.run.lives == mini(3, lives + 1) and _at_stop(world, stop) and world.hud.is_shop_open()
+		and _game.run.shop.swaps.size() == 4 and world.hud._window.find_children("*", "Button", true, false).size() == 6)
+	var swap: Dictionary = _game.run.shop.swaps[0]
+	world.hud._window.find_children("*", "Button", true, false)[0].pressed.emit()
+	await process_frame
+	_check("the button swaps the relic", swap["get"] in _game.run.relics and swap.give not in _game.run.relics and _game.run.relics.size() == 5)
+	var before := JSON.stringify(_game.run.to_save())
 	await _until_map_free()
-	_check("1st place wins 1 heavy DNA, no life changes, the spot is used up", _game.dna.dolphin.heavy == heavy + 1 and _game.run.lives == lives
-		and _game.run.place == stop and _game.selected.races == races + 1 and _game.run.open_stops() == [_game.run.boss()])
-	var all := JSON.stringify(_game.dna)
-	_game.run.cleared.erase(stop)
-	_check("4th place wins nothing", _game.finish_mini_race(stop, "swim", 4).is_empty() and JSON.stringify(_game.dna) == all)
-	_game.finish_mini_race(stop, "run", 3)
-	_check("3rd place wins 1 light DNA", JSON.stringify(_game.dna) != all and _game.run.lives == lives)
-	# Back again, for the rest.
-	_game.run = load("res://scripts/map_run.gd").from_save(JSON.parse_string(before))
-	world._build()
+	_check("leaving the shop changes nothing", JSON.stringify(_game.run.to_save()) == before and not world.hud.is_shop_open())
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	world.rig.jump_to_target()
+	await process_frame
+	click.position = root.get_camera_3d().unproject_position(world.land.stops[stop].keeper.to_global(Vector3(0, 0.7, 0)))
+	for pressed: bool in [true, false]:
+		click.pressed = pressed
+		world._unhandled_input(click)
+	await process_frame
+	var buttons: Array = world.hud._window.find_children("*", "Button", true, false) if world.hud._window else []
+	_check("a click on the dragon opens the shop again, with the same offers", world.hud.is_shop_open() and buttons[0].disabled and not buttons[1].disabled and JSON.stringify(_game.run.to_save()) == before)
 	await _until_map_free()
 
 
@@ -1665,9 +1863,7 @@ func _check_world_map() -> void:
 	for i in 4:
 		world.finish_race(_game.run.open_stops()[0], true, "normal")
 		await _until_map_free()
-	await _check_mini_race(world)
-	world.go(_game.run.open_stops()[0], "")
-	await _until_map_free()
+	await _check_shop_visit(world)
 	_check("the rest gives 1 life back", _game.run.lives == 3 and _game.run.open_stops() == [_game.run.boss()])
 	relics = _game.run.relics.size()
 	var eggs: int = _game.eggs.light + _game.eggs.dark
@@ -1827,7 +2023,9 @@ func _until_map_free() -> void:
 	for i in 900:
 		await process_frame
 		var world: Node = _garden.world
-		if world.hud._window:
+		if world.hud.is_shop_open() and world.hud._window:
+			world.hud._window.find_children("*", "Button", true, false).back().pressed.emit()
+		elif world.hud._window:
 			for button: Button in world.hud._window.find_children("*", "Button", true, false):
 				button.pressed.emit()
 				break
@@ -1843,7 +2041,9 @@ func _check_start_over() -> void:
 	_check("deleting all data starts with an egg again", _garden.first_egg != null and _garden._nodes.is_empty())
 	_click_egg()
 	_click_egg()
-	await _until_free()
+	while _garden.race == null:
+		await process_frame
+	_check("after it the first race comes again", _game.first_race)
 	_check("deleting all data starts with one new monster", _game.monsters.size() == 1 and _garden._nodes.size() == 1 and _game.coins == 20
 		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
 	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")
