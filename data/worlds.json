@@ -1,25 +1,25 @@
 [
 	{
 		"id": "noob", "name": { "en": "Noob Island", "de": "Anfänger Insel" }, "skills": 1,
-		"rivals": 1.0, "coins": 1.0, "dna_quality": { "light": 92, "medium": 8, "heavy": 0 },
+		"rivals": 1.0, "least_dna": 1, "coins": 1.0, "dna_quality": { "light": 92, "medium": 8, "heavy": 0 },
 		"treasure": "monkeystaff", "costumes": [4, 1], "costume_needs": [1, 2],
 		"special": { "stats": 0.9, "weakest": 1, "coins": [20, 25], "wild_chance": 0.0 }
 	},
 	{
 		"id": "volcano", "name": { "en": "Volcano Island", "de": "Vulkan Insel" }, "skills": 2,
-		"rivals": 1.1, "coins": 1.5, "dna_quality": { "light": 80, "medium": 16, "heavy": 4 },
+		"rivals": 1.1, "least_dna": 5, "coins": 1.5, "dna_quality": { "light": 80, "medium": 16, "heavy": 4 },
 		"treasure": "fireorb", "costumes": [4, 1], "costume_needs": [2, 3],
 		"special": { "stats": 0.95, "weakest": 2, "coins": [35, 40], "wild_chance": 0.35 }
 	},
 	{
 		"id": "canyon", "name": { "en": "Canyon Island", "de": "Canyon Insel" }, "skills": 3,
-		"rivals": 1.22, "coins": 2.0, "dna_quality": { "light": 35, "medium": 50, "heavy": 15 },
+		"rivals": 1.22, "least_dna": 12, "coins": 2.0, "dna_quality": { "light": 35, "medium": 50, "heavy": 15 },
 		"treasure": "rockorb", "costumes": [4, 1], "costume_needs": [3, 2],
 		"special": { "stats": 1.0, "weakest": 3, "coins": [50, 55], "wild_chance": 0.0, "is_dragon": true }
 	},
 	{
 		"id": "moon", "name": { "en": "Moon Island", "de": "Mond Insel" }, "skills": 4,
-		"rivals": 1.35, "chase": { "from": 0.2, "until": 0.1 }, "coins": 2.5, "dna_quality": { "light": 20, "medium": 50, "heavy": 30 },
+		"rivals": 1.35, "least_dna": 25, "chase": { "from": 0.2, "until": 0.1 }, "coins": 2.5, "dna_quality": { "light": 20, "medium": 50, "heavy": 30 },
 		"treasure": "moonorb", "costumes": [1, 4], "costume_needs": [4, 3],
 		"special": { "stats": 1.0, "weakest": 4, "coins": [70, 75], "wild_chance": 1.0 }
 	}

@@ -34,10 +34,9 @@ var relics: Array[String] = []
 var place := START
 var cleared: Array[Vector2i] = []
 var special_used := false
-## The monster that started this world, and only this one can go on: its seed as text ->
-## its stats at that moment. The rivals are made from them until the next map, so training
-## during the run is a real advantage. A save from Phase 3t or 3u can have several.
-var rival_stats: Dictionary = {}
+## The monster that started this world, and only this one can go on: its seed as text.
+## A save from Phase 3t or 3u can have several.
+var racers: Array[String] = []
 ## True until a map from before with its new number of rows is saved.
 var has_changed := false
 
@@ -103,30 +102,16 @@ func complete(stop: Vector2i) -> void:
 	place = stop
 
 
-## This monster takes the run and fixes the strength of the rivals. Returns false if
-## nothing changed.
+## This monster takes the run. Returns false if nothing changed.
 func take(monster: MonsterData) -> bool:
-	var id := str(monster.seed_number)
-	if rival_stats.has(id):
-		var is_alone := rival_stats.size() == 1
-		rival_stats = {id: rival_stats[id]}
-		return not is_alone
-	if not rival_stats.is_empty():
-		return false  # it belongs to another one
-	var stats := {}
-	for stat in RACE_KINDS:
-		stats[stat] = monster.stats[stat]
-	rival_stats[id] = stats
+	if racers.size() == 1 or not (racers.is_empty() or belongs_to(monster)):
+		return false  # it has its monster already
+	racers = [str(monster.seed_number)]
 	return true
 
 
 func belongs_to(monster: MonsterData) -> bool:
-	return rival_stats.has(str(monster.seed_number))
-
-
-## The stats the rivals of this monster are made from. Empty if the run isn't its own.
-func rivals_of(monster: MonsterData) -> Dictionary:
-	return rival_stats.get(str(monster.seed_number), {})
+	return str(monster.seed_number) in racers
 
 
 func is_over() -> bool:
@@ -304,7 +289,7 @@ func to_save() -> Dictionary:
 		"stops": stops, "lives": lives, "relics": relics, "special_used": special_used, "place": _pair(place),
 		"shifts": shifts.map(func(row: Array) -> Array: return row.map(func(move: Vector2) -> Array: return [snappedf(move.x, 0.01), snappedf(move.y, 0.01)])),
 		"ways": ways.map(func(way: Array) -> Array: return _pair(way[0]) + _pair(way[1])),
-		"cleared": cleared.map(_pair), "special_track": special_track, "rival_stats": rival_stats,
+		"cleared": cleared.map(_pair), "special_track": special_track, "racers": racers,
 		"tracks": tracks.keys().map(func(stop: Vector2i) -> Array: return [stop.x, stop.y, tracks[stop]]),
 	}
 
@@ -357,7 +342,7 @@ static func from_save(saved: Variant) -> MapRun:
 	run._read_tracks(saved)
 	run.lives = clampi(int(saved.get("lives", 0)), 0, int(rule.lives))
 	run.special_used = saved.get("special_used") == true
-	run._read_rivals(saved.get("rival_stats"))
+	run._read_racers(saved)
 	if run.open_stops().is_empty() and not run.is_over():
 		return null
 	if run.rows < int(rule.rows) and run.place.y < run.rows - 1:
@@ -423,16 +408,15 @@ func _read_tracks(saved: Dictionary) -> void:
 	_roll_tracks()
 
 
-## Maps from before have none. Then the rivals are fixed when the map is opened next.
-func _read_rivals(saved: Variant) -> void:
-	if saved is not Dictionary:
-		return
-	for id: String in saved:
-		var stats: Variant = saved[id]
-		if stats is Dictionary and _numbers(RACE_KINDS.map(func(stat: String) -> Variant: return stats.get(stat)), RACE_KINDS.size()):
-			rival_stats[id] = {}
-			for stat in RACE_KINDS:
-				rival_stats[id][stat] = float(stats[stat])
+## Maps from Phase 3t to 3z have "rival_stats" instead, with the seeds as keys. Older ones
+## have nothing, then the monster that opens the map next takes the run.
+func _read_racers(saved: Dictionary) -> void:
+	var list: Variant = saved.get("racers")
+	if list is not Array:
+		list = saved.rival_stats.keys() if saved.get("rival_stats") is Dictionary else []
+	for id: Variant in list:
+		if id is String and id.is_valid_int() and id not in racers:
+			racers.append(id)
 
 
 static func _is_track(parts: Variant, count: int) -> bool:

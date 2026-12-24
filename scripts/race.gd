@@ -63,7 +63,7 @@ class Runner:
 ## See RaceSim for bosses.
 func _init(title: String, parts: Array[String], main: String, row: int, difficulty := "normal") -> void:
 	_title = title
-	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty, Game.run.world, Game.run.rivals_of(Game.selected))
+	sim = RaceSim.new(parts, Game.selected, Game.run.relics, main, row, difficulty, Game.run.world)
 	sim.happened.connect(_on_happened)
 
 

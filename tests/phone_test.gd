@@ -121,7 +121,7 @@ func _check_garden_menus(language: String) -> void:
 	await _check_screen("%s-run-taken" % language)
 	hud._ask_release(_game.monsters[1])
 	await _check_screen("%s-release-racer" % language)
-	_game.run.rival_stats = {"5": _game.run.rivals_of(_game.monsters[1])}
+	_game.run.racers.assign(["5"])
 	hud.ask_new_run()
 	await _check_screen("%s-run-left" % language)
 	_game.run = null

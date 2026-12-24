@@ -68,6 +68,7 @@
     "nitro": { "boost": 0.3, "seconds": 3, "most_from_stamina": 6 },
     "dash": { "boost": 0.1, "seconds": 2, "shortest_cooldown": 1.5 },
     "rivals": {
+      "reference": { "track_share": 0.4, "most_advantage": 0.15, "advantage_slowness": 19 },
       "count": 5, "strength": 0.84, "stronger_per_row": 0.017, "spread": 0.08, "main_stat": 1.08, "other_stats": 0.92, "luck": 0.2, "wave": 0.05,
       "nitro_start": [3, 23], "leader_nitro_start": [3, 15], "nitro_seconds": 3, "first_dash": [1.5, 6], "dash_every": 6, "part_chance": 0.8, "first_animal": 0.75,
       "names": ["Bumble", "Pip", "Nori", "Gus", "Toki", "Mango", "Zuzu", "Fig", "Rolo", "Pebble", "Sprout", "Kiwi", "Dot", "Moss"]

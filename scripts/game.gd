@@ -694,8 +694,7 @@ func open_map() -> void:
 		_done()
 
 
-## The selected monster is on the island now: the run is its own, and the rivals keep the
-## strength they have at this moment until the next map.
+## The selected monster is on the island now: the run is its own until the next map.
 func enter_world() -> void:
 	if run.take(selected):
 		_done()
@@ -704,7 +703,7 @@ func enter_world() -> void:
 ## True if another monster started the run that is going on. Then the selected one can't
 ## go to the map.
 func is_run_taken() -> bool:
-	return run != null and not run.is_over() and not run.rival_stats.is_empty() and not run.belongs_to(selected)
+	return run != null and not run.is_over() and not run.racers.is_empty() and not run.belongs_to(selected)
 
 
 ## The monster of the run that is going on. Null if there is none or if it was released.

@@ -985,46 +985,80 @@ func _check_relic_percent() -> void:
 	_game.run = before
 
 
-## The rivals fit the stats the monster had when it entered the world.
-func _check_fixed_rivals() -> void:
+## Only the monster that started a run owns it, also in saves from before.
+func _check_run_owner() -> void:
 	var maps: GDScript = load("res://scripts/map_run.gd")
 	var data: GDScript = load("res://scripts/monster_data.gd")
 	var monster = data.hatch("basic")
 	var other = data.hatch("basic")
-	for stat: String in ["run", "climb", "swim", "fly"]:
-		monster.stats[stat] = 20.0
-		other.stats[stat] = 50.0
 	var run: Object = maps.create()
-	var good: bool = run.take(monster)
-	for stat: String in ["run", "climb", "swim", "fly"]:
-		monster.stats[stat] = 30.0
-	good = good and not run.take(monster) and not run.take(other)
+	var good: bool = run.take(monster) and not run.take(monster) and not run.take(other)
 	run = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
-	good = good and run.rivals_of(monster).run == 20.0 and run.rivals_of(other).is_empty() and not run.belongs_to(other)
-	_check("rivals stay at 20 when the monster trains to 30, also after a restart, and the run belongs to it", good)
-	var several: Dictionary = run.to_save()
-	several.rival_stats = {str(monster.seed_number): run.rivals_of(monster), str(other.seed_number): {"run": 50.0, "climb": 50.0, "swim": 50.0, "fly": 50.0}}
-	var old: Object = maps.from_save(JSON.parse_string(JSON.stringify(several)))
-	_check("a run of the last version with several monsters goes to the one that opens it", old.belongs_to(monster) and old.take(other) and not old.belongs_to(monster) and old.rivals_of(other).run == 50.0)
-	_check("a new map forgets them, damaged or missing ones are ignored", maps.create(run, 2).rival_stats.is_empty()
-		and maps.from_save(run.to_save().merged({"rival_stats": {"5": {"run": 3}, "6": 7}}, true)).rival_stats.is_empty()
-		and maps.from_save(run.to_save().merged({"rival_stats": null}, true)).rival_stats.is_empty())
+	_check("a run belongs to the monster that started it, also after a restart", good and run.belongs_to(monster) and not run.belongs_to(other) and not run.to_save().has("rival_stats"))
+	var saved: Dictionary = run.to_save()
+	saved.erase("racers")
+	var stats := {"run": 50.0, "climb": 50.0, "swim": 50.0, "fly": 50.0}
+	saved.rival_stats = {str(monster.seed_number): stats}
+	var old: Object = maps.from_save(JSON.parse_string(JSON.stringify(saved)))
+	good = old.racers == run.racers and not old.take(other)
+	saved.rival_stats[str(other.seed_number)] = stats
+	old = maps.from_save(JSON.parse_string(JSON.stringify(saved)))
+	_check("a run of Phase 3t to 3z keeps its monster, with several the one that opens it takes it", good and old.belongs_to(monster) and old.take(other) and not old.belongs_to(monster))
+	_check("a new map belongs to nobody, damaged or missing owners are ignored", maps.create(run, 2).racers.is_empty()
+		and maps.from_save(run.to_save().merged({"racers": [5, null, "x"]}, true)).racers.is_empty()
+		and maps.from_save(run.to_save().merged({"racers": null}, true)).racers.is_empty())
+
+
+## The rivals fit the permanent stats of the monster right before the race.
+func _check_rival_strength() -> void:
+	var sims: GDScript = load("res://scripts/race_sim.gd")
+	var worlds: Array = _rules.worlds
+	var even := func(value: float) -> Dictionary: return {"run": value, "climb": value, "swim": value, "fly": value, "stamina": 7.0}
+	var all: Array[String] = ["run", "climb", "swim", "fly"]
+	var good := true
+	# Even stats, World 1: [stat, reference], with 0.15 * (stat - 1) / (stat + 19) off.
+	for row: Array in [[1.0, 1.0], [21.0, 19.425], [100.0, 87.521]]:
+		good = good and absf(sims.reference_dna(even.call(row[0]), all, worlds[0]) - row[1]) < 0.001
+	_check("strong monsters get a small advantage, never more than 15%", good and sims.reference_dna(even.call(1e6), all, worlds[0]) >= 850000.0)
+	# Average 25. Three parts run and one swim: 0.75 * 70 + 0.25 * 10 = 55, so 0.6 * 25 + 0.4 * 55 = 37.
+	var uneven := {"run": 70.0, "climb": 10.0, "swim": 10.0, "fly": 10.0, "stamina": 7.0}
+	var mix: Array[String] = ["run", "swim", "run", "run"]
+	_check("the stats of the track count 40%, by their number of parts", is_equal_approx(sims.reference_dna(uneven, mix, worlds[0]), 37.0 * (1.0 - 0.15 * 24.0 / 44.0)))
+	good = true
+	for i in 4:
+		good = good and sims.reference_dna(even.call(1.0), all, worlds[i]) == [1.0, 5.0, 12.0, 25.0][i] and sims.reference_dna(even.call(100.0), all, worlds[i]) > 87.0
+	_check("every world has its minimum, and it changes nothing for stronger monsters", good)
+
+	# Whole races: average strength of all rivals, compared with reference x world x race.
+	var monster = load("res://scripts/monster_data.gd").hatch("basic")
+	monster.stats = even.call(30.0)
 	var none: Array[String] = []
-	var parts: Array[String] = ["run", "swim"]
-	var strength := func(kind: String, measure: Dictionary) -> float:
+	var strength := func(relics: Array[String], main: String, row: int, world: int) -> float:
 		var sum := 0.0
-		for i in 40:
-			var sim = load("res://scripts/race_sim.gd").new(parts, monster, none, kind, 3, "normal", 1, measure)
-			for stat: String in sim.racers[1].base:
-				sum += pow((sim.racers[1].base[stat] - 2.0) / 1.1, 2.0) / 160.0
+		for i in 60:
+			for racer: RefCounted in sims.new(all, monster, relics, main, row, "normal", world).racers.slice(1):
+				for stat in all:
+					sum += pow((racer.base[stat] - 2.0) / 1.1, 2.0) / 1200.0
 		return sum
 	good = true
-	for kind: String in ["run", "boss", "special"]:
-		var fixed: float = strength.call(kind, run.rivals_of(monster))
-		var growing: float = strength.call(kind, {})
-		var expected := (30.0 * 0.9 + 2.5) / (20.0 * 0.9 + 2.5) if kind == "special" else 1.5
-		good = good and absf(growing / fixed - expected) < 0.06
-	_check("races, the boss and the Special Boss all use the fixed strength", good)
+	for world in [1, 2, 3, 4]:
+		var base: float = sims.reference_dna(monster.stats, all, worlds[world - 1]) * [1.0, 1.1, 1.22, 1.35][world - 1]
+		good = good and absf(strength.call(none, "boss", 8, world) / (base * 1.08) - 1.0) < 0.02
+		good = good and absf(strength.call(none, "run+climb+swim+fly", 5, world) / (base * 1.08 * (0.84 + 0.017 * 5)) - 1.0) < 0.02
+	_check("races and bosses use reference x world x race", good)
+	var before: float = strength.call(none, "boss", 8, 1)
+	var bonuses: Array[String] = ["crest", "wind", "trident"]
+	monster.align = 100.0
+	monster.equip = {"ears": _rules.hidden_animals[0]}
+	good = absf(strength.call(bonuses, "boss", 8, 1) / before - 1.0) < 0.03 and monster.hidden_bonus() > 0.0
+	monster.align = 0.0
+	monster.equip = {}
+	_check("relics, worn parts and alignment never make rivals stronger", good)
+	monster.stats = even.call(60.0)
+	var expected: float = sims.reference_dna(even.call(60.0), all, worlds[0]) / sims.reference_dna(even.call(30.0), all, worlds[0])
+	_check("training makes the next rivals stronger at once", absf(strength.call(none, "boss", 8, 1) / before / expected - 1.0) < 0.03)
+	var champion: RefCounted = sims.new(all, monster, none, "special", 0).racers[1]
+	_check("the Special Boss copies the stats of now, without a minimum", all.filter(func(stat: String) -> bool: return is_equal_approx(champion.data.stats[stat], 54.0)).size() == 3)
 
 
 func _check_boss_rules() -> void:
@@ -1366,7 +1400,8 @@ func _check_race_rules() -> void:
 	sim.step(0.02, false)
 	_check("relics: nitro +3 s, dash 1 s sooner, +6 stats, climbing with the run stat", is_equal_approx(sim.nitro_max, 6.0) and is_equal_approx(sim.dash_cooldown, 5.0) and is_equal_approx(sim.player.speed, 7.5))
 	_check_relic_percent()
-	_check_fixed_rivals()
+	_check_run_owner()
+	_check_rival_strength()
 	worn = ["cloud", "gust", "thunder"]
 	sim = _new_race(worn, 16.0, "fly")
 	sim.nitro = 1.0
@@ -1573,8 +1608,7 @@ func _check_world_map() -> void:
 	var coins: int = _game.coins
 	_check("nothing is chosen at first, the box only gives the hint", world.hud.chosen() == NOWHERE)
 	world.hud.show_stop(Vector2i(1, 0))
-	var entered: Dictionary = _game.run.rivals_of(_game.selected).duplicate()
-	_check("opening the map fixes the rivals", entered.size() == 4 and is_equal_approx(entered.run, _game.selected.stats.run))
+	_check("opening the map gives the run to the monster", _game.run.belongs_to(_game.selected) and _game.run.racers.size() == 1)
 	_check("a race can be chosen on the map", world.hud.chosen() == Vector2i(1, 0))
 	world.hud.show_stop(NOWHERE)
 	_check("and given up again", world.hud.chosen() == NOWHERE)
@@ -1607,9 +1641,6 @@ func _check_world_map() -> void:
 	world.go(world.land.SPECIAL, "")
 	_check("the Special Boss can be tried once", _game.run.special_used and not world.hud.is_window_open())
 
-	# Training during the run changes nothing for the rivals.
-	_game.selected.stats.run += 7.0
-	_game.save()
 	# Closing and starting the game keeps the place on the map.
 	var before := JSON.stringify(_game.run.to_save())
 	_rebuild_garden()
@@ -1619,8 +1650,8 @@ func _check_world_map() -> void:
 	world = _garden.world
 	await _until_map_free()
 	_check("the monster stands at its stop again", _at_stop(world, Vector2i(0, 2)))
-	_check("the rivals are still the ones from the start of the run", _game.run.rivals_of(_game.selected) == entered and _game.selected.stats.run >= entered.run + 7.0)
-	world = await _check_swapping(world, entered)
+	_check("the run still belongs to the monster", _game.run.belongs_to(_game.selected))
+	world = await _check_swapping(world)
 	for i in 4:
 		world.finish_race(_game.run.open_stops()[0], true, "normal")
 		await _until_map_free()
@@ -1637,14 +1668,12 @@ func _check_world_map() -> void:
 	_check("the boss gives the Monkey King Staff and an injector", _game.fruits.monkeystaff == staffs + 1 and _game.dna.injector.light >= 1)
 	_check("after the portal the monster can be seen in full size", world.monster.visible and world.monster.scale.is_equal_approx(Vector3.ONE) and world.hud.visible and world.rig.target == world.monster and world.rig.keys_enabled)
 	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and "noob" in _game.first_wins and _game.worlds_open == 2)
-	_check("the rivals of the next world fit the stats of now", _game.run.rivals_of(_game.selected).run == _game.selected.stats.run)
-	_game.selected.stats.run += 2.0
+	_check("the monster owns the run in the next world too", _game.run.belongs_to(_game.selected))
 	_check("then a new map begins with the same relics", _game.run.cleared.is_empty() and _game.run.relics.size() >= relics and relics > 0 and _at_stop(world, Vector2i(1, -1)))
 	for i in 3:
 		world.finish_race(_game.run.open_stops()[0], false, "normal")
 		await _until_map_free()
 	_check("without lives a new map starts without relics", _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty())
-	_check("after a lost run the rivals fit the stats of now", _game.run.rivals_of(_game.selected).run == _game.selected.stats.run)
 	await _check_volcano(world)
 	await _check_canyon(world)
 	await _check_moon(world)
@@ -1704,7 +1733,7 @@ func _at_stop(world: Node, stop: Vector2i) -> bool:
 
 ## Answers all windows on the map until the monster waits for a new stop.
 ## Only the monster that started the run can go on with it, however another one was swapped in.
-func _check_swapping(world: Node, entered: Dictionary) -> Node:
+func _check_swapping(world: Node) -> Node:
 	var first: Object = _game.selected
 	var before := JSON.stringify(_game.run.to_save())
 	var good := true
@@ -1736,7 +1765,7 @@ func _check_swapping(world: Node, entered: Dictionary) -> Node:
 		await process_frame
 	world = _garden.world
 	await _until_map_free()
-	_check("Switch back goes on with the run of the first monster", _game.selected == first and _game.run.rivals_of(first) == entered and JSON.stringify(_game.run.to_save()) == before)
+	_check("Switch back goes on with the run of the first monster", _game.selected == first and JSON.stringify(_game.run.to_save()) == before)
 
 	# A new run with another monster, and one whose monster was released.
 	var saved := FileAccess.get_file_as_string(SAVE)
@@ -1761,7 +1790,7 @@ func _check_swapping(world: Node, entered: Dictionary) -> Node:
 		_window_buttons()[1].pressed.emit()
 		world = _garden.world
 		await _until_map_free()
-		good = good and _game.run.belongs_to(_game.selected) and _game.run.rival_stats.size() == 1 and _game.run.rivals_of(_game.selected).run == _game.selected.stats.run
+		good = good and _game.run.belongs_to(_game.selected) and _game.run.racers.size() == 1
 		good = good and _game.run.world == 1 and world.land.world == 1 and _game.run.lives == 3 and _game.run.relics.is_empty() and _game.run.cleared.is_empty() and _at_stop(world, Vector2i(1, -1))
 	_check("New run starts over at Noob Island with the chosen monster, also if the first one was released", good)
 	# Back to the run from before.
