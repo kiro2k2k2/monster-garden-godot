@@ -34,6 +34,7 @@ func _run() -> void:
 	root.add_child(_garden)
 	await _wait(3)
 	_check("the phone menus are on, the menus have at least %s" % _phone.LEAST, _phone.is_phone and _garden.hud._root.size.x >= _phone.LEAST.x - 1.0 and _garden.hud._root.size.y >= _phone.LEAST.y - 1.0)
+	await _check_first_egg()
 	for language: String in ["de", "en"]:
 		await _check_garden_menus(language)
 	await _check_garden_touch()
@@ -43,6 +44,33 @@ func _run() -> void:
 	_delete_save()
 	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
 	quit(1 if _failed else 0)
+
+
+# --- the first egg ---
+
+func _check_first_egg() -> void:
+	var hud: Node = _garden.hud
+	var good := true
+	hud._choose_language("de")
+	for click in 2:
+		await _wait(20)
+		var words: Rect2 = hud._egg_hint._box.get_global_rect()
+		var hand: Rect2 = hud._egg_hint._hand.get_global_rect()
+		good = good and _screen().encloses(words) and _screen().encloses(hand) and not hud._list_box.visible
+		await _shot("first-egg-%d" % click)
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.position = root.get_camera_3d().unproject_position(_garden.first_egg.to_global(Vector3(0, 0.55, 0)))
+		for pressed: bool in [true, false]:
+			tap.pressed = pressed
+			_garden._unhandled_input(tap)
+	for i in 200:
+		await process_frame
+		if not _garden.busy:
+			break
+	good = good and hud._tutorial != null
+	hud._tutorial.finish()
+	_check("two taps open the first egg, its words and the hand are on the screen", good and _garden.first_egg == null and _garden._nodes.size() == 1 and hud._list_box.visible)
 
 
 # --- menus ---

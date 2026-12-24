@@ -37,6 +37,9 @@ var run: MapRun
 var worlds_open := 1
 ## Worlds whose boss was beaten on Normal once, for the first egg.
 var first_wins: Array[String] = []
+## The first monster of a new player is still in its egg. Saves from before this
+## existed don't have it, so their monsters are never put back into an egg.
+var first_egg := false
 
 ## Food on its way to the mouth, as [bag, id]. A save still counts it as not eaten, so
 ## nothing is lost if the game closes now.
@@ -79,6 +82,7 @@ func new_game() -> void:
 	stock = Rules.roll_stock()
 	monsters.append(MonsterData.hatch(first.monster))
 	selected = monsters[0]
+	first_egg = true
 	save()
 
 
@@ -101,7 +105,7 @@ func save() -> void:
 		list.append(monster.to_save())
 	var text := JSON.stringify({"version": SAVE_VERSION, "monsters": list, "selected": monsters.find(selected),
 		"coins": coins, "eggs": _with_thrown(eggs), "fruits": _with_thrown(fruits), "brushes": _with_thrown(brushes), "dna": _dna_with_thrown(), "stock": stock, "hidden_souls": hidden_souls, "shards": shards, "settings": settings,
-		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins}, "\t")
+		"run": run.to_save() if run else null, "worlds_open": worlds_open, "first_wins": first_wins, "first_egg": first_egg}, "\t")
 	# Write a new file first. The old save stays as a backup.
 	var file := FileAccess.open(save_path + ".new", FileAccess.WRITE)
 	save_works = file != null and file.store_string(text)
@@ -197,6 +201,7 @@ func _use(saved: Variant) -> bool:
 	else:
 		stock = Rules.roll_stock()
 	run = MapRun.from_save(saved.get("run"))
+	first_egg = saved.get("first_egg") == true
 	if saved.get("first_wins") is Array:
 		for id: String in Rules.worlds.map(func(world: Dictionary) -> String: return world.id):
 			if id in saved.first_wins:
@@ -246,6 +251,7 @@ func _empty() -> void:
 	run = null
 	worlds_open = 1
 	first_wins = []
+	first_egg = false
 	settings = {"music": 0.5, "sounds": 0.8, "song": Rules.songs.keys()[0],
 		"language": "", "tutorial_done": false, "tutorial_gift": false, "free_chest": "",
 		"key_nitro": KEY_SHIFT, "key_dash": KEY_SPACE}
@@ -268,6 +274,12 @@ func _done() -> void:
 
 
 # --- monsters ---
+
+## The first monster is out. Saved at once, so the egg never comes back.
+func open_first_egg() -> void:
+	first_egg = false
+	_done()
+
 
 func is_full() -> bool:
 	return monsters.size() >= int(Rules.data.garden.max_monsters)

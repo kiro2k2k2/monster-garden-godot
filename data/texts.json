@@ -287,6 +287,18 @@
     "en": "Say hi to {name}!",
     "de": "Sag Hallo zu {name}!"
   },
+  "egg_click": {
+    "en": "Click the egg!",
+    "de": "Klick auf das Ei!"
+  },
+  "egg_click_touch": {
+    "en": "Tap the egg!",
+    "de": "Tipp auf das Ei!"
+  },
+  "egg_click_again": {
+    "en": "One more time!",
+    "de": "Noch einmal!"
+  },
   "garden_full": {
     "en": "You can have {count} monsters at most. Release one first.",
     "de": "Du kannst höchstens {count} Monster haben. Lass zuerst eins frei."

@@ -74,6 +74,9 @@ func _check_first_start() -> void:
 	_check("a new game asks for the language, and Escape can't skip it", hud.is_window_open() and hud._tutorial == null)
 	hud._choose_language("de")
 	_check("German is used at once", _rules.language == "de" and hud._bar_buttons.shop.text == "Shop" and hud._bar_buttons.world_map.text == "Weltkarte")
+	await _check_first_egg()
+	hud = _garden.hud  # the garden was built again
+	await process_frame
 	_check("then the tutorial starts and gives 1 Rabbit DNA", hud._tutorial != null and _game.dna.rabbit.light == 1 and not _garden.rig.keys_enabled)
 	var visible := true
 	var screen := Rect2(Vector2.ZERO, hud._root.size).grow(1.0)
@@ -95,6 +98,48 @@ func _check_first_start() -> void:
 	_garden.hud._choose_language("en")
 	_check("and back to English", _rules.language == "en" and _garden.hud._bar_buttons.world_map.text == "World Map" and not _garden.hud.is_window_open())
 	_game.dna.rabbit.light = 0
+
+
+## Clicks into the middle of the first egg, like a player.
+func _click_egg() -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = root.get_camera_3d().unproject_position(_garden.first_egg.to_global(Vector3(0, 0.55, 0)))
+	for pressed: bool in [true, false]:
+		click.pressed = pressed
+		_garden._unhandled_input(click)
+
+
+func _check_first_egg() -> void:
+	var hud: Node = _garden.hud
+	await process_frame
+	_check("a new player has an egg and no monster in the garden, no menus and no tutorial yet", _garden.first_egg != null and _garden._nodes.is_empty()
+		and get_nodes_in_group("monsters").is_empty() and hud._tutorial == null and not hud._list_box.visible and not hud._corner.visible and hud._egg_hint.visible)
+	_garden.open_map()
+	_garden.hatch("basic")
+	_garden.feed("fruit", "apple")
+	hud.show_menus(false)
+	_check("nothing else can be done before", _garden.world == null and _game.eggs.basic == 2 and _game.fruits.apple == 3 and hud._root.visible)
+	var inside: String = _game.selected.name
+	_click_egg()
+	for i in 40:
+		await process_frame
+	_check("one click only cracks it", _garden.first_egg != null and _garden.first_egg.clicks == 1 and _garden._nodes.is_empty())
+	_rebuild_garden()
+	hud = _garden.hud
+	await process_frame
+	_check("closing the game before it is open brings the egg back, with the same monster", _garden.first_egg != null and _game.selected.name == inside and hud._tutorial == null)
+	_click_egg()
+	_click_egg()
+	await _until_free()
+	_check("after two clicks the monster is out, and the menus come", _garden.first_egg == null and _garden._nodes.size() == 1 and _garden.selected_monster().selected
+		and _game.monsters.size() == 1 and _game.selected.name == inside and hud._list_box.visible and hud._corner.visible and _game.eggs.basic == 2)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	_check("it is saved that the egg is open", saved.first_egg == false)
+	saved.erase("first_egg")
+	_check("a save from before this has no egg", _game._use(saved) and not _game.first_egg)
+	_game.start()
+	_rebuild_garden()
 
 
 # --- rules ---
@@ -517,6 +562,7 @@ func _check_damaged_saves() -> void:
 	for option: String in ["tutorial_done", "tutorial_gift"]:
 		_game.set_option(option, true)
 	_game.choose_language("en")
+	_game.open_first_egg()
 
 
 # --- garden ---
@@ -1755,6 +1801,10 @@ func _check_start_over() -> void:
 	_garden.start_over()
 	for i in 3:
 		await process_frame
+	_check("deleting all data starts with an egg again", _garden.first_egg != null and _garden._nodes.is_empty())
+	_click_egg()
+	_click_egg()
+	await _until_free()
 	_check("deleting all data starts with one new monster", _game.monsters.size() == 1 and _garden._nodes.size() == 1 and _game.coins == 20
 		and get_nodes_in_group("monsters").size() == 1 and _garden.selected_monster().selected)
 	_check("the old save and its copies are gone, the options stay", not FileAccess.file_exists(SAVE + ".broken")

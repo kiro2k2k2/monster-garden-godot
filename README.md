@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 3y, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 3z, a first egg for new players, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Play it
 
@@ -58,6 +58,8 @@ Food can be given every second, even while the monster still eats.
 The **Test** button gives coins, eggs and DNA, and can unlock all islands (choose one with **World Map**, then **Restart world**, which only offers the islands while the cheats are on). It is hidden until the testing cheats are turned on in **Options**, which needs a password. They are off again at every start. `cheat_lock` in `data/rules.json` only holds a salted hash of the password.
 
 ## Saves
+
+A new player starts with one egg in the middle and no menus. Two clicks open it (`first_egg.gd`, words and hand in `egg_hint.gd`), then the tutorial starts. `first_egg` in the save is true until then. Saves without it are older and never get the egg. "Delete all data" starts with an egg too.
 
 Progress is saved after every change in `garden_save.json`, with a backup next to it. On Windows it is in `%APPDATA%\monster_garden`. The browser build keeps its save in the browser, so each browser has its own garden. Delete the save to start over. The limit of 6 monsters is `max_monsters` in `data/rules.json`; a garden that already has more keeps them, but gets no new one until there is room.
 

@@ -14,6 +14,8 @@ var busy := false
 
 var jukebox: Jukebox
 var chest: MysteryChest
+## The egg of a new player, until it is open.
+var first_egg: FirstEgg
 ## The world map while it is open. The garden rests meanwhile.
 var world: WorldMap
 ## The intro while it runs.
@@ -61,17 +63,21 @@ func _ready() -> void:
 	hud.ending_wanted.connect(watch_ending)
 	hud.chest_wanted.connect(open_chest)
 	hud.chest_area = _chest_area
+	hud.egg_area = _egg_area
 	hud.chest_look_wanted.connect(_look_at_chest)
 	_build_jukebox()  # first, so that no monster appears inside it
 	_build_chest()
 	for data in Game.monsters:
-		_add_node(data)
+		if not Game.first_egg:
+			_add_node(data)
 	Sound.set_volumes(Game.settings.music, Game.settings.sounds)
 	hud.refresh(busy, _can_feed())
 	Game.changed.connect(_on_changed)
 	if Game.show_intro:
 		Game.show_intro = false
 		await _play_intro()
+	if Game.first_egg:
+		_lay_first_egg()
 	Sound.play_song(Game.settings.song)
 	if Game.load_message != "":
 		hud.toast(Rules.text(Game.load_message))
@@ -108,6 +114,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_press_at = event.position
+		elif first_egg:
+			if Phone.is_tap(event, _press_at) and _hits(event.position, first_egg.to_global(FirstEgg.MIDDLE), FirstEgg.CLICK_RADIUS):
+				_click_first_egg()
 		elif Phone.is_tap(event, _press_at):
 			var monster := _monster_at(event.position)
 			if monster:
@@ -117,7 +126,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _hits_chest(event.position) and not hud.is_window_open():
 				Sound.play("click", -14.0)
 				hud.open_chest()
-	elif event is InputEventKey and event.pressed and not event.echo and not hud.is_window_open():
+	elif event is InputEventKey and event.pressed and not event.echo and not first_egg and not hud.is_window_open():
 		match event.physical_keycode:
 			KEY_F:
 				for id: String in Rules.fruits:
@@ -128,7 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				rig.set_following(not rig.following)
 
 
-## Deletes everything and begins with a new monster.
+## Deletes everything and begins with a new egg, like for a new player.
 func start_over() -> void:
 	if busy:
 		return
@@ -138,9 +147,8 @@ func start_over() -> void:
 	rig.follow_target = null
 	Game.start_over()
 	_show_surroundings()
-	_add_node(Game.selected)
 	rig.reset()
-	hud.refresh(busy, _can_feed())
+	_lay_first_egg()
 	hud.toast(Rules.text("fresh_start"))
 
 
@@ -248,9 +256,13 @@ func _build_chest() -> void:
 
 ## Where the chest is on the screen.
 func _chest_area() -> Rect2:
-	var middle := chest.to_global(MysteryChest.MIDDLE)
+	return _area_of(chest.to_global(MysteryChest.MIDDLE), MysteryChest.CLICK_RADIUS)
+
+
+## Where a ball in the garden is on the screen.
+func _area_of(middle: Vector3, radius: float) -> Rect2:
 	var place := rig.camera.unproject_position(middle)
-	var side := rig.camera.unproject_position(middle + rig.camera.global_basis.x * MysteryChest.CLICK_RADIUS)
+	var side := rig.camera.unproject_position(middle + rig.camera.global_basis.x * radius)
 	return Rect2(place, Vector2.ZERO).grow(place.distance_to(side))
 
 
@@ -436,8 +448,15 @@ func hatch(egg: String) -> void:
 		Effects.burst(self, ground + Vector3(0, 0.7, 0), colors, 6)
 	await wobble.finished
 
+	await _open_egg(model, data, colors)
+	_set_busy(false)
+
+
+## The upper half flies away, and the monster stands there.
+func _open_egg(model: Node3D, data: MonsterData, colors: Array[Color]) -> void:
+	var ground := _middle()
 	model.rotation = Vector3(0, 0.5, 0)
-	Sound.play("dark" if egg == "dark" else "hatch")
+	Sound.play("dark" if data.born == "dark" else "hatch")
 	Effects.burst(self, ground + Vector3(0, 0.8, 0), colors, 34, 2.4)
 	hud.flash()
 	var top: Node3D = model.get_node("Top")
@@ -455,7 +474,45 @@ func hatch(egg: String) -> void:
 	await open.finished
 	model.queue_free()
 	monster.body.play("wave")
+
+
+# --- the first egg ---
+
+## A new player begins with an egg instead of a monster. Until it is open, the garden
+## is busy, so nothing else can happen.
+func _lay_first_egg() -> void:
+	_set_busy(true)
+	first_egg = FirstEgg.new(Game.selected)
+	first_egg.position = _middle()
+	add_child(first_egg)
+	first_egg.ready_to_open.connect(_open_first_egg)
+	hud.show_first_egg("egg_click")
+
+
+func _click_first_egg() -> void:
+	first_egg.click()
+	if first_egg.clicks < FirstEgg.CLICKS:
+		hud.show_first_egg("egg_click_again")
+	else:
+		hud.hide_egg_hint()
+
+
+func _open_first_egg() -> void:
+	var egg := first_egg
+	first_egg = null
+	Game.open_first_egg()
+	rig.look_at_middle()
+	hud.end_first_egg()
+	await _open_egg(egg.model, Game.selected, egg.colors)
+	egg.queue_free()
+	await get_tree().create_timer(1.6).timeout  # time to look at it
 	_set_busy(false)
+	hud.welcome()
+
+
+## Where the egg is on the screen.
+func _egg_area() -> Rect2:
+	return _area_of(first_egg.to_global(FirstEgg.MIDDLE), FirstEgg.CLICK_RADIUS * 0.8)
 
 
 # --- feeding ---

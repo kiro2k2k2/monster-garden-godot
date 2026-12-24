@@ -33,12 +33,17 @@ const SOUL_CELL := 42
 
 ## Returns where the mystery chest is on the screen. Set by the garden.
 var chest_area: Callable
+## The same for the first egg of a new player.
+var egg_area: Callable
 
 var _busy := false
 ## Food can be given even while the monster still eats.
 var _can_feed := true
 var _tab := "eggs"
 var _tutorial: Tutorial
+## Text key of the words above the first egg. While it waits, there are no other menus.
+var _egg_words := ""
+var _egg_hint: EggHint
 var _shop_open := false
 var _souls_open := false
 var _souls: GridContainer
@@ -90,10 +95,43 @@ func _build() -> void:
 func welcome() -> void:
 	if Game.settings.language == "":
 		_open_language(true)
+	elif Game.first_egg:
+		pass  # the garden calls this again when the monster is out
 	elif not Game.settings.tutorial_done:
 		start_tutorial()
 	else:
 		offer_free_chest()
+
+
+## A new player only sees the egg. The other menus come when it has opened.
+func show_first_egg(words: String) -> void:
+	_egg_words = words
+	for part: Control in _root.get_children():
+		if part != _window and part != _flash and part != _toast.get_parent():
+			part.hide()
+	_corner.hide()
+	if _egg_hint:
+		_egg_hint.queue_free()
+	_egg_hint = EggHint.new(Rules.text(words), egg_area)
+	_egg_hint.visible = Game.settings.language != ""  # that question comes first
+	_root.add_child(_egg_hint)
+	_root.move_child(_egg_hint, 0)  # windows cover it
+
+
+func hide_egg_hint() -> void:
+	if _egg_hint:
+		_egg_hint.queue_free()
+		_egg_hint = null
+
+
+func end_first_egg() -> void:
+	_egg_words = ""
+	rebuild()
+
+
+## Hiding the menus would hide the words above the egg.
+func show_menus(on: bool) -> void:
+	super(on or _egg_words != "")
 
 
 func start_tutorial() -> void:
@@ -157,8 +195,11 @@ func rebuild() -> void:
 	_tab_buttons.clear()
 	_stat_rows.clear()
 	_listed = null
+	_egg_hint = null
 	_build()
 	refresh(_busy, _can_feed)
+	if _egg_words != "":
+		show_first_egg(_egg_words)
 
 
 ## Where something is on the screen, for the tutorial and for effects.
