@@ -54,6 +54,7 @@ func _ready() -> void:
 	_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_relic_info()
 	_build_hide_button()
 	_build_camera_button()
 	_build_toast()
@@ -112,6 +113,7 @@ func _build_left() -> void:
 		lines.add_child(scroll)
 		_hearts.add_child(_fold_button(scroll, _left_open, func(on: bool) -> void:
 			_left_open = on
+			hide_relic()
 			box.reset_size()))
 		lines = more
 	else:
@@ -201,6 +203,7 @@ func refresh(busy: bool) -> void:
 	for i in int(Rules.data.map.lives):
 		(_hearts.get_child(i) as Control).modulate = Color.WHITE if i < run.lives else Color(0.25, 0.2, 0.35, 0.45)
 	_coins.text = Rules.text("coins", {"count": Game.coins})
+	hide_relic()
 	_clear(_relics)
 	_no_relics.visible = run.relics.is_empty()
 	_relics.visible = not run.relics.is_empty()
@@ -210,11 +213,15 @@ func refresh(busy: bool) -> void:
 	for id in run.relics:
 		var icon := _icon("relic_" + id, 31 if is_full else 40)
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
-		icon.tooltip_text = "%s (%s)\n%s" % [Rules.item_name(Rules.relics[id]), Rules.text("rarity_" + Rules.relics[id].rarity), Rules.in_language(Rules.relics[id].text)]
-		if Phone.is_touch:  # there are no tooltips
-			icon.gui_input.connect(func(event: InputEvent) -> void:
-				if event is InputEventMouseButton and event.pressed:
-					toast(icon.tooltip_text))
+		icon.mouse_entered.connect(show_relic.bind(id, icon))
+		icon.mouse_exited.connect(func() -> void:
+			if not _relic_wait:  # after a tap the words stay
+				hide_relic())
+		icon.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				show_relic(id, icon)
+				if Phone.is_from_finger(event):
+					_hide_relic_later())
 		_relics.add_child(icon)
 	_fill_stats()
 	for button in _buttons:
@@ -223,6 +230,12 @@ func refresh(busy: bool) -> void:
 	if _chosen != NOWHERE and _chosen != MapLand.SPECIAL and _chosen in run.cleared:
 		_chosen = NOWHERE
 	_fill_box()
+
+
+## The words are at the right of the panel, so the other relics stay visible.
+func show_relic(id: String, icon: Control) -> void:
+	_tell_relic(id, icon, 250)
+	_relic_info.position.x = 14.0 + LEFT_WIDTH + 10.0
 
 
 func _show_world() -> void:

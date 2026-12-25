@@ -15,6 +15,9 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _flash: ColorRect
+## Tells what a relic does, beside its icon.
+var _relic_info: PanelContainer
+var _relic_wait: Tween
 ## Stays when the menus are hidden, so that a tap brings them back.
 var _corner: Control
 var _hide_button: Button
@@ -101,6 +104,53 @@ func float_text(message: String, at: Vector2, color: Color) -> void:
 	tween.tween_property(label, "position:y", label.position.y - 60.0, 1.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(1.2)
 	tween.tween_callback(label.queue_free)
+
+
+# --- what a relic does ---
+
+func _build_relic_info() -> void:
+	_relic_info = PanelContainer.new()
+	_relic_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_relic_info)
+	_relic_info.hide()
+
+
+## Name, rarity and effect of a relic, as high as its icon. The caller puts it to the left or right.
+func _tell_relic(id: String, icon: Control, width: float) -> void:
+	hide_relic()
+	_clear(_relic_info)
+	var relic: Dictionary = Rules.relics[id]
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 2)
+	_relic_info.add_child(lines)
+	lines.add_child(_label(Rules.item_name(relic), ""))
+	var rarity := _label(Rules.text("rarity_" + relic.rarity), "SmallLabel")
+	rarity.add_theme_color_override("font_color", MapHud.RARITY[relic.rarity])
+	lines.add_child(rarity)
+	var text := _paragraph(Rules.in_language(relic.text))
+	text.custom_minimum_size.x = width
+	lines.add_child(text)
+	_relic_info.show()
+	_relic_info.reset_size()
+	_relic_info.position.y = minf(icon.global_position.y - 8.0, _root.size.y - _relic_info.size.y - 14.0)
+
+
+func hide_relic() -> void:
+	if _relic_wait:
+		_relic_wait.kill()
+		_relic_wait = null
+	if _relic_info:
+		_relic_info.hide()
+
+
+## A finger can't stay over an icon, so the words stay for some seconds.
+func _hide_relic_later() -> void:
+	if _relic_wait:
+		_relic_wait.kill()
+	_relic_wait = create_tween()
+	_relic_wait.tween_interval(5.0)
+	_relic_wait.tween_callback(hide_relic)
 
 
 # --- buttons in the corner ---

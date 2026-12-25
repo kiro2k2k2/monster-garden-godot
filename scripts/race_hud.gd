@@ -32,8 +32,6 @@ var _nitro_finger := -1
 var _key_buttons: Dictionary = {}
 var _relic_icons: Dictionary = {}  # id -> icon
 ## Tells what the relic under the mouse or finger does.
-var _relic_info: PanelContainer
-var _relic_wait: Tween
 
 
 func setup(sim: RaceSim) -> void:
@@ -155,53 +153,22 @@ func _build_relics(column: Control) -> void:
 			icon.mouse_exited.connect(hide_relic)
 		grid.add_child(icon)
 		_relic_icons[id] = icon
-	_relic_info = PanelContainer.new()
-	_relic_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_relic_info)
-	_relic_info.hide()
+	_build_relic_info()
 
 
-## Name, rarity and effect of a relic, at the left of its icon.
+## The words are at the left of the icon. Narrow, so the monster in the middle stays visible on a phone.
 func show_relic(id: String) -> void:
-	if _relic_wait:
-		_relic_wait.kill()
-	_clear(_relic_info)
-	var relic: Dictionary = Rules.relics[id]
-	var lines := VBoxContainer.new()
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_theme_constant_override("separation", 2)
-	_relic_info.add_child(lines)
-	lines.add_child(_label(Rules.item_name(relic), ""))
-	var rarity := _label(Rules.text("rarity_" + relic.rarity), "SmallLabel")
-	rarity.add_theme_color_override("font_color", MapHud.RARITY[relic.rarity])
-	lines.add_child(rarity)
-	var text := _paragraph(Rules.in_language(relic.text))
-	# Narrow, so the monster in the middle stays visible on a phone.
-	text.custom_minimum_size.x = 205 if Phone.is_phone else 250
-	lines.add_child(text)
-	_relic_info.show()
-	_relic_info.reset_size()
 	var icon: Control = _relic_icons[id]
 	var column: Control = icon.get_parent().get_parent().get_parent()
-	_relic_info.position = Vector2(column.global_position.x - _relic_info.size.x - 8.0,
-		minf(icon.global_position.y - 8.0, _root.size.y - _relic_info.size.y - 14.0))
+	_tell_relic(id, icon, 205 if Phone.is_phone else 250)
+	_relic_info.position.x = column.global_position.x - _relic_info.size.x - 8.0
 
 
-func hide_relic() -> void:
-	if _relic_wait:
-		_relic_wait.kill()
-	if _relic_info:
-		_relic_info.hide()
-
-
-## A finger can't stay over an icon, so the words stay for some seconds.
 func _tap_relic(at: Vector2) -> void:
 	for id: String in _relic_icons:
 		if (_relic_icons[id] as Control).get_global_rect().grow(2.0).has_point(at):
 			show_relic(id)
-			_relic_wait = create_tween()
-			_relic_wait.tween_interval(5.0)
-			_relic_wait.tween_callback(hide_relic)
+			_hide_relic_later()
 			return
 
 

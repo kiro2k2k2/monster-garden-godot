@@ -1763,12 +1763,37 @@ func _check_boss_race(world: Node) -> void:
 	_game.run.lives = lives
 
 
+## Pointing at a relic on the map tells what it does.
+func _check_relic_words(hud: Node) -> void:
+	var good := true
+	for i in _game.run.relics.size():
+		await _point(hud._relics.get_child(i).get_global_rect().get_center())
+		var words: Array = hud._relic_info.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+		good = good and hud._relic_info.visible and _rules.in_language(_rules.relics[_game.run.relics[i]].text) in words
+	_check("map: the mouse over a relic tells what it does", good)
+	await _point(hud._root.size * Vector2(0.5, 0.45))
+	_check("map: the words go away with the mouse", not hud._relic_info.visible)
+
+
+func _point(place: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = root.get_final_transform() * place
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+	await process_frame
+
+
 ## The rest comes by itself, then the little dragon opens its shop.
 func _check_shop_visit(world: Node) -> void:
 	_game.run.relics.assign(["swift", "wind", "crest", "cloud", "pick"])
 	_game.coins += 100
 	var stop: Vector2i = _game.run.open_stops()[0]
 	var lives: int = _game.run.lives
+	world._refresh()
+	await process_frame
+	await _check_relic_words(world.hud)
 	_check("a little dragon waits at every resting spot", range(3).all(func(lane: int) -> bool: return world.land.stops[Vector2i(lane, 7)].keeper != null))
 	world.go(stop, "")
 	while not world.hud.is_window_open():

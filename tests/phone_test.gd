@@ -304,6 +304,15 @@ func _check_map() -> void:
 		if button.toggle_mode and button != hud._camera_button:
 			button.button_pressed = true
 	await _check_screen("map-open-panels")
+	var told := true
+	for i in 3:
+		await _tap(hud._relics.get_child(i).get_global_rect().get_center())
+		await _wait(2)
+		told = told and _tells_relic(hud, _game.run.relics[i])
+		await _shot("map-relic-%d" % i)
+	_check("map: a tap on a relic tells what it does", told)
+	await _wait(110)
+	_check("map: the words go away again", not hud._relic_info.visible)
 	for button: Button in hud._root.find_children("*", "Button", true, false):
 		if button.toggle_mode and button != hud._camera_button:
 			button.button_pressed = false
@@ -393,13 +402,18 @@ func _check_race() -> void:
 		_finger(1, at, true)
 		_finger(1, at, false)
 		await _wait(2)
-		var words: Array = race.hud._relic_info.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-		told = told and race.hud._relic_info.visible and _rules.in_language(_rules.relics[id].text) in words and _screen().encloses(race.hud._relic_info.get_global_rect())
+		told = told and _tells_relic(race.hud, id)
 	_check("race: a tap on a relic tells what it does, while nitro is held", told and race.wants_nitro)
 	await _shot("race-relic")
 	_finger(0, nitro, false)
 	await _wait(110)
 	_check("race: the words go away again", not race.hud._relic_info.visible)
+
+
+## True if the words about this relic are open, and all of them are on the screen.
+func _tells_relic(hud: Node, id: String) -> bool:
+	var words: Array = hud._relic_info.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	return hud._relic_info.visible and _rules.in_language(_rules.relics[id].text) in words and _screen().encloses(hud._relic_info.get_global_rect())
 
 
 func _check_turning() -> void:
