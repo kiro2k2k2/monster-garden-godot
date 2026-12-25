@@ -41,6 +41,7 @@ func _run() -> void:
 	await _check_cheats()
 	await _check_restart()
 	_check_damaged_saves()
+	_check_treasure_colors()
 	await _check_walking()
 	await _check_animations()
 	await _check_camera()
@@ -64,6 +65,36 @@ func _run() -> void:
 	_delete_saves()
 	print("FAILED: %d" % _failed if _failed else "ALL PASSED")
 	quit(1 if _failed else 0)
+
+
+# --- the four colors of the staff and the Rock Orb ---
+
+func _check_treasure_colors() -> void:
+	for id: String in ["monkeystaff", "rockorb"]:
+		var amount: int = 5 if id == "monkeystaff" else 10
+		var seen := {}
+		for i in 400:
+			seen[_rules.pick_treasure(id)] = true
+		var good: bool = seen.size() == 4 and _rules.treasure_colors(id).size() == 4
+		for stat: String in ["run", "climb", "swim", "fly"]:
+			var color := "%s_%s" % [id, stat]
+			good = good and seen.has(color) and _rules.treasures[color].stats == {stat: float(amount)} and _rules.treasures[color].color == _rules.data.stats.colors[stat] and ResourceLoader.exists("res://assets/icons/%s.png" % color)
+			_game.fruits[color] = 1
+			var before: Dictionary = _game.selected.stats.duplicate()
+			_game.take_fruit(color)
+			_game.give_fruit(_game.selected, color)
+			before[stat] += amount
+			good = good and _game.selected.stats == before
+			before[stat] -= amount
+			_game.selected.stats = before
+		_check("%s has four colors, each gives %d in its own stat, the boss gives any of them" % [id, amount], good)
+	_check("treasures without colors stay as they are", _rules.pick_treasure("moonorb") == "moonorb" and _rules.treasure_colors("fireorb").is_empty())
+	_game.fruits = {"monkeystaff": 2, "monkeystaff_run": 1, "rockorb": 3, "moonorb": 1}
+	_game.save()
+	_rebuild_garden()
+	_check("staffs and orbs from old saves keep their stat", _game.fruits == {"monkeystaff_run": 3, "rockorb_climb": 3, "moonorb": 1} and _game.worlds_open == 4)
+	_game.fruits = {}
+	_game.worlds_open = 1  # the old orb opened Moon Island
 
 
 # --- first start ---
@@ -273,10 +304,10 @@ func _check_fast_feeding(data: Object) -> void:
 			await process_frame
 	await _until_free()
 	_check("fast feeding wastes no injector", _game.dna.injector.light == 2)
-	_game.fruits.monkeystaff = 1
-	_garden.feed("fruit", "monkeystaff")
+	_game.fruits.monkeystaff_run = 1
+	_garden.feed("fruit", "monkeystaff_run")
 	await _until_free()
-	_check("the Monkey King Staff gives 5 run and no love", is_equal_approx(data.stats.run, run + 11.0) and is_equal_approx(data.love, 6.0) and _game.fruits.monkeystaff == 0)
+	_check("the orange Monkey King Staff gives 5 run and no love", is_equal_approx(data.stats.run, run + 11.0) and is_equal_approx(data.love, 6.0) and _game.fruits.monkeystaff_run == 0)
 	data.stats.stamina = 1.0
 	data.stats.run = run
 	data.align = 0.0
@@ -462,6 +493,7 @@ func _check_menus() -> void:
 		hud._open_test()
 		hud._open_souls()
 		await process_frame
+		_check("the names of the slots stand above their boxes (%s)" % language, _souls_in_line(hud))
 		hud._open_options()
 		hud._open_language()
 		hud._ask_punish()
@@ -479,6 +511,17 @@ func _check_menus() -> void:
 	for key: String in _rules.texts:
 		missing += int(not (_rules.texts[key].has("en") and _rules.texts[key].has("de")))
 	_check("all %d texts exist in English and German" % _rules.texts.size(), missing == 0)
+
+
+func _souls_in_line(hud: Node) -> bool:
+	var good: bool = hud._soul_heads.get_child_count() == 6
+	for i in 6:
+		var head: Rect2 = hud._soul_heads.get_child(i).get_global_rect()
+		var cell: Rect2 = hud._souls.get_child(i + 1).get_global_rect()
+		good = good and absf(head.get_center().x - cell.get_center().x) <= 1.0
+	for button: Node in hud._souls.find_children("unlock_*", "Button", true, false):
+		good = good and is_equal_approx(button.global_position.x, hud._souls.get_child(1).global_position.x)
+	return good
 
 
 func _check_cheats() -> void:
@@ -1251,11 +1294,12 @@ func _check_canyon(world: Node) -> void:
 	await _until_map_free()
 	world.finish_race(_game.run.boss(), true, "normal")
 	await _until_map_free()
-	_check("its boss gives the Rock Orb and the portal leads to Moon Island", _game.fruits.get("rockorb", 0) == 1 and _game.run.world == 4 and _game.worlds_open == 4 and "canyon" in _game.first_wins)
+	_check("its boss gives the Rock Orb and the portal leads to Moon Island", _count_treasure("rockorb") == 1 and _game.run.world == 4 and _game.worlds_open == 4 and "canyon" in _game.first_wins)
 	var before: Dictionary = _game.selected.stats.duplicate()
-	_game.take_fruit("rockorb")
-	_game.give_fruit(_game.selected, "rockorb")
-	_check("the Rock Orb gives 10 climbing and nothing else", is_equal_approx(_game.selected.stats.climb, before.climb + 10.0) and _game.selected.stats.run == before.run and _game.selected.stats.fly == before.fly and _game.fruits.rockorb == 0)
+	_game.fruits.rockorb_climb = 1
+	_game.take_fruit("rockorb_climb")
+	_game.give_fruit(_game.selected, "rockorb_climb")
+	_check("the brown Rock Orb gives 10 climbing and nothing else", is_equal_approx(_game.selected.stats.climb, before.climb + 10.0) and _game.selected.stats.run == before.run and _game.selected.stats.fly == before.fly and _game.fruits.rockorb_climb == 0)
 
 
 func _check_moon_rules() -> void:
@@ -1893,10 +1937,10 @@ func _check_world_map() -> void:
 	relics = _game.run.relics.size()
 	var eggs: int = _game.eggs.light + _game.eggs.dark
 	await _check_boss_race(world)
-	var staffs: int = _game.fruits.get("monkeystaff", 0)
+	var staffs: int = _count_treasure("monkeystaff")
 	world.finish_race(_game.run.boss(), true, "normal")
 	await _until_map_free()
-	_check("the boss gives the Monkey King Staff and an injector", _game.fruits.monkeystaff == staffs + 1 and _game.dna.injector.light >= 1)
+	_check("the boss gives the Monkey King Staff and an injector", _count_treasure("monkeystaff") == staffs + 1 and _game.dna.injector.light >= 1)
 	_check("after the portal the monster can be seen in full size", world.monster.visible and world.monster.scale.is_equal_approx(Vector3.ONE) and world.hud.visible and world.rig.target == world.monster and world.rig.keys_enabled)
 	_check("the first won boss gives a light or dark egg", _game.eggs.light + _game.eggs.dark == eggs + 1 and "noob" in _game.first_wins and _game.worlds_open == 2)
 	_check("the monster owns the run in the next world too", _game.run.belongs_to(_game.selected))
@@ -2216,6 +2260,13 @@ func _press(key: Key, on: bool) -> void:
 	event.pressed = on
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func _count_treasure(id: String) -> int:
+	var count := 0
+	for color: String in _rules.treasure_colors(id):
+		count += _game.fruits.get(color, 0)
+	return count
 
 
 func _open_garden() -> void:

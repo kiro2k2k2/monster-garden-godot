@@ -1231,6 +1231,10 @@
     "en": "Legendary",
     "de": "Legendär"
   },
+  "treasure_one_stat": {
+    "en": "+{count} in one stat",
+    "de": "+{count} auf einen Wert"
+  },
   "ate_treasure": {
     "en": "{name} got the {item}: {gifts}",
     "de": "{name} hat {item} bekommen: {gifts}"

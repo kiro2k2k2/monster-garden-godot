@@ -227,6 +227,12 @@ func _use(saved: Variant) -> bool:
 	for i in Rules.worlds.size() - 1:
 		if Rules.worlds[i].id in first_wins or fruits.get(Rules.worlds[i].treasure, 0) > 0:
 			worlds_open = maxi(worlds_open, i + 2)
+	# From before the staff and the Rock Orb had four colors. They keep their stat.
+	for id: String in Rules.treasures:
+		if Rules.treasures[id].has("one_stat") and fruits.has(id):
+			var colored := "%s_%s" % [id, Rules.treasures[id].old_stat]
+			fruits[colored] = fruits.get(colored, 0) + fruits[id]
+			fruits.erase(id)
 	var saved_settings: Variant = saved.get("settings")
 	if saved_settings is Dictionary:
 		for volume: String in ["music", "sounds"]:
@@ -876,7 +882,7 @@ func win_race(stop: Vector2i, rank: int, difficulty := "normal") -> Dictionary:
 		found.relic = Rules.random_relic(Rules.pick({"green": rule.green, "blue": rule.blue, "purple": rule.purple}), run.relics)
 	if is_boss:
 		found.dna.append(["injector", "light"])
-		found.treasure = world.treasure
+		found.treasure = Rules.pick_treasure(world.treasure)
 		worlds_open = maxi(worlds_open, mini(run.world + 1, Rules.worlds.size()))
 		if difficulty == "normal" and world.id not in first_wins:
 			first_wins.append(world.id)

@@ -29,9 +29,10 @@ const LIST_WIDTH := 206
 const PANEL_WIDTH := 272
 ## On phones the panels hang below the top bar.
 const PHONE_TOP := 58.0
-## Widths in the Soul Link menu.
-const SOUL_NAME := 116
+## Widths in the Soul Link menu. Long lists of stats get a second line.
+const SOUL_NAME := 150
 const SOUL_CELL := 42
+const SOUL_GAP := 8
 
 ## Returns where the mystery chest is on the screen. Set by the garden.
 var chest_area: Callable
@@ -49,6 +50,7 @@ var _egg_hint: EggHint
 var _shop_open := false
 var _souls_open := false
 var _souls: GridContainer
+var _soul_heads: Control
 var _souls_scroll: ScrollContainer
 var _souls_money: HBoxContainer
 var _warned := false
@@ -994,14 +996,12 @@ func _open_souls() -> void:
 	lines.add_child(_souls_money)
 	lines.add_child(note)
 	# The names of the slots stay on top while the animals scroll.
-	var heads := HBoxContainer.new()
-	heads.add_theme_constant_override("separation", 4)
-	lines.add_child(heads)
-	for slot: String in [""] + AnimalParts.SLOTS:
-		var head := _label(Rules.text("slot_" + slot) if slot != "" else "", "SmallLabel")
-		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		head.custom_minimum_size.x = SOUL_CELL if slot != "" else SOUL_NAME
-		heads.add_child(head)
+	_soul_heads = Control.new()
+	lines.add_child(_soul_heads)
+	for slot in AnimalParts.SLOTS:
+		var head := _label(Rules.text("slot_" + slot), "SmallLabel")
+		_soul_heads.add_child(head)
+		_soul_heads.custom_minimum_size.y = head.get_minimum_size().y
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.y = minf(376.0, _room().y - 110.0) if Phone.is_phone else 344.0
@@ -1009,7 +1009,8 @@ func _open_souls() -> void:
 	_souls_scroll = scroll
 	_souls = GridContainer.new()
 	_souls.columns = AnimalParts.SLOTS.size() + 2
-	_souls.add_theme_constant_override("h_separation", 4)
+	_souls.add_theme_constant_override("h_separation", SOUL_GAP)
+	_souls.sort_children.connect(_line_up_souls)
 	scroll.add_child(_souls)
 	_open_window(Rules.text("soul_link"), lines, [["soul_auto", func() -> void:
 		Game.auto_dress(Game.selected)
@@ -1018,6 +1019,20 @@ func _open_souls() -> void:
 		_open_souls()], ["close", Callable()]], true)
 	_souls_open = true
 	_fill_souls()
+
+
+## The first column can grow with a long text, which depends on the language. So the
+## names of the slots and the unlock buttons take their places from the boxes of the first animal.
+func _line_up_souls() -> void:
+	if _souls.get_child_count() <= AnimalParts.SLOTS.size():
+		return
+	for i in _soul_heads.get_child_count():
+		var head := _soul_heads.get_child(i) as Label
+		var cell := _souls.get_child(i + 1) as Control
+		head.reset_size()
+		head.position.x = roundf(cell.position.x + (cell.size.x - head.size.x) / 2.0)
+	for button: Node in _souls.find_children("unlock_*", "Button", true, false):
+		button.position.x = (_souls.get_child(1) as Control).position.x
 
 
 ## One row per animal, one column per body part.
@@ -1042,6 +1057,7 @@ func _fill_souls() -> void:
 		if animal.has("hidden"):
 			state.text = Rules.text("rarity_" + animal.hidden) + (" · " + state.text if souls > 0 else "")
 			state.add_theme_color_override("font_color", RARITY[animal.hidden])
+		state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(state)
 		_souls.add_child(words)
 		for slot in AnimalParts.SLOTS:
@@ -1075,8 +1091,7 @@ func _add_unlock_button(id: String) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	button.add_theme_constant_override("icon_max_width", 24)
 	button.disabled = not Game.can_unlock_soul(id)
-	button.custom_minimum_size = Vector2(AnimalParts.SLOTS.size() * (SOUL_CELL + 4) - 4, 36)
-	button.position.x = SOUL_NAME + 4  # below the parts
+	button.custom_minimum_size = Vector2(AnimalParts.SLOTS.size() * (SOUL_CELL + SOUL_GAP) - SOUL_GAP, 36)
 	place.add_child(button)
 
 

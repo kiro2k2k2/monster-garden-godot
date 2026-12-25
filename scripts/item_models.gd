@@ -28,6 +28,9 @@ static func create(id: String) -> Node3D:
 		return _single(MapModels.stop_sign(id.trim_prefix("stop_")))
 	if id.begins_with("relic_"):
 		return _single(MapModels.relic(id.trim_prefix("relic_")))
+	if Rules.treasures.has(id) and Rules.treasures[id].has("color_of"):
+		var color := Color(Rules.treasures[id].color)
+		return _single(_monkey_staff(color) if Rules.treasures[id].color_of == "monkeystaff" else _rock_orb(color))
 	match id:
 		"coin":
 			return _single(_coin())
@@ -107,13 +110,16 @@ static func _moon_orb() -> MeshPainter:
 
 
 ## A ball of layered canyon stone with golden veins, on a stand of three rocks.
-static func _rock_orb() -> MeshPainter:
+## With a color the stone has shades of it.
+static func _rock_orb(color := CLEAR) -> MeshPainter:
 	var p := MeshPainter.new()
 	const RINGS := 26
 	const AROUND := 32
 	var rows: Array[PackedVector3Array] = []
 	var colors: Array[PackedColorArray] = []
 	var layers: Array[Color] = [Color("#9c3f2a"), Color("#d9683a"), Color("#f7b070"), Color("#b84a2c"), Color("#ffd9a0"), Color("#e07a42"), Color("#8f3826")]
+	if color != CLEAR:
+		layers = [color.darkened(0.4), color, color.lightened(0.4), color.darkened(0.2), color.lightened(0.65), color.lightened(0.15), color.darkened(0.45)]
 	for r in RINGS + 1:
 		var row := PackedVector3Array()
 		var tints := PackedColorArray()
@@ -138,10 +144,13 @@ static func _rock_orb() -> MeshPainter:
 
 
 ## Short and thick, so that it can be seen well in a small picture.
-static func _monkey_staff() -> MeshPainter:
+static func _monkey_staff(color := CLEAR) -> MeshPainter:
 	var p := MeshPainter.new()
 	var turn := Basis(Vector3.BACK, -0.75)
-	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.32), Vector2(0.045, -0.32), Vector2(0.045, 0.32), Vector2(0, 0.32)]), PackedColorArray([Color("#a81f1a"), Color("#d9402b"), Color("#ff6a4a"), Color("#ff6a4a")]), turn, 14)
+	var shades: Array[Color] = [Color("#a81f1a"), Color("#d9402b"), Color("#ff6a4a")]
+	if color != CLEAR:
+		shades = [color.darkened(0.3), color, color.lightened(0.25)]
+	p.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0, -0.32), Vector2(0.045, -0.32), Vector2(0.045, 0.32), Vector2(0, 0.32)]), PackedColorArray([shades[0], shades[1], shades[2], shades[2]]), turn, 14)
 	for side: float in [-1.0, 1.0]:
 		p.lathe(turn * Vector3(0, side * 0.31, 0), PackedVector2Array([Vector2(0, -0.075), Vector2(0.068, -0.075), Vector2(0.075, 0.0), Vector2(0.068, 0.075), Vector2(0, 0.08)]), PackedColorArray([MapModels.GOLD, MapModels.GOLD, MapModels.GOLD_LIGHT, MapModels.GOLD_LIGHT, MapModels.GOLD]), turn, 14)
 		p.ball(turn * Vector3(0, side * 0.16, 0), Vector3(0.06, 0.02, 0.06), MapModels.GOLD, MapModels.GOLD_LIGHT, turn, 12)

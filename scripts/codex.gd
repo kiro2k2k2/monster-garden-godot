@@ -66,7 +66,10 @@ func _fruit() -> void:
 		var fruit: Dictionary = Rules.fruits[id]
 		_entry(grid, id, Rules.item_name(fruit), "%s · %s" % [Rules.text("fruit_love", {"love": int(fruit.love)}), Rules.text("coins", {"count": int(fruit.price)})])
 	for id: String in Rules.treasures:
-		_entry(grid, id, Rules.item_name(Rules.treasures[id]), "%s · %s\n%s" % [Rules.text("legendary"), Rules.treasure_text(id), Rules.in_language(Rules.treasures[id].from)])
+		if Rules.treasures[id].has("color_of"):
+			continue
+		var head := _entry(grid, id, Rules.item_name(Rules.treasures[id]), "%s · %s\n%s" % [Rules.text("legendary"), Rules.treasure_text(id), Rules.in_language(Rules.treasures[id].from)])
+		_dots(head, Rules.treasure_colors(id).map(func(other: String) -> Color: return Color(Rules.treasures[other].color)))
 	_entry(grid, "brush3", Rules.text("codex_brush"), Rules.text("codex_brush_text"))
 
 
@@ -157,7 +160,27 @@ func _note(key: String, values := {}) -> void:
 	_page.add_child(_wrapped(Rules.text(key, values), ""))
 
 
-func _entry(parent: Control, icon: String, title: String, text: String, note := "", note_color := Color(0, 0, 0, 0)) -> void:
+## Small round dots behind a title: the thing also exists in these colors.
+func _dots(head: Control, colors: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	head.add_child(row)
+	for color: Color in colors:
+		var look := StyleBoxFlat.new()
+		look.bg_color = color
+		look.border_color = Color("#2b1a3d")
+		look.set_border_width_all(2)
+		look.set_corner_radius_all(8)
+		var dot := Panel.new()
+		dot.add_theme_stylebox_override("panel", look)
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(dot)
+
+
+## Returns the line with the title.
+func _entry(parent: Control, icon: String, title: String, text: String, note := "", note_color := Color(0, 0, 0, 0)) -> HBoxContainer:
 	var card := PanelContainer.new()
 	card.theme_type_variation = "ItemCard"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -183,6 +206,7 @@ func _entry(parent: Control, icon: String, title: String, text: String, note := 
 			small.add_theme_color_override("font_color", note_color)
 		head.add_child(small)
 	lines.add_child(_wrapped(text, "SmallLabel"))
+	return head
 
 
 func _wrapped(text: String, style: String) -> Label:

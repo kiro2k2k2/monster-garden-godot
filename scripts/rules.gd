@@ -40,6 +40,8 @@ func _ready() -> void:
 	worlds = _read("res://data/worlds.json")
 	for treasure: Dictionary in _read("res://data/treasures.json"):
 		treasures[treasure.id] = treasure
+		if treasure.has("one_stat"):
+			_add_colors(treasure)
 	for animal: Dictionary in _read("res://data/animals.json"):
 		animals_to_wear[animal.id] = animal
 		(hidden_animals if animal.has("hidden") else common_animals).append(animal.id)
@@ -138,8 +140,30 @@ func skills_text(kind: String) -> String:
 	return " + ".join(MapRun.stats_of(kind).map(func(stat: String) -> String: return text("stat_" + stat)))
 
 
-## "+5 Run"
+## A treasure for one stat comes in four colors, "monkeystaff_run" and so on. Only these
+## are won and fed. The entry without a color is for the Codex and for texts.
+func _add_colors(treasure: Dictionary) -> void:
+	for stat: String in data.stats.order:
+		if stat != "stamina":
+			var id := "%s_%s" % [treasure.id, stat]
+			treasures[id] = {"id": id, "name": treasure.name, "stats": {stat: treasure.one_stat}, "color": data.stats.colors[stat], "from": treasure.from, "color_of": treasure.id}
+
+
+## The four colors of a treasure, or nothing if it has only one look.
+func treasure_colors(id: String) -> Array:
+	return treasures.keys().filter(func(other: String) -> bool: return treasures[other].get("color_of", "") == id)
+
+
+## What the boss really gives: one of the colors by chance.
+func pick_treasure(id: String) -> String:
+	var all := treasure_colors(id)
+	return id if all.is_empty() else all.pick_random()
+
+
+## "+5 Run" or "+5 in one stat"
 func treasure_text(id: String) -> String:
+	if treasures[id].has("one_stat"):
+		return text("treasure_one_stat", {"count": int(treasures[id].one_stat)})
 	var gifts: Dictionary = treasures[id].stats
 	return ", ".join(gifts.keys().map(func(stat: String) -> String: return "+%d %s" % [int(gifts[stat]), text("stat_" + stat)]))
 
