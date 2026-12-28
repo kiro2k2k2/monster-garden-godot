@@ -40,7 +40,7 @@ var shop: Dictionary = {}
 ## The monster that started this world, and only this one can go on: its seed as text.
 ## A save from Phase 3t or 3u can have several.
 var racers: Array[String] = []
-## True until a map from before with its new number of rows is saved.
+## True until a map from before with its new number of rows or its new tracks is saved.
 var has_changed := false
 
 
@@ -203,7 +203,7 @@ func _roll_mixed(first: int) -> void:
 
 ## One part of the main stat first, then the main stat with some random other parts.
 func _roll_tracks() -> void:
-	var rule: Dictionary = Rules.data.map.track
+	var rule: Dictionary = Rules.world(world).track
 	for row in rows:
 		for lane in lanes:
 			var stat: String = stops[row][lane]
@@ -228,16 +228,16 @@ func _roll_tracks() -> void:
 
 ## Nearly the same number of all its stats, and one random part that is never the first.
 func _mixed_track(mix: String) -> Array[String]:
-	var rule: Dictionary = Rules.data.map.track
+	var random := int(Rules.data.map.track.random_if_mixed)
 	var main := stats_of(mix)
 	main.shuffle()
 	var parts: Array[String] = []
-	for i in int(rule.parts) - int(rule.random_if_mixed):
+	for i in int(Rules.world(world).track.parts) - random:
 		parts.append(main[i % main.size()])
 	parts.shuffle()
-	for i in int(rule.random_if_mixed):
+	for i in random:
 		var kinds := RACE_KINDS.duplicate()
-		if mix in ALL_FOUR:  # no stat more than three times
+		if mix not in PAIRS:  # no stat more than three times
 			kinds = kinds.filter(func(stat: String) -> bool: return parts.count(stat) < 3)
 		parts.insert(randi_range(1, parts.size()), kinds.pick_random())
 	return parts
@@ -397,11 +397,11 @@ static func _moved_up(stop: Vector2i, gone: int) -> Vector2i:
 	return stop - Vector2i(0, int(stop.y > gone))
 
 
-## Maps from before the tracks were saved get new ones.
+## Maps from before the tracks were saved, or with tracks of another length, get new ones.
 func _read_tracks(saved: Dictionary) -> void:
 	var list: Variant = saved.get("tracks")
 	for entry: Variant in list if list is Array else []:
-		if entry is Array and entry.size() == 3 and _numbers(entry.slice(0, 2), 2) and _is_track(entry[2], int(Rules.data.map.track.parts)):
+		if entry is Array and entry.size() == 3 and _numbers(entry.slice(0, 2), 2) and _is_track(entry[2], int(Rules.world(world).track.parts)):
 			var stop := Vector2i(entry[0], entry[1])
 			if _exists(stop) and is_race(stop):
 				var parts: Array[String] = []
@@ -409,7 +409,9 @@ func _read_tracks(saved: Dictionary) -> void:
 				tracks[stop] = parts
 	if _is_track(saved.get("special_track"), int(Rules.data.map.special.parts)):
 		special_track.assign(saved.special_track)
+	var kept := tracks.size()
 	_roll_tracks()
+	has_changed = has_changed or tracks.size() > kept
 
 
 ## Maps from Phase 3t to 3z have "rival_stats" instead, with the seeds as keys. Older ones

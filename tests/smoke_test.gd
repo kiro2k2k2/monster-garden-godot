@@ -863,7 +863,7 @@ func _check_random_maps() -> void:
 		for row in range(1, 8):
 			for lane in 3:
 				longer = longer and run.ways.any(func(way: Array) -> bool: return way[1] == Vector2i(lane, row)) and run.ways.any(func(way: Array) -> bool: return way[0] == Vector2i(lane, row))
-				longer = longer and (not run.is_race(Vector2i(lane, row)) or run.track(Vector2i(lane, row)).size() == 10)
+				longer = longer and (not run.is_race(Vector2i(lane, row)) or run.track(Vector2i(lane, row)).size() == 6)
 		for step in 9 - run.cleared.size():
 			run.complete(run.open_stops().pick_random())
 		longer = longer and run.place == run.boss()
@@ -984,7 +984,7 @@ func _check_tracks() -> void:
 				var stop := Vector2i(lane, row)
 				if run.is_race(stop):
 					var parts: Array = run.track(stop)
-					fits = fits and parts.size() == 10 and parts[0] == run.kind(stop) and parts.count(run.kind(stop)) == 6
+					fits = fits and parts.size() == 6 and parts[0] == run.kind(stop) and parts.count(run.kind(stop)) == 4
 		fits = fits and run.track(run.boss()).size() == 8 and run.special_track.size() == 8
 		var saved: Dictionary = JSON.parse_string(JSON.stringify(run.to_save()))
 		var loaded = load("res://scripts/map_run.gd").from_save(saved)
@@ -993,7 +993,34 @@ func _check_tracks() -> void:
 		saved.erase("special_track")
 		loaded = load("res://scripts/map_run.gd").from_save(saved)
 		fits = fits and loaded != null and loaded.tracks.size() == run.tracks.size() and loaded.special_track.size() == 8
-	_check("races have 6 parts of their stat and 4 others, saved with the map, also for older saves", fits)
+	_check("races have 4 parts of their stat and 2 others, saved with the map, also for older saves", fits)
+	_check("saved maps with the long tracks from before get short ones and keep everything else", _shortens_old_tracks())
+
+
+## Until Phase 4f every race had 10 parts, on every island.
+func _shortens_old_tracks() -> bool:
+	var maps: GDScript = load("res://scripts/map_run.gd")
+	var good := true
+	for i in 40:
+		var world := 1 + i % 4
+		var run: Object = maps.create(null, world)
+		for k in i % 9:
+			run.complete(run.open_stops().pick_random())
+		var saved: Dictionary = JSON.parse_string(JSON.stringify(run.to_save()))
+		var old: Dictionary = saved.duplicate(true)
+		for entry: Array in old.tracks:
+			while entry[2].size() < 10:
+				entry[2].append("run")
+		var loaded: Object = maps.from_save(old)
+		good = good and loaded != null and loaded.has_changed and loaded.tracks.size() == run.tracks.size()
+		good = good and loaded.tracks.values().all(func(parts: Array) -> bool: return parts.size() == [6, 7, 8, 9][world - 1])
+		good = good and loaded.track(loaded.boss()).size() == 8 and loaded.special_track == run.special_track
+		var now: Dictionary = JSON.parse_string(JSON.stringify(loaded.to_save()))
+		good = good and not maps.from_save(now).has_changed
+		now.erase("tracks")
+		saved.erase("tracks")
+		good = good and now == saved
+	return good
 
 
 func _new_race(relics: Array[String], stats: float, main := "run", parts: Array[String] = []) -> RefCounted:
@@ -1205,11 +1232,11 @@ func _check_volcano_rules() -> void:
 				good = good and pairs.count(kind) == 1 and (row == 0 or run.stops[row - 1][lane] != kind)
 				var parts: Array = run.track(Vector2i(lane, row))
 				var both: Array = maps.stats_of(kind)
-				fair = fair and parts.size() == 10 and parts[0] in both and parts.count(both[0]) + parts.count(both[1]) >= 9 and parts.count(both[0]) >= 4 and parts.count(both[1]) >= 4
+				fair = fair and parts.size() == 7 and parts[0] in both and parts.count(both[0]) + parts.count(both[1]) >= 6 and parts.count(both[0]) >= 3 and parts.count(both[1]) >= 3
 		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
 		good = good and again != null and again.world == 2 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
 	_check("Volcano Island has races for two stats, never the same twice in a row or line", good)
-	_check("a mixed race has 9 parts of its two stats and 1 random part", fair)
+	_check("a mixed race has 6 parts of its two stats and 1 random part", fair)
 
 	var none: Array[String] = []
 	var track: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
@@ -1255,11 +1282,11 @@ func _check_canyon_rules() -> void:
 				seen[kind] = true
 				good = good and kind in maps.TRIPLES and run.stops[row].count(kind) == 1 and (row == 0 or run.stops[row - 1][lane] != kind)
 				var parts: Array = run.track(Vector2i(lane, row))
-				fair = fair and parts.size() == 10 and parts[0] in maps.stats_of(kind) and maps.stats_of(kind).all(func(stat: String) -> bool: return parts.count(stat) in [3, 4])
+				fair = fair and parts.size() == 8 and parts[0] in maps.stats_of(kind) and maps.stats_of(kind).all(func(stat: String) -> bool: return parts.count(stat) in [2, 3])
 		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
 		good = good and again != null and again.world == 3 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
 	_check("Canyon Island has races for three stats, never the same twice in a row or line", good and seen.size() == 4)
-	_check("such a race has 3 parts of every stat and 1 random part", fair)
+	_check("such a race has 2 or 3 parts of every stat and 1 random part", fair)
 	var none: Array[String] = []
 	var track: Array[String] = ["run", "run", "climb", "climb", "swim", "swim", "fly", "fly"]
 	var monster = load("res://scripts/monster_data.gd").hatch("basic")
@@ -1314,7 +1341,7 @@ func _check_moon_rules() -> void:
 				if kind in ["chest", "relic"]:
 					continue
 				var parts: Array = run.track(Vector2i(lane, row))
-				good = good and kind == "run+climb+swim+fly" and parts.size() == 10 and ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return parts.count(stat) in [2, 3])
+				good = good and kind == "run+climb+swim+fly" and parts.size() == 9 and ["run", "climb", "swim", "fly"].all(func(stat: String) -> bool: return parts.count(stat) in [2, 3])
 		var again: Object = maps.from_save(JSON.parse_string(JSON.stringify(run.to_save())))
 		good = good and again != null and again.world == 4 and JSON.stringify(again.to_save()) == JSON.stringify(run.to_save())
 	_check("every race on Moon Island has 2 or 3 parts of all four stats", good)
