@@ -84,11 +84,11 @@ func _init(parts: Array[String], monster: MonsterData, own_relics: Array[String]
 
 
 ## The DNA that the rivals of a race are made from, before the numbers of the world and the
-## race. It fits the permanent stats of the player at this moment: relics, worn parts and the
-## alignment never count. A stat far above the other three counts only up to a limit. The
-## stats this track needs count a bit more, strong monsters get a small advantage, and
-## every world has a minimum.
-static func reference_dna(stats: Dictionary, parts: Array[String], world: Dictionary) -> float:
+## race. It fits the permanent stats of the player at this moment. A stat far above the other
+## three counts only up to a limit. The stats this track needs count a bit more, and strong
+## monsters get a small advantage. "extra" is what relics, worn parts and the alignment of
+## the player add for one stat of the rivals, see rival_bonus(). Every world has a minimum.
+static func reference_dna(stats: Dictionary, parts: Array[String], world: Dictionary, extra := 0.0) -> float:
 	var rule: Dictionary = Rules.data.race.rivals.reference
 	var all := 0.0
 	for stat in MapRun.RACE_KINDS:
@@ -103,7 +103,7 @@ static func reference_dna(stats: Dictionary, parts: Array[String], world: Dictio
 	for part in parts:
 		on_track += counted[part] / parts.size()
 	var advantage: float = rule.most_advantage * maxf(0.0, average - 1.0) / (average + rule.advantage_slowness)
-	return maxf(lerpf(average, on_track, rule.track_share) * (1.0 - advantage), world.least_dna)
+	return maxf(lerpf(average, on_track, rule.track_share) * (1.0 - advantage) + extra, world.least_dna)
 
 
 func _add_rivals(main: String, row: int, difficulty: String) -> void:
@@ -112,15 +112,17 @@ func _add_rivals(main: String, row: int, difficulty: String) -> void:
 	var rule: Dictionary = _rule.rivals
 	# A world can have its own numbers for the boss.
 	var boss_strength: float = _world.get("boss_strength", {}).get(difficulty, Rules.data.map.boss[difficulty].strength)
-	var reference := reference_dna(player.data.stats, track.parts, _world)
+	var reference := {}
+	for stat in MapRun.RACE_KINDS:
+		reference[stat] = reference_dna(player.data.stats, track.parts, _world, rival_bonus(stat))
 	var names: Array = rule.names.duplicate()
 	names.shuffle()
 	for i in int(rule.count):
 		var racer := Racer.new()
-		var strength: float = reference * ((boss_strength if is_boss else rule.strength + rule.stronger_per_row * row) + randf_range(-0.5, 0.5) * rule.spread) * _world.rivals
+		var strength: float = ((boss_strength if is_boss else rule.strength + rule.stronger_per_row * row) + randf_range(-0.5, 0.5) * rule.spread) * _world.rivals
 		for stat in MapRun.RACE_KINDS:
 			var focus: float = 1.0 if is_boss else (rule.main_stat if stat in MapRun.stats_of(main) else rule.other_stats)
-			racer.base[stat] = speed_of(strength * focus * (1.0 + randf_range(-0.5, 0.5) * rule.luck))
+			racer.base[stat] = speed_of(reference[stat] * strength * focus * (1.0 + randf_range(-0.5, 0.5) * rule.luck))
 		_plan(racer)
 		racer.data = MonsterData.hatch("basic")
 		racer.data.name = names[i]
@@ -146,7 +148,7 @@ func _plan(racer: Racer) -> void:
 
 
 ## The Special Boss: a holy or dark animal that copies most of the player's stats and
-## is much better at the weakest ones.
+## is much better at the weakest ones. Like every rival it gets a share of the player's bonuses.
 func _add_champion() -> void:
 	var rule: Dictionary = Rules.data.map.special
 	var racer := Racer.new()
@@ -160,6 +162,7 @@ func _add_champion() -> void:
 	for stat in weakest.slice(0, int(_world.special.weakest)):
 		racer.data.stats[stat] += rule.weakest_bonus
 	for stat in MapRun.RACE_KINDS:
+		racer.data.stats[stat] += rival_bonus(stat)
 		racer.base[stat] = speed_of(racer.data.stats[stat])
 	_plan(racer)
 	racers.append(racer)
@@ -231,8 +234,23 @@ func speed_of(value: float) -> float:
 
 ## A stat of the player with everything that counts in this race.
 func stat_value(stat: String) -> float:
-	var from := "run" if stat == "climb" and effects.has("wall") else stat
-	return player.data.stats[from] + player.data.hidden_bonus(from) + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
+	return player.data.stats[_used_stat(stat)] + bonus(stat)
+
+
+## What relics, worn hidden parts and the alignment add to a stat of the player.
+func bonus(stat: String) -> float:
+	var from := _used_stat(stat)
+	return player.data.hidden_bonus(from) + effects.get(from, 0.0) + Rules.alignment_boost(player.data, from)
+
+
+## The share of the player's bonus that the rivals get in the same stat.
+func rival_bonus(stat: String) -> float:
+	return bonus(stat) * _rule.rivals.bonus_share
+
+
+## With the Shadow Scroll the monster climbs with its run stat.
+func _used_stat(stat: String) -> String:
+	return "run" if stat == "climb" and effects.has("wall") else stat
 
 
 func is_thunder_on() -> bool:

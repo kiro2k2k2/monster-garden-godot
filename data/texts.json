@@ -1560,8 +1560,8 @@
     "de": "Nicht unter den ersten 3, also verlierst du 1 Leben und 1 Liebe. Der Stopp bleibt offen, du kannst es noch einmal versuchen."
   },
   "race_help": {
-    "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too. They get stronger with your monster's DNA, but never from your relics, animal parts or alignment.",
-    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch. Sie werden mit der DNA deines Monsters stärker, aber nie durch deine Relikte, Tierteile oder Ausrichtung."
+    "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too. They get stronger with your monster's DNA, and in every skill they also get half of the bonus from your relics, animal parts and alignment.",
+    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch. Sie werden mit der DNA deines Monsters stärker und bekommen in jeder Fähigkeit auch die Hälfte des Bonus durch deine Relikte, Tierteile und Ausrichtung."
   },
   "key_change_nitro": {
     "en": "Nitro key: {key}",

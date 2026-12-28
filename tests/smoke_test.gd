@@ -1138,10 +1138,27 @@ func _check_rival_strength() -> void:
 	var bonuses: Array[String] = ["crest", "wind", "trident"]
 	monster.align = 100.0
 	monster.equip = {"ears": _rules.hidden_animals[0]}
-	good = absf(strength.call(bonuses, "boss", 8, 1) / before - 1.0) < 0.03 and monster.hidden_bonus("run") > 0.0
+	# With 30 everywhere: relics 12 run, 6 climb, 12 swim, 6 fly, the soul 0.3 each, angelic 3 swim and fly.
+	var added := {"run": 12.3, "climb": 6.3, "swim": 15.3, "fly": 9.3}
+	var bonus_race: RefCounted = sims.new(all, monster, bonuses, "boss", 8)
+	_check("rivals get half of what relics, worn parts and alignment add, in the same stat", all.all(func(stat: String) -> bool:
+		return is_equal_approx(bonus_race.stat_value(stat), 30.0 + added[stat]) and is_equal_approx(bonus_race.rival_bonus(stat), added[stat] / 2.0)))
+	good = true
+	for stat in all:
+		var sum := 0.0
+		for i in 80:
+			for racer: RefCounted in sims.new(all, monster, bonuses, "boss", 8).racers.slice(1):
+				sum += pow((racer.base[stat] - 2.0) / 1.1, 2.0) / 400.0
+		good = good and absf(sum / ((sims.reference_dna(monster.stats, all, worlds[0]) + added[stat] / 2.0) * 1.08) - 1.0) < 0.03
+	_check("the rivals of a race are that much stronger", good)
+	var with_bonus: RefCounted = sims.new(all, monster, bonuses, "special", 0).racers[1]
+	_check("the Special Boss gets half of the bonuses too", all.filter(func(stat: String) -> bool: return is_equal_approx(with_bonus.data.stats[stat], 27.0 + added[stat] / 2.0)).size() == 3)
+	var scroll: Array[String] = ["shadow", "wind"]
+	var scroll_race: RefCounted = sims.new(all, monster, scroll, "boss", 8)
+	_check("with the Shadow Scroll the climb bonus of the rivals follows the run bonus", is_equal_approx(scroll_race.rival_bonus("climb"), 3.15) and is_equal_approx(scroll_race.rival_bonus("run"), 3.15))
+	_check("the minimum of a world holds a small bonus in it", sims.reference_dna(even.call(1.0), all, worlds[3], 5.0) == 25.0 and sims.reference_dna(even.call(1.0), all, worlds[0], 5.0) == 6.0)
 	monster.align = 0.0
 	monster.equip = {}
-	_check("relics, worn parts and alignment never make rivals stronger", good)
 	monster.stats = even.call(60.0)
 	var expected: float = sims.reference_dna(even.call(60.0), all, worlds[0]) / sims.reference_dna(even.call(30.0), all, worlds[0])
 	_check("training makes the next rivals stronger at once", absf(strength.call(none, "boss", 8, 1) / before / expected - 1.0) < 0.03)
