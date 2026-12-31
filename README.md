@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 4i, Japanese as third language, rivals get half of your bonuses, shorter races that grow from world to world, staffs and Rock Orbs in four colors, readable relic descriptions on the map, a first egg and an easy first race for new players, a start boost, achievements, a little dragon with a shop, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 4j, Japanese as third language, rivals get half of your bonuses, shorter races that grow from world to world, staffs and Rock Orbs in four colors, readable relic descriptions on the map, a first egg and an easy first race for new players, a start boost, achievements, a little dragon with a shop, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Play it
 
@@ -39,7 +39,7 @@ Hold it sideways. The first tap fills the screen (Options has a button for it).
 | Two fingers | Zoom |
 | Double-tap | Reset the camera |
 | Camera button | Free camera with a joystick at the left and arrows for up and down at the right. Another finger looks around |
-| Small arrows in the panels | Open and close the monster list, the stats, the relics |
+| Small arrows in the panels | Close and open the monster list, the stats, the relics. The list and the stats are open from the start and only an arrow keeps them closed. The tutorial may close them for a moment (`prepare_spot()`, `restore_panels()`) |
 | Tap the open tab (Eggs, Fruit, DNA) again | Hide the cards |
 | Race: NITRO at the left, DASH at the right | Hold and tap at the same time, a third finger turns the camera |
 

@@ -42,7 +42,7 @@ var _shop: VBoxContainer
 var _bought := ""
 ## On phones.
 static var _left_open := false
-static var _right_open := false
+static var _right_open := true  # the stats, like in the garden
 
 
 func _ready() -> void:
@@ -169,7 +169,9 @@ func _build_right() -> void:
 		lines = more
 		top.add_child(_fold_button(more, _right_open, func(on: bool) -> void:
 			_right_open = on
-			place.reset_size()))
+			place.reset_size()
+			_place_box.call_deferred()))
+		_when_resized(place, _place_box)
 	for stat in Rules.stats:
 		var row := _stat_row(lines, Color(Rules.data.stats.colors[stat]))
 		row[0].text = Rules.text("stat_" + stat)
@@ -295,7 +297,19 @@ func _fill_box() -> void:
 			lines.add_child(visit)
 	else:
 		_fill_stop(lines)
-	_box.reset_size.call_deferred()
+	_place_box.call_deferred()
+
+
+## In the middle, but on a small phone it makes room for the open stats.
+func _place_box() -> void:
+	_box.reset_size()
+	var x := (_root.size.x - _box.size.x) / 2.0
+	if Phone.is_phone:
+		var stats := _name_label.get_parent().get_parent().get_parent() as Control
+		if _box.get_global_rect().position.y < stats.get_global_rect().end.y + 8.0:
+			x = minf(x, stats.get_global_rect().position.x - 8.0 - _box.size.x)
+		x = maxf(x, 14.0 + CAMERA_BUTTON + 8.0)
+	_box.position.x = x
 
 
 func _fill_stop(lines: Control) -> void:

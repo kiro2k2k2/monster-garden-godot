@@ -42,6 +42,7 @@ func _run() -> void:
 	for language: String in ["de", "ja", "en"]:
 		await _check_garden_menus(language)
 	_garden.hud._choose_language(_language)
+	await _check_panels_stay()
 	await _check_garden_touch()
 	await _check_map()
 	await _check_race()
@@ -116,7 +117,7 @@ func _check_garden_menus(language: String) -> void:
 		await _shot("%s-tutorial-%d" % [language, i])
 		hud._tutorial.next()
 	_check("%s: the tutorial shows every place, and its card covers none" % language, good)
-	hud.prepare_spot("")
+	_check("%s: the monster list and the stats are open again after the tutorial" % language, _open_panels() == [true, true])
 	_game.eggs.basic = 9
 	while not _game.is_full():
 		_garden._add_node(_game.add_monster("basic"))
@@ -129,11 +130,14 @@ func _check_garden_menus(language: String) -> void:
 	for tab: String in ["eggs", "fruit", "dna"]:
 		hud._open_tab(tab)
 		await _check_screen("%s-garden-%s" % [language, tab])
-	hud.prepare_spot("stats")
-	hud._list_fold.button_pressed = true
 	await _check_screen("%s-garden-open-panels" % language)
+	var parts: Array[Control] = [hud._list_box, hud._name_label.get_parent().get_parent().get_parent(), hud._items_box, hud._trophy, hud._camera_button, hud._hide_button]
+	var apart := true
+	for one in parts:
+		for other in parts:
+			apart = apart and (one == other or not one.get_global_rect().intersects(other.get_global_rect()))
+	_check("%s: the open list, stats, cards and corner buttons don't cover each other" % language, apart)
 	_check("%s: the stats and the Naughty! button fit without scrolling or can be scrolled to" % language, _reachable(hud._naughty))
-	hud.prepare_spot("")
 	for entry: Array in [["shop", hud._open_shop], ["souls", hud._open_souls], ["unlock", hud._ask_unlock.bind("lion")], ["codex", hud._open_codex], ["achievements", hud._open_achievements], ["options", hud._open_options], ["help", hud._open_help],
 			["test", hud._open_test], ["animations", hud._open_animations], ["language", hud._open_language], ["rename", hud._ask_rename], ["password", hud._ask_cheat_password],
 			["hatch", hud._ask_hatch.bind("light")], ["release", hud._ask_release.bind(_game.selected)], ["naughty", hud._ask_punish], ["delete", hud._ask_start_over],
@@ -161,9 +165,29 @@ func _check_garden_menus(language: String) -> void:
 	_check("%s: the hand shows the free chest, and the words don't cover it" % language, _screen().encloses(place) and _screen().encloses(words) and not words.intersects(place))
 	await _shot("%s-free-chest-hand" % language)
 	hud._tutorial.next()
+	_check("%s: the list and the stats are open again after the hand at the chest" % language, _open_panels() == [true, true])
 	await _check_screen("%s-free-chest-menu" % language)
 	_game.settings.free_chest = "used"
 	hud.close_window()
+
+
+## Are the monster list and the stats open?
+func _open_panels() -> Array:
+	var hud: Node = _garden.hud
+	return [hud._list.is_visible_in_tree(), hud._dash_label.is_visible_in_tree()]
+
+
+## Only a tap on the arrow closes a panel for longer, windows and the tutorial don't.
+func _check_panels_stay() -> void:
+	var hud: Node = _garden.hud
+	await _tap(hud._list_fold.get_global_rect().get_center())
+	hud.start_tutorial()
+	hud._tutorial.finish()
+	hud.rebuild()
+	await _wait(3)
+	_check("garden: a list closed with its arrow stays closed, the stats stay open", _open_panels() == [false, true])
+	await _tap(hud._list_fold.get_global_rect().get_center())
+	_check("garden: another tap on the arrow opens the list", _open_panels() == [true, true])
 
 
 ## Every button must be on the screen, or in a list that scrolls there.
@@ -304,6 +328,7 @@ func _check_map() -> void:
 		_game.run.relics.append(id)
 	world._refresh()
 	await _check_screen("map")
+	_check("map: the stats are open from the start", world.hud._love_label.is_visible_in_tree())
 	var hud: Node = world.hud
 	for button: Button in hud._root.find_children("*", "Button", true, false):
 		if button.toggle_mode and button != hud._camera_button:
@@ -318,14 +343,14 @@ func _check_map() -> void:
 	_check("map: a tap on a relic tells what it does", told)
 	await _wait(110)
 	_check("map: the words go away again", not hud._relic_info.visible)
-	for button: Button in hud._root.find_children("*", "Button", true, false):
-		if button.toggle_mode and button != hud._camera_button:
-			button.button_pressed = false
+	(hud._hearts.get_child(-1) as Button).button_pressed = false  # the stats stay open
 	var stop: Vector2i = _game.run.open_stops()[1]
 	await _tap(world.rig.camera.unproject_position(world.land.stops[stop].global_position + Vector3(0, 0.7, 0)))
 	await _wait(2)
 	_check("map: a tap chooses a stop", hud.chosen() == stop)
 	await _check_screen("map-stop")
+	var stats: Rect2 = hud._name_label.get_parent().get_parent().get_parent().get_global_rect()
+	_check("map: the stats stay open beside a chosen stop, which doesn't cover them", hud._love_label.is_visible_in_tree() and not hud._box.get_global_rect().intersects(stats))
 	hud.show_stop(_game.run.boss())
 	await _check_screen("map-boss")
 	hud.show_stop(world.land.SPECIAL)

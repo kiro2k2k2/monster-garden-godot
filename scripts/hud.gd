@@ -77,9 +77,10 @@ var _dash_label: Label
 var _items: HBoxContainer
 var _items_box: PanelContainer
 var _items_place: Control
-## On phones. They stay open for another language.
-static var _list_open := false
-static var _stats_open := false
+## On phones: what the player wants. Both are open until the arrow in the panel is tapped,
+## also after the map, a race or another language.
+static var _list_open := true
+static var _stats_open := true
 var _list_fold: Button
 var _stats_fold: Button
 var _tab_buttons: Dictionary = {}
@@ -158,6 +159,7 @@ func _end_tutorial() -> void:
 	_tutorial.queue_free()
 	_tutorial = null
 	Game.set_option("tutorial_done", true)
+	restore_panels()
 	_open_tab("eggs")
 	window_opened.emit(false)
 	offer_free_chest()
@@ -202,6 +204,7 @@ func _point_at_chest() -> void:
 		_tutorial.queue_free()
 		_tutorial = null
 		_items_place.show()
+		restore_panels()
 		chest_look_wanted.emit(false)
 		window_opened.emit(false)
 		if wants_chest:
@@ -272,11 +275,24 @@ func throw_from() -> Vector2:
 	return _items_box.get_global_rect().get_center()
 
 
-## Opens or closes the panels on a phone, so that the tutorial can show the place.
+## Opens or closes the panels on a phone for a moment, so that the tutorial can show the
+## place. restore_panels() brings them back.
 func prepare_spot(place: String) -> void:
+	_show_panels(place == "list", place == "stats")
+
+
+## The panels as the player wants them.
+func restore_panels() -> void:
+	_show_panels(_list_open, _stats_open)
+
+
+func _show_panels(list: bool, stats: bool) -> void:
 	if Phone.is_phone:
-		_list_fold.button_pressed = place == "list"
-		_stats_fold.button_pressed = place == "stats"
+		var wanted := [_list_open, _stats_open]
+		_list_fold.button_pressed = list
+		_stats_fold.button_pressed = stats
+		_list_open = wanted[0]
+		_stats_open = wanted[1]
 
 
 func is_window_open() -> bool:
@@ -323,13 +339,17 @@ func _build_top() -> void:
 	_show_cheats()
 
 
-## In the corner at the bottom right. The red number says how many are ready to collect.
+## In the corner at the bottom right, on a phone at the bottom left. The red number says how many are ready to collect.
 func _build_trophy() -> void:
 	_trophy = _button("", _open_achievements, "Plain")
 	_trophy.tooltip_text = Rules.text("achievements")
 	_trophy.custom_minimum_size = Vector2(CAMERA_BUTTON, CAMERA_BUTTON)
 	_root.add_child(_trophy)
 	_trophy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	if Phone.is_phone:
+		# The stats need that corner, so it is beside the camera button.
+		_trophy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+		_trophy.position.x += CAMERA_BUTTON + 8.0
 	var icon := _icon("trophy", 0)
 	_trophy.add_child(icon)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
@@ -353,8 +373,7 @@ func _fill_trophy() -> void:
 	var count := Rules.achievements.keys().filter(Game.can_claim).size()
 	_trophy_count.visible = count > 0
 	_trophy_count.text = str(count)
-	# On a phone the open stats need the corner.
-	_trophy.visible = _egg_words == "" and not (Phone.is_phone and _stats_open)
+	_trophy.visible = _egg_words == ""
 
 
 func _open_achievements() -> void:
@@ -509,7 +528,6 @@ func _build_monster_panel() -> void:
 		_stats_fold = _fold_button(scroll, _stats_open, func(on: bool) -> void:
 			_stats_open = on
 			place.reset_size()
-			_fill_trophy()
 			_fit_items())
 		top.add_child(_stats_fold)
 	for stat in Rules.stats:
@@ -664,8 +682,9 @@ func _fit_items() -> void:
 	var most := _root.size.x - 50.0 - 2.0 * (CAMERA_BUTTON + 14.0)
 	if Phone.is_phone:
 		# Between the open panels.
-		var left: float = 22.0 + (LIST_WIDTH if _list_open else CAMERA_BUTTON)
-		var right: float = 22.0 + PANEL_WIDTH if _stats_open else CAMERA_BUTTON + 22.0
+		var list := maxf(LIST_WIDTH, _list_box.get_combined_minimum_size().x)  # the title can be wider
+		var left: float = 22.0 + (list if _list_fold.button_pressed else 2.0 * CAMERA_BUTTON + 8.0)
+		var right: float = 22.0 + (PANEL_WIDTH if _stats_fold.button_pressed else 0)
 		_items_place.offset_left = left
 		_items_place.offset_right = -right
 		most = _root.size.x - left - right - 40.0

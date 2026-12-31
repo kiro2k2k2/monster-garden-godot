@@ -261,7 +261,7 @@ func _scrolling(content: Control, room: Callable) -> ScrollContainer:
 	return scroll
 
 
-## On a phone a panel is folded up. A tap on this button opens it.
+## On a phone a panel can be folded up. A tap on this button opens or closes it.
 func _fold_button(content: Control, is_open: bool, changed: Callable) -> Button:
 	var button := _button("", Callable(), "Plain")
 	button.toggle_mode = true
