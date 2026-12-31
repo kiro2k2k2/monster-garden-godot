@@ -432,6 +432,7 @@ func _build_arch(along: float, level: float, key: String, color: Color) -> Node3
 	p.add_to(arch)
 	var font := FontVariation.new()
 	font.base_font = load("res://assets/fonts/Fredoka.ttf")
+	font.fallbacks = [load("res://assets/fonts/MPlusRoundedJapanese.ttf")]
 	font.variation_opentype = {2003265652: 700}
 	for side: float in [-1.0, 1.0]:
 		var sign := Label3D.new()

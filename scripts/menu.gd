@@ -462,8 +462,10 @@ func _track_row(parent: Control, parts: Array) -> void:
 		sign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 
 
-## "1st" or "1."
+## "1st", "1." or "1位"
 func place_name(place: int) -> String:
 	if Rules.language == "de":
 		return "%d." % place
+	if Rules.language == "ja":
+		return "%d位" % place
 	return str(place) + ["st", "nd", "rd"][place - 1] if place <= 3 else "%dth" % place

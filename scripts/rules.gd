@@ -26,8 +26,12 @@ var songs: Dictionary = {}
 var relics: Dictionary = {}
 ## Achievements by id, see data/achievements.json. "counts" is what Game counts for it.
 var achievements: Dictionary = {}
-## "en" or "de". Game.choose_language() changes and saves it.
+## All languages with their own name. A new one also needs its texts in data/, a case in
+## flag.gd, and a font if Fredoka doesn't have its letters.
+const LANGUAGES := {"en": "English", "de": "Deutsch", "ja": "日本語"}
+## One of LANGUAGES. Game.choose_language() changes and saves it.
 var language := "en"
+var _phrase_ends: RegEx
 
 
 func _ready() -> void:
@@ -60,16 +64,34 @@ func text(key: String, values: Dictionary = {}) -> String:
 	if Phone.is_touch and texts.has(key + "_touch"):
 		key += "_touch"
 	var entry: Dictionary = texts.get(key, {})
-	return String(entry.get(language, entry.get("en", key))).format(values)
+	return with_breaks(String(entry.get(language, entry.get("en", key))).format(values))
 
 
 func item_name(item: Dictionary) -> String:
 	return in_language(item.name)
 
 
-## For texts in data files: {"en": ..., "de": ...}.
+## For texts in data files: {"en": ..., "de": ..., "ja": ...}.
 func in_language(words: Dictionary) -> String:
-	return words[language]
+	return with_breaks(words.get(language, words.en))
+
+
+## Japanese has no spaces, and the web build can't find the places for line breaks. So this puts
+## invisible spaces where a new phrase starts: after 、 and 。, and where kana lead to a kanji,
+## a katakana or a number. Not after お and ご, they belong to the word behind them.
+func with_breaks(words: String) -> String:
+	if language != "ja":
+		return words
+	if _phrase_ends == null:
+		_phrase_ends = RegEx.create_from_string("(?<=[、。！？…])(?![、。！？…）」：\\s]|$)|(?<=[ぁ-ん])(?<![おご])(?=[一-龯々ァ-ヶ0-9「（])")
+	return _phrase_ends.sub(words, "\u200b", true)
+
+
+## "Run, Climb and Swim"
+func list_of(names: Array) -> String:
+	if language == "ja":
+		return "、".join(names)
+	return names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " %s " % text("and") + names[-1]
 
 
 ## 1.0 is shown as "1" and 1.5 as "1.5".

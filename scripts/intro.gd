@@ -248,7 +248,7 @@ func _build_screen() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hint.text = Rules.text("intro_begin") if Game.settings.language != "" else "Click to begin  ·  Klick zum Anfangen"
+	_hint.text = Rules.text("intro_begin") if Game.settings.language != "" else "Click to begin  ·  Klick zum Anfangen  ·  クリックでスタート"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 30)
 	_hint.add_theme_color_override("font_color", Color.WHITE)

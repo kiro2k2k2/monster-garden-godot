@@ -2,6 +2,7 @@ extends SceneTree
 ## Checks the menus and the touch controls of a phone. Run from the project folder:
 ##   godot --headless --fixed-fps 20 --resolution 915x412 -s tests/phone_test.gd -- phone
 ## With a screen and "-- phone shots=/some/folder" it also saves pictures of every menu.
+## "language=ja" checks the map and the races in Japanese, the garden always has all languages.
 ## Exit code 0 means everything passed. It uses its own save file.
 
 const SAVE := "user://phone_test_save.json"
@@ -12,6 +13,7 @@ var _game: Node
 var _rules: Node
 var _phone: Node
 var _shots := ""
+var _language := "en"
 
 
 func _initialize() -> void:
@@ -26,6 +28,8 @@ func _run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("shots="):
 			_shots = argument.trim_prefix("shots=")
+		if argument.begins_with("language="):
+			_language = argument.trim_prefix("language=")
 	RenderingServer.render_loop_enabled = false  # only the saved pictures are drawn
 	_game.save_path = SAVE
 	_game.show_intro = false
@@ -35,8 +39,9 @@ func _run() -> void:
 	await _wait(3)
 	_check("the phone menus are on, the menus have at least %s" % _phone.LEAST, _phone.is_phone and _garden.hud._root.size.x >= _phone.LEAST.x - 1.0 and _garden.hud._root.size.y >= _phone.LEAST.y - 1.0)
 	await _check_first_egg()
-	for language: String in ["de", "en"]:
+	for language: String in ["de", "ja", "en"]:
 		await _check_garden_menus(language)
+	_garden.hud._choose_language(_language)
 	await _check_garden_touch()
 	await _check_map()
 	await _check_race()
@@ -260,7 +265,7 @@ func _check_joystick(rig: Node, hud: Node, place: String) -> void:
 	await _tap(hud._camera_button.get_global_rect().get_center())
 	await _wait(3)
 	var pad: Control = hud._pad
-	_check("%s: the camera button brings the joystick, the other menus make room" % place, rig.flight.is_on and pad.visible and hud._away.size() > 0 and hud._camera_button.is_visible_in_tree() and hud._toast_label.text == _rules.texts.camera_free_on_touch[_rules.language])
+	_check("%s: the camera button brings the joystick, the other menus make room" % place, rig.flight.is_on and pad.visible and hud._away.size() > 0 and hud._camera_button.is_visible_in_tree() and hud._toast_label.text == _rules.text("camera_free_on"))
 	await _shot(place + "-joystick")
 	var start: Vector3 = rig.flight._eye
 	var yaw: float = rig.flight._yaw

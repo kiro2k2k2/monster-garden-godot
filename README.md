@@ -2,7 +2,7 @@
 
 A cute 3D monster garden for Windows and the browser. "Monster Garden" and all names in the game are placeholders for now.
 
-Current state: **Phase 4h, rivals get half of your bonuses, shorter races that grow from world to world, staffs and Rock Orbs in four colors, readable relic descriptions on the map, a first egg and an easy first race for new players, a start boost, achievements, a little dragon with a shop, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
+Current state: **Phase 4i, Japanese as third language, rivals get half of your bonuses, shorter races that grow from world to world, staffs and Rock Orbs in four colors, readable relic descriptions on the map, a first egg and an easy first race for new players, a start boost, achievements, a little dragon with a shop, four worlds, the ending, the mystery chest with shards, a free camera, and it fits on phones.** Hatch eggs, raise up to 6 monsters with fruit, DNA and eggs, change their colour and name, and buy things in the shop. Every monster gets its own look and name from a seed. Soul Link gives them parts of animals (15 animals, in the colour of the monster, and 6 hidden ones). The game saves by itself.
 
 ## Play it
 
@@ -73,7 +73,7 @@ Progress is saved after every change in `garden_save.json`, with a backup next t
 
 | Folder | Content |
 |---|---|
-| `data/` | Rules, fruits, brushes, animals, songs and texts (English and German). Change balance numbers here. |
+| `data/` | Rules, fruits, brushes, animals, songs and texts (English, German and Japanese). Change balance numbers here. |
 | `scenes/` | `main.tscn` is the garden, `monster.tscn` one monster, `hud.tscn` the menus |
 | `scripts/` | Game code. `game.gd` holds and saves the progress, `rules.gd` answers rule questions, `garden.gd` connects the scene. `world_map.gd` does the same for the map: `map_run.gd` holds the random paths, `map_land.gd` builds the island from them. `free_flight.gd` is the free camera of both, `soft_cloud.gd` a cloud of the flying parts. |
 | `shaders/` | Cartoon shading, outlines, ground, water and sky |
@@ -84,12 +84,19 @@ The island and the monster are built by code (`island.gd`, `monster_builder.gd`)
 
 `hud.gd` builds the menus, `codex.gd` the Codex pages and `tutorial.gd` the pointing hand. To add a tutorial step, add an entry to `STEPS`, two texts, and the place in `Hud.spot()`.
 
+## Languages
+
+The game has English, German and Japanese (`LANGUAGES` in `rules.gd`). Every text in `data/` needs all of them, `smoke_test.gd` checks that, and also that the fonts have every letter. Fredoka has no Japanese letters, so `MPlusRoundedJapanese.ttf` helps out. It holds only a part of the full font: if the check misses a letter, run `tools/make_japanese_font.py` again. Japanese has no spaces, so `Rules.with_breaks()` marks where a line may break. Write Japanese texts without any marks.
+
+For another language: add it to `LANGUAGES`, to every text in `data/`, a flag in `flag.gd`, and if needed its place names ("1st") in `Menu.place_name()`.
+
 ## Test and build
 
 ```
 godot --headless --import
 godot --headless --fixed-fps 20 -s tests/smoke_test.gd
 godot --headless --fixed-fps 20 --resolution 915x412 -s tests/phone_test.gd -- phone
+godot --headless --fixed-fps 20 --resolution 915x412 -s tests/phone_test.gd -- phone language=ja
 mkdir -p build/web
 godot --headless --export-release Web
 python3 tools/make_single_html.py

@@ -16,6 +16,7 @@ var _letters: Array[Node3D] = []
 func _init(text: String, wide := INF) -> void:
 	var font := FontVariation.new()
 	font.base_font = load("res://assets/fonts/Fredoka.ttf")
+	font.fallbacks = [load("res://assets/fonts/MPlusRoundedJapanese.ttf")]
 	font.variation_opentype = {"wght": 700}
 	var widths: Array[float] = []
 	var all := 0.0

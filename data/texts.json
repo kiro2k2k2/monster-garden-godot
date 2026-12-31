@@ -1,1754 +1,2197 @@
 {
   "love": {
     "en": "Love",
-    "de": "Liebe"
+    "de": "Liebe",
+    "ja": "愛情"
   },
   "hate": {
     "en": "Hate",
-    "de": "Hass"
+    "de": "Hass",
+    "ja": "憎しみ"
   },
   "feed": {
     "en": "Feed",
-    "de": "Füttern"
+    "de": "Füttern",
+    "ja": "あげる"
   },
   "hatch": {
     "en": "Hatch",
-    "de": "Schlüpfen"
+    "de": "Schlüpfen",
+    "ja": "ふ化"
   },
   "buy": {
     "en": "Buy · {price} coins",
-    "de": "Kaufen · {price} Gold"
+    "de": "Kaufen · {price} Gold",
+    "ja": "買う · {price}コイン"
   },
   "not_in_stock": {
     "en": "Not in stock",
-    "de": "Ausverkauft"
+    "de": "Ausverkauft",
+    "ja": "売り切れ"
   },
   "in_stock": {
     "en": "You have {count} · In stock: {stock}",
-    "de": "Du hast {count} · Vorrätig: {stock}"
+    "de": "Du hast {count} · Vorrätig: {stock}",
+    "ja": "持っている数 {count} · 在庫 {stock}"
   },
   "coins": {
     "en": "{count} coins",
-    "de": "{count} Gold"
+    "de": "{count} Gold",
+    "ja": "{count}コイン"
   },
   "shards": {
     "en": "{count} shards",
-    "de": "{count} Splitter"
+    "de": "{count} Splitter",
+    "ja": "かけら{count}個"
   },
   "shop": {
     "en": "Shop",
-    "de": "Shop"
+    "de": "Shop",
+    "ja": "ショップ"
   },
   "close": {
     "en": "Close",
-    "de": "Schließen"
+    "de": "Schließen",
+    "ja": "閉じる"
   },
   "cancel": {
     "en": "Cancel",
-    "de": "Abbrechen"
+    "de": "Abbrechen",
+    "ja": "やめる"
   },
   "confirm": {
     "en": "Confirm",
-    "de": "Bestätigen"
+    "de": "Bestätigen",
+    "ja": "決定"
   },
   "rename": {
     "en": "Rename",
-    "de": "Umbenennen"
+    "de": "Umbenennen",
+    "ja": "名前を変える"
   },
   "your_monsters": {
     "en": "Your monsters",
-    "de": "Deine Monster"
+    "de": "Deine Monster",
+    "ja": "モンスター"
   },
   "eggs": {
     "en": "Eggs",
-    "de": "Eier"
+    "de": "Eier",
+    "ja": "タマゴ"
   },
   "fruit": {
     "en": "Fruit",
-    "de": "Früchte"
+    "de": "Früchte",
+    "ja": "フルーツ"
   },
   "dna": {
     "en": "DNA",
-    "de": "DNA"
+    "de": "DNA",
+    "ja": "DNA"
   },
   "stat_run": {
     "en": "Run",
-    "de": "Laufen"
+    "de": "Laufen",
+    "ja": "走り"
   },
   "stat_climb": {
     "en": "Climb",
-    "de": "Klettern"
+    "de": "Klettern",
+    "ja": "登り"
   },
   "stat_swim": {
     "en": "Swim",
-    "de": "Schwimmen"
+    "de": "Schwimmen",
+    "ja": "泳ぎ"
   },
   "stat_fly": {
     "en": "Fly",
-    "de": "Fliegen"
+    "de": "Fliegen",
+    "ja": "飛行"
   },
   "stat_stamina": {
     "en": "Stamina",
-    "de": "Ausdauer"
+    "de": "Ausdauer",
+    "ja": "スタミナ"
   },
   "align_angelic": {
     "en": "Angelic",
-    "de": "Engel"
+    "de": "Engel",
+    "ja": "天使"
   },
   "align_holy": {
     "en": "Holy",
-    "de": "Heilig"
+    "de": "Heilig",
+    "ja": "神聖"
   },
   "align_light": {
     "en": "Light",
-    "de": "Lichtwesen"
+    "de": "Lichtwesen",
+    "ja": "光"
   },
   "align_happy": {
     "en": "Happy",
-    "de": "Happy"
+    "de": "Happy",
+    "ja": "ハッピー"
   },
   "align_cheerful": {
     "en": "Cheerful",
-    "de": "Heiter"
+    "de": "Heiter",
+    "ja": "ごきげん"
   },
   "align_neutral": {
     "en": "Neutral",
-    "de": "Neutral"
+    "de": "Neutral",
+    "ja": "中立"
   },
   "align_grumpy": {
     "en": "Grumpy",
-    "de": "Muffelig"
+    "de": "Muffelig",
+    "ja": "ふきげん"
   },
   "align_annoyed": {
     "en": "Annoyed",
-    "de": "Genervt"
+    "de": "Genervt",
+    "ja": "イライラ"
   },
   "align_dark": {
     "en": "Dark",
-    "de": "Dunkelwesen"
+    "de": "Dunkelwesen",
+    "ja": "闇"
   },
   "align_unholy": {
     "en": "Unholy",
-    "de": "Böse"
+    "de": "Böse",
+    "ja": "邪悪"
   },
   "align_devilish": {
     "en": "Devilish",
-    "de": "Teuflisch"
+    "de": "Teuflisch",
+    "ja": "悪魔"
   },
   "align_beast": {
     "en": "Beast",
-    "de": "Beast"
+    "de": "Beast",
+    "ja": "ビースト"
   },
   "align_king": {
     "en": "King",
-    "de": "König"
+    "de": "König",
+    "ja": "キング"
   },
   "egg_basic": {
     "en": "Basic Egg",
-    "de": "Simples Ei"
+    "de": "Simples Ei",
+    "ja": "ふつうのタマゴ"
   },
   "egg_note_basic": {
     "en": "Hatches a neutral monster",
-    "de": "Schlüpft neutral"
+    "de": "Schlüpft neutral",
+    "ja": "中立のモンスターが生まれる"
   },
   "born_basic": {
     "en": "{align} monster · hatched from a basic egg",
-    "de": "{align} Monster · geschlüpft vom simplen Ei"
+    "de": "{align} Monster · geschlüpft vom simplen Ei",
+    "ja": "属性：{align} · ふつうのタマゴ生まれ"
   },
   "egg_light": {
     "en": "Light Egg",
-    "de": "Helles Ei"
+    "de": "Helles Ei",
+    "ja": "光のタマゴ"
   },
   "egg_note_light": {
     "en": "Hatches a positive monster",
-    "de": "Schlüpft mit guter Energie"
+    "de": "Schlüpft mit guter Energie",
+    "ja": "光のモンスターが生まれる"
   },
   "born_light": {
     "en": "{align} monster · hatched from a light egg",
-    "de": "{align} Monster · geschlüpft vom hellen Ei"
+    "de": "{align} Monster · geschlüpft vom hellen Ei",
+    "ja": "属性：{align} · 光のタマゴ生まれ"
   },
   "egg_dark": {
     "en": "Dark Egg",
-    "de": "Dunkles Ei"
+    "de": "Dunkles Ei",
+    "ja": "闇のタマゴ"
   },
   "egg_note_dark": {
     "en": "Hatches a negative monster",
-    "de": "Schlüpft mit böser Energie"
+    "de": "Schlüpft mit böser Energie",
+    "ja": "闇のモンスターが生まれる"
   },
   "born_dark": {
     "en": "{align} monster · hatched from a dark egg",
-    "de": "{align} Monster · geschlüpft vom dunklen Ei"
+    "de": "{align} Monster · geschlüpft vom dunklen Ei",
+    "ja": "属性：{align} · 闇のタマゴ生まれ"
   },
   "dna_rabbit": {
     "en": "Rabbit DNA",
-    "de": "Hasen-DNA"
+    "de": "Hasen-DNA",
+    "ja": "ウサギのDNA"
   },
   "dna_gorilla": {
     "en": "Gorilla DNA",
-    "de": "Gorilla-DNA"
+    "de": "Gorilla-DNA",
+    "ja": "ゴリラのDNA"
   },
   "dna_dolphin": {
     "en": "Dolphin DNA",
-    "de": "Delfin-DNA"
+    "de": "Delfin-DNA",
+    "ja": "イルカのDNA"
   },
   "dna_eagle": {
     "en": "Eagle DNA",
-    "de": "Adler-DNA"
+    "de": "Adler-DNA",
+    "ja": "ワシのDNA"
   },
   "dna_injector": {
     "en": "Stamina Injector",
-    "de": "Ausdauer-Injektor"
+    "de": "Ausdauer-Injektor",
+    "ja": "スタミナ注射"
   },
   "quality_light": {
     "en": "Light",
-    "de": "Leicht"
+    "de": "Leicht",
+    "ja": "小"
   },
   "quality_medium": {
     "en": "Medium",
-    "de": "Mittel"
+    "de": "Mittel",
+    "ja": "中"
   },
   "quality_heavy": {
     "en": "Heavy",
-    "de": "Schwer"
+    "de": "Schwer",
+    "ja": "大"
   },
   "use": {
     "en": "Use",
-    "de": "Nutzen"
+    "de": "Nutzen",
+    "ja": "使う"
   },
   "dash_cooldown": {
     "en": "Dash cooldown {seconds}s",
-    "de": "Dash-Abklingzeit {seconds} s"
+    "de": "Dash-Abklingzeit {seconds} s",
+    "ja": "ダッシュの待ち時間 {seconds}秒"
   },
   "boost": {
     "en": "{percent}% {stats} Boost",
-    "de": "{percent} % {stats} Bonus"
+    "de": "{percent} % {stats} Bonus",
+    "ja": "{stats} {percent}%アップ"
   },
   "loved_fruit": {
     "en": "{name} loved the {fruit}! Love {love}",
-    "de": "{name} liebte {fruit}! Liebe {love}"
+    "de": "{name} liebte {fruit}! Liebe {love}",
+    "ja": "{name}は{fruit}に大喜び！ 愛情 {love}"
   },
   "dash_now": {
     "en": " · dash cooldown now {seconds}s",
-    "de": " · Dash-Abklingzeit jetzt {seconds} s"
+    "de": " · Dash-Abklingzeit jetzt {seconds} s",
+    "ja": " · ダッシュの待ち時間 {seconds}秒"
   },
   "so_happy": {
     "en": "{name} is so happy! Hearts float around now.",
-    "de": "{name} ist so glücklich! Jetzt schweben Herzen um es herum."
+    "de": "{name} ist so glücklich! Jetzt schweben Herzen um es herum.",
+    "ja": "{name}はとっても幸せ！ まわりにハートがふわふわ浮かぶよ。"
   },
   "feels_light": {
     "en": "{name} feels brighter · {align}",
-    "de": "{name} fühlt sich heller · {align}"
+    "de": "{name} fühlt sich heller · {align}",
+    "ja": "{name}の心が明るくなった · {align}"
   },
   "feels_dark": {
     "en": "{name} feels darker · {align}",
-    "de": "{name} fühlt sich dunkler · {align}"
+    "de": "{name} fühlt sich dunkler · {align}",
+    "ja": "{name}の心が暗くなった · {align}"
   },
   "feels_basic": {
     "en": "{name} feels calmer · {align}",
-    "de": "{name} fühlt sich ruhiger · {align}"
+    "de": "{name} fühlt sich ruhiger · {align}",
+    "ja": "{name}の心が落ち着いた · {align}"
   },
   "became": {
     "en": "{name} became {align}!",
-    "de": "{name} wurde {align}!"
+    "de": "{name} wurde {align}!",
+    "ja": "{name}は「{align}」になった！"
   },
   "became_beast": {
     "en": "{name} became BEAST! Fluffy monkey hair!",
-    "de": "{name} wurde BEAST! Flauschiges Affenhaar!"
+    "de": "{name} wurde BEAST! Flauschiges Affenhaar!",
+    "ja": "{name}がビーストになった！ ふさふさのサルの毛！"
   },
   "lost_form": {
     "en": "{name} left neutral and is no longer {form}. Now it is {align}.",
-    "de": "{name} ist nicht mehr neutral und kein {form} mehr. Jetzt ist es {align}."
+    "de": "{name} ist nicht mehr neutral und kein {form} mehr. Jetzt ist es {align}.",
+    "ja": "{name}は中立ではなくなり、{form}の姿を失った。今の属性は「{align}」。"
   },
   "became_king": {
     "en": "{name} became KING! Golden circlet!",
-    "de": "{name} wurde KÖNIG! Goldener Reif!"
+    "de": "{name} wurde KÖNIG! Goldener Reif!",
+    "ja": "{name}がキングになった！ 金の輪が輝く！"
   },
   "likes_it": {
     "en": "{name} likes it! ({count}/4)",
-    "de": "{name} mag das! ({count}/4)"
+    "de": "{name} mag das! ({count}/4)",
+    "ja": "{name}は気に入ったみたい！（{count}/4）"
   },
   "wants_more": {
     "en": "{name} wants more! ({count}/4)",
-    "de": "{name} will mehr! ({count}/4)"
+    "de": "{name} will mehr! ({count}/4)",
+    "ja": "{name}はもっと欲しいみたい！（{count}/4）"
   },
   "ate_dna": {
     "en": "{name} ate {dna} · +{amount} {stat}",
-    "de": "{name} hat {dna} gegessen · +{amount} {stat}"
+    "de": "{name} hat {dna} gegessen · +{amount} {stat}",
+    "ja": "{name}は{dna}を食べた · {stat} +{amount}"
   },
   "stamina_full": {
     "en": "Stamina is already maxed (7 = 9 seconds of nitro).",
-    "de": "Ausdauer ist schon voll (7 = 9 Sekunden Nitro)."
+    "de": "Ausdauer ist schon voll (7 = 9 Sekunden Nitro).",
+    "ja": "スタミナはもう最大だよ（7 = ニトロ9秒）。"
   },
   "new_color": {
     "en": "{name} got a new color: {color}!",
-    "de": "{name} hat eine neue Farbe: {color}!"
+    "de": "{name} hat eine neue Farbe: {color}!",
+    "ja": "{name}の色が変わった：{color}！"
   },
   "say_hi": {
     "en": "Say hi to {name}!",
-    "de": "Sag Hallo zu {name}!"
+    "de": "Sag Hallo zu {name}!",
+    "ja": "{name}にあいさつしよう！"
   },
   "egg_click": {
     "en": "Click the egg!",
-    "de": "Klick auf das Ei!"
+    "de": "Klick auf das Ei!",
+    "ja": "タマゴをクリック！"
   },
   "egg_click_touch": {
     "en": "Tap the egg!",
-    "de": "Tipp auf das Ei!"
+    "de": "Tipp auf das Ei!",
+    "ja": "タマゴをタップ！"
   },
   "egg_click_again": {
     "en": "One more time!",
-    "de": "Noch einmal!"
+    "de": "Noch einmal!",
+    "ja": "もう一回！"
   },
   "garden_full": {
     "en": "You can have {count} monsters at most. Release one first.",
-    "de": "Du kannst höchstens {count} Monster haben. Lass zuerst eins frei."
+    "de": "Du kannst höchstens {count} Monster haben. Lass zuerst eins frei.",
+    "ja": "モンスターは{count}匹までだよ。先にだれかを自然に帰してね。"
   },
   "hatch_title": {
     "en": "Hatch a {egg}?",
-    "de": "{egg} schlüpfen lassen?"
+    "de": "{egg} schlüpfen lassen?",
+    "ja": "{egg}をふ化させる？"
   },
   "hatch_ask_basic": {
     "en": "Are you sure? This uses up the egg and a new neutral monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
-    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues neutrales Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues neutrales Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast.",
+    "ja": "本当にいい？ タマゴを使って、新しい中立のモンスターが生まれます。タマゴは元に戻せません。\n\nふ化させずに、今いるモンスターに食べさせることもできます。"
   },
   "hatch_ask_light": {
     "en": "Are you sure? This uses up the egg and a new positive monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
-    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues positives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues positives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast.",
+    "ja": "本当にいい？ タマゴを使って、新しい光のモンスターが生まれます。タマゴは元に戻せません。\n\nふ化させずに、今いるモンスターに食べさせることもできます。"
   },
   "hatch_ask_dark": {
     "en": "Are you sure? This uses up the egg and a new negative monster hatches. You cannot get the egg back.\n\nYou could also keep it and feed it to a monster you already have.",
-    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues negatives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast."
+    "de": "Bist du sicher? Das verbraucht das Ei, und ein neues negatives Monster schlüpft. Du bekommst das Ei nicht zurück.\n\nDu kannst es auch behalten und einem Monster füttern, das du schon hast.",
+    "ja": "本当にいい？ タマゴを使って、新しい闇のモンスターが生まれます。タマゴは元に戻せません。\n\nふ化させずに、今いるモンスターに食べさせることもできます。"
   },
   "keep_egg": {
     "en": "Keep the egg",
-    "de": "Ei behalten"
+    "de": "Ei behalten",
+    "ja": "とっておく"
   },
   "hatch_it": {
     "en": "Hatch it",
-    "de": "Schlüpfen lassen"
+    "de": "Schlüpfen lassen",
+    "ja": "ふ化させる"
   },
   "release_title": {
     "en": "Release {name}?",
-    "de": "{name} freilassen?"
+    "de": "{name} freilassen?",
+    "ja": "{name}とお別れする？"
   },
   "release_ask": {
     "en": "Do you really want to let {name} go back to the wild?\n\nThis cannot be undone. Its stats and DNA are gone for good.",
-    "de": "Willst du {name} wirklich in die Wildnis zurückschicken?\n\nDas kann nicht rückgängig gemacht werden. Statuswerte und DNA sind für immer weg."
+    "de": "Willst du {name} wirklich in die Wildnis zurückschicken?\n\nDas kann nicht rückgängig gemacht werden. Statuswerte und DNA sind für immer weg.",
+    "ja": "本当に{name}を自然に帰しますか？\n\n元に戻すことはできません。ステータスとDNAも消えてしまいます。"
   },
   "release_no": {
     "en": "No, keep it",
-    "de": "Nein, behalten"
+    "de": "Nein, behalten",
+    "ja": "やっぱりやめる"
   },
   "release_yes": {
     "en": "Yes, release",
-    "de": "Ja, freilassen"
+    "de": "Ja, freilassen",
+    "ja": "自然に帰す"
   },
   "released": {
     "en": "{name} went back to the wild",
-    "de": "{name} ist in die Wildnis zurückgekehrt"
+    "de": "{name} ist in die Wildnis zurückgekehrt",
+    "ja": "{name}は自然に帰っていった"
   },
   "rename_title": {
     "en": "Rename {name}",
-    "de": "{name} umbenennen"
+    "de": "{name} umbenennen",
+    "ja": "{name}の名前を変える"
   },
   "rename_ask": {
     "en": "Give your pet a new name:",
-    "de": "Gib deinem Monster einen neuen Namen:"
+    "de": "Gib deinem Monster einen neuen Namen:",
+    "ja": "新しい名前をつけてね："
   },
   "renamed": {
     "en": "{old} is now called {name}!",
-    "de": "{old} heißt jetzt {name}!"
+    "de": "{old} heißt jetzt {name}!",
+    "ja": "{old}の名前が{name}に変わった！"
   },
   "no_fruit": {
     "en": "No fruit yet. Buy some in the Shop!",
-    "de": "Noch keine Früchte. Kauf welche im Shop!"
+    "de": "Noch keine Früchte. Kauf welche im Shop!",
+    "ja": "フルーツがないよ。ショップで買おう！"
   },
   "no_dna": {
     "en": "No DNA yet. You will win it in races later.",
-    "de": "Noch keine DNA. Du gewinnst sie später in Rennen."
+    "de": "Noch keine DNA. Du gewinnst sie später in Rennen.",
+    "ja": "DNAはまだないよ。レースに勝つともらえるよ。"
   },
   "no_eggs": {
     "en": "No eggs left. The Shop sometimes has some.",
-    "de": "Keine Eier mehr. Im Shop gibt es manchmal welche."
+    "de": "Keine Eier mehr. Im Shop gibt es manchmal welche.",
+    "ja": "タマゴがないよ。ときどきショップに並ぶよ。"
   },
   "fruit_love": {
     "en": "+{love} love",
-    "de": "+{love} Liebe"
+    "de": "+{love} Liebe",
+    "ja": "愛情 +{love}"
   },
   "test": {
     "en": "Test",
-    "de": "Test"
+    "de": "Test",
+    "ja": "テスト"
   },
   "test_title": {
     "en": "Tester tools",
-    "de": "Testerwerkzeuge"
+    "de": "Testerwerkzeuge",
+    "ja": "テスト用ツール"
   },
   "test_note": {
     "en": "Take what you need for testing here.",
-    "de": "Nimm dir hier, was du zum Testen brauchst."
+    "de": "Nimm dir hier, was du zum Testen brauchst.",
+    "ja": "テストに必要なものをここで選んでね。"
   },
   "test_coins": {
     "en": "+50 coins",
-    "de": "+50 Gold"
+    "de": "+50 Gold",
+    "ja": "+50コイン"
   },
   "test_eggs": {
     "en": "+1 of each egg",
-    "de": "+1 von jedem Ei"
+    "de": "+1 von jedem Ei",
+    "ja": "全種類のタマゴ +1"
   },
   "test_dna": {
     "en": "+3 DNA of every kind",
-    "de": "+3 DNA von jeder Sorte"
+    "de": "+3 DNA von jeder Sorte",
+    "ja": "全種類のDNA +3"
   },
   "test_restock": {
     "en": "Restock the shop",
-    "de": "Shop auffüllen"
+    "de": "Shop auffüllen",
+    "ja": "ショップに入荷する"
   },
   "test_added": {
     "en": "Tester items added",
-    "de": "Testgegenstände hinzugefügt"
+    "de": "Testgegenstände hinzugefügt",
+    "ja": "テスト用アイテムを追加した"
   },
   "save_broken": {
     "en": "Your save could not be read. A copy was kept, and a new garden was started.",
-    "de": "Dein Spielstand konnte nicht gelesen werden. Eine Kopie wurde behalten und ein neuer Garten gestartet."
+    "de": "Dein Spielstand konnte nicht gelesen werden. Eine Kopie wurde behalten und ein neuer Garten gestartet.",
+    "ja": "セーブデータを読み込めませんでした。コピーを残して、新しいガーデンを始めました。"
   },
   "save_restored": {
     "en": "The last save was damaged, so the one before it was loaded.",
-    "de": "Der letzte Spielstand war beschädigt, deshalb wurde der davor geladen."
+    "de": "Der letzte Spielstand war beschädigt, deshalb wurde der davor geladen.",
+    "ja": "最後のセーブデータがこわれていたため、ひとつ前のデータを読み込みました。"
   },
   "save_failed": {
     "en": "Saving did not work! Your progress may be lost when you close the game.",
-    "de": "Speichern hat nicht geklappt! Dein Fortschritt geht vielleicht verloren, wenn du das Spiel schließt."
+    "de": "Speichern hat nicht geklappt! Dein Fortschritt geht vielleicht verloren, wenn du das Spiel schließt.",
+    "ja": "セーブできませんでした！ ゲームを閉じると、進み具合が消えるかもしれません。"
   },
   "follow_on": {
     "en": "Camera follows your monster",
-    "de": "Kamera folgt deinem Monster"
+    "de": "Kamera folgt deinem Monster",
+    "ja": "カメラがモンスターを追いかけます"
   },
   "follow_off": {
     "en": "Free camera",
-    "de": "Freie Kamera"
+    "de": "Freie Kamera",
+    "ja": "フリーカメラ"
   },
   "volume_music": {
     "en": "Music",
-    "de": "Musik"
+    "de": "Musik",
+    "ja": "音楽"
   },
   "volume_sounds": {
     "en": "Sounds",
-    "de": "Geräusche"
+    "de": "Geräusche",
+    "ja": "効果音"
   },
   "songs": {
     "en": "Songs in the jukebox",
-    "de": "Lieder in der Jukebox"
+    "de": "Lieder in der Jukebox",
+    "ja": "ジュークボックスの曲"
   },
   "now_playing": {
     "en": "Now playing: {song}",
-    "de": "Jetzt läuft: {song}"
+    "de": "Jetzt läuft: {song}",
+    "ja": "再生中：{song}"
   },
   "now_playing_silent": {
     "en": "Now playing: {song} (the music is turned down)",
-    "de": "Jetzt läuft: {song} (die Musik ist aus)"
+    "de": "Jetzt läuft: {song} (die Musik ist aus)",
+    "ja": "再生中：{song}（音楽の音量は0です）"
   },
   "help": {
     "en": "Help",
-    "de": "Hilfe"
+    "de": "Hilfe",
+    "ja": "ヘルプ"
   },
   "menus_hide": {
     "en": "Hide all menus (H)",
-    "de": "Alle Menüs ausblenden (H)"
+    "de": "Alle Menüs ausblenden (H)",
+    "ja": "メニューをすべて隠す（H）"
   },
   "menus_show": {
     "en": "Show the menus (H)",
-    "de": "Menüs einblenden (H)"
+    "de": "Menüs einblenden (H)",
+    "ja": "メニューを表示する（H）"
   },
   "camera_free": {
     "en": "Free camera",
-    "de": "Freie Kamera"
+    "de": "Freie Kamera",
+    "ja": "フリーカメラ"
   },
   "camera_lock": {
     "en": "Back to your monster",
-    "de": "Zurück zu deinem Monster"
+    "de": "Zurück zu deinem Monster",
+    "ja": "モンスターのところへ戻る"
   },
   "camera_free_on": {
     "en": "Free camera! WASD: fly · Q / E: down, up · Drag: look around · Camera button: back",
-    "de": "Freie Kamera! WASD: fliegen · Q / E: runter, hoch · Ziehen: umsehen · Kamera-Knopf: zurück"
+    "de": "Freie Kamera! WASD: fliegen · Q / E: runter, hoch · Ziehen: umsehen · Kamera-Knopf: zurück",
+    "ja": "フリーカメラ！ WASD：飛ぶ · Q / E：下、上 · ドラッグ：見まわす · カメラボタン：戻る"
   },
   "camera_free_off": {
     "en": "The camera is back at your monster",
-    "de": "Die Kamera ist wieder bei deinem Monster"
+    "de": "Die Kamera ist wieder bei deinem Monster",
+    "ja": "カメラがモンスターのところへ戻りました"
   },
   "help_text": {
     "en": "Drag: rotate camera · Wheel: zoom · Double-click: reset\nCamera button: fly freely with WASD, press again to come back\nWhile flying: Q / E: down, up · Shift: faster\nSpace: follow monster · F: feed a fruit\nClick a monster: it does a trick\nClick its name in the list: it comes to the middle\nClick the jukebox: next song\nClick the pirate chest: mystery chest\nEye button or H: hide or show all menus",
-    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nKamera-Knopf: mit WASD frei fliegen, nochmal drücken: zurück\nBeim Fliegen: Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf oder H: alle Menüs aus- oder einblenden"
+    "de": "Ziehen: Kamera drehen · Rad: Zoomen · Doppelklick: Zurücksetzen\nKamera-Knopf: mit WASD frei fliegen, nochmal drücken: zurück\nBeim Fliegen: Q / E: runter, hoch · Umschalt: schneller\nLeertaste: Monster folgen · F: Frucht füttern\nKlick auf ein Monster: es macht einen Trick\nKlick auf seinen Namen in der Liste: es kommt in die Mitte\nKlick auf die Jukebox: nächstes Lied\nKlick auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf oder H: alle Menüs aus- oder einblenden",
+    "ja": "ドラッグ：カメラを回す · ホイール：ズーム · ダブルクリック：リセット\nカメラボタン：WASDで自由に飛ぶ、もう一度押すと戻る\n飛んでいるとき：Q / E：下、上 · Shift：速く\nスペース：モンスターを追いかける · F：フルーツをあげる\nモンスターをクリック：芸をする\nリストの名前をクリック：真ん中に来る\nジュークボックスをクリック：次の曲\n海賊の宝箱をクリック：ふしぎな宝箱\n目のボタンかH：メニューを隠す、表示する"
   },
   "soul_link": {
     "en": "Soul Link",
-    "de": "Seelenverbindung"
+    "de": "Seelenverbindung",
+    "ja": "ソウルリンク"
   },
   "soul_note": {
     "en": "Mix animal parts as you like. Every 10 points unlock one more part: up to 5 per animal, or 6 with wings. Mixed animals need the points in all their stats, the dragon needs 20 for each part.",
-    "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei: bis zu 5 pro Tier, oder 6 mit Flügeln. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil."
+    "de": "Mische Tierteile, wie du magst. Je 10 Punkte schalten ein weiteres Teil frei: bis zu 5 pro Tier, oder 6 mit Flügeln. Gemischte Tiere brauchen die Punkte in allen ihren Werten, der Drache braucht 20 für jedes Teil.",
+    "ja": "動物のパーツを好きに組み合わせよう。10ポイントごとにパーツが1つ使えます。1種類につき5つまで、翼があれば6つまで。複数の能力を持つ動物は、そのすべてにポイントが必要です。ドラゴンは1つにつき20ポイント必要です。"
   },
   "chest_title": {
     "en": "Mystery chest",
-    "de": "Geheimnisvolle Truhe"
+    "de": "Geheimnisvolle Truhe",
+    "ja": "ふしぎな宝箱"
   },
   "chest_text": {
     "en": "Something is rattling inside! Open it for {price} coins. You always find {brushes} random colour brushes and one part of a rare hidden soul. With some luck there is an epic or a legendary part too.",
-    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei."
+    "de": "Da rappelt etwas drin! Öffne sie für {price} Gold. Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei.",
+    "ja": "中で何かがカタカタ鳴っている！ {price}コインで開けよう。ランダムな色のブラシ{brushes}本と、レアな隠しソウルのパーツ1つが必ず入っています。運がよければ、エピックやレジェンドのパーツも出るかも。"
   },
   "chest_text_free": {
     "en": "This chest is free, because you won your first race! You always find {brushes} random colour brushes and one part of a rare hidden soul. With some luck there is an epic or a legendary part too.",
-    "de": "Diese Truhe ist gratis, weil du dein erstes Rennen gewonnen hast! Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei."
+    "de": "Diese Truhe ist gratis, weil du dein erstes Rennen gewonnen hast! Du findest immer {brushes} zufällige Farbpinsel und ein Teil einer seltenen verborgenen Seele. Mit etwas Glück ist auch ein episches oder legendäres Teil dabei.",
+    "ja": "初めてレースに勝ったお祝いに、この宝箱は無料！ ランダムな色のブラシ{brushes}本と、レアな隠しソウルのパーツ1つが必ず入っています。運がよければ、エピックやレジェンドのパーツも出るかも。"
   },
   "chest_free": {
     "en": "Free",
-    "de": "Gratis"
+    "de": "Gratis",
+    "ja": "無料"
   },
   "free_chest_title": {
     "en": "Congratulations!",
-    "de": "Glückwunsch!"
+    "de": "Glückwunsch!",
+    "ja": "おめでとう！"
   },
   "free_chest_text": {
     "en": "You won your first race! As a gift you can open the mystery chest once for free.",
-    "de": "Du hast dein erstes Rennen gewonnen! Als Geschenk darfst du die geheimnisvolle Truhe einmal gratis öffnen."
+    "de": "Du hast dein erstes Rennen gewonnen! Als Geschenk darfst du die geheimnisvolle Truhe einmal gratis öffnen.",
+    "ja": "レースで初勝利！ プレゼントとして、ふしぎな宝箱を1回だけ無料で開けられるよ。"
   },
   "free_chest_show": {
     "en": "Show me!",
-    "de": "Zeig sie mir!"
+    "de": "Zeig sie mir!",
+    "ja": "見せて！"
   },
   "free_chest_later": {
     "en": "Later",
-    "de": "Später"
+    "de": "Später",
+    "ja": "あとで"
   },
   "free_chest_go": {
     "en": "To the chest!",
-    "de": "Zur Truhe!"
+    "de": "Zur Truhe!",
+    "ja": "宝箱へ！"
   },
   "tutorial_free_chest_title": {
     "en": "Your free chest",
-    "de": "Deine Gratis Truhe"
+    "de": "Deine Gratis Truhe",
+    "ja": "無料の宝箱"
   },
   "tutorial_free_chest": {
     "en": "Here it is! Click the chest to open it. It stays free until you do.",
-    "de": "Hier ist sie! Klick auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust."
+    "de": "Hier ist sie! Klick auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust.",
+    "ja": "これだよ！ 宝箱をクリックして開けよう。開けるまでずっと無料だよ。"
   },
   "tutorial_free_chest_touch": {
     "en": "Here it is! Tap the chest to open it. It stays free until you do.",
-    "de": "Hier ist sie! Tipp auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust."
+    "de": "Hier ist sie! Tipp auf die Truhe, um sie zu öffnen. Sie bleibt gratis, bis du es tust.",
+    "ja": "これだよ！ 宝箱をタップして開けよう。開けるまでずっと無料だよ。"
   },
   "chest_missing": {
     "en": "{count} more needed",
-    "de": "Es fehlen {count}"
+    "de": "Es fehlen {count}",
+    "ja": "あと{count}必要"
   },
   "chest_open": {
     "en": "Open",
-    "de": "Öffnen"
+    "de": "Öffnen",
+    "ja": "開ける"
   },
   "chest_again": {
     "en": "Open another one",
-    "de": "Noch eine öffnen"
+    "de": "Noch eine öffnen",
+    "ja": "もう1つ開ける"
   },
   "chest_inside": {
     "en": "What can be inside?",
-    "de": "Was kann drin sein?"
+    "de": "Was kann drin sein?",
+    "ja": "何が入っているの？"
   },
   "chest_list_note": {
     "en": "Every chest holds {brushes} random brushes and one rare part. Epic and legendary parts can come on top. Each worn part of a hidden soul gives +{count}% to Run, Climb, Swim and Fly. If you already have all parts of an animal, you get shards instead. With shards you unlock missing parts in Soul Link.",
-    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} % auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Teile in der Seelenverbindung frei."
+    "de": "In jeder Truhe sind {brushes} zufällige Pinsel und ein seltenes Teil. Epische und legendäre Teile können dazukommen. Jedes getragene Teil einer verborgenen Seele gibt +{count} % auf Laufen, Klettern, Schwimmen und Fliegen. Hast du schon alle Teile eines Tiers, bekommst du stattdessen Splitter. Damit schaltest du fehlende Teile in der Seelenverbindung frei.",
+    "ja": "どの宝箱にも、ランダムなブラシ{brushes}本とレアパーツ1つが入っています。さらにエピックやレジェンドのパーツが出ることもあります。隠しソウルのパーツを1つ着けるごとに、走り、登り、泳ぎ、飛行が+{count}%。その動物のパーツが全部そろっているときは、代わりにかけらがもらえます。かけらがあれば、足りないパーツをソウルリンクで解放できます。"
   },
   "chest_brushes": {
     "en": "{count} random brushes",
-    "de": "{count} zufällige Pinsel"
+    "de": "{count} zufällige Pinsel",
+    "ja": "ランダムなブラシ{count}本"
   },
   "chest_chance": {
     "en": "Chance: {percent} %",
-    "de": "Chance: {percent} %"
+    "de": "Chance: {percent} %",
+    "ja": "確率：{percent}%"
   },
   "chest_found": {
     "en": "Found: {count}",
-    "de": "Gefunden: {count}"
+    "de": "Gefunden: {count}",
+    "ja": "発見：{count}"
   },
   "chest_got_brushes": {
     "en": "You found {count} brushes!",
-    "de": "Du hast {count} Pinsel gefunden!"
+    "de": "Du hast {count} Pinsel gefunden!",
+    "ja": "ブラシを{count}本見つけた！"
   },
   "chest_brush_hint": {
     "en": "You find brushes under Fruit.",
-    "de": "Du findest Pinsel unter Früchte."
+    "de": "Du findest Pinsel unter Früchte.",
+    "ja": "ブラシは「フルーツ」の中にあるよ。"
   },
   "chest_got_soul": {
     "en": "Hidden soul: {animal}!",
-    "de": "Verborgene Seele: {animal}!"
+    "de": "Verborgene Seele: {animal}!",
+    "ja": "隠しソウル：{animal}！"
   },
   "chest_got_souls": {
     "en": "{count} hidden souls!",
-    "de": "{count} verborgene Seelen!"
+    "de": "{count} verborgene Seelen!",
+    "ja": "隠しソウルが{count}つ！"
   },
   "chest_new_part": {
     "en": "All your monsters can wear the new parts in Soul Link.",
-    "de": "Alle deine Monster können die neuen Teile in der Seelenverbindung tragen."
+    "de": "Alle deine Monster können die neuen Teile in der Seelenverbindung tragen.",
+    "ja": "新しいパーツは、ソウルリンクですべてのモンスターが着けられます。"
   },
   "chest_part": {
     "en": "Part {count} of {all}",
-    "de": "Teil {count} von {all}"
+    "de": "Teil {count} von {all}",
+    "ja": "パーツ {count}/{all}"
   },
   "chest_shards": {
     "en": "You already have all parts of an animal, so you get shards. You have {count} now. Use them in Soul Link.",
-    "de": "Du hast schon alle Teile eines Tiers, darum bekommst du Splitter. Du hast jetzt {count}. Benutze sie in der Seelenverbindung."
+    "de": "Du hast schon alle Teile eines Tiers, darum bekommst du Splitter. Du hast jetzt {count}. Benutze sie in der Seelenverbindung.",
+    "ja": "この動物のパーツは全部そろっているので、かけらをもらいました。今のかけらは{count}個。ソウルリンクで使えます。"
   },
   "hidden_souls": {
     "en": "Hidden souls",
-    "de": "Verborgene Seelen"
+    "de": "Verborgene Seelen",
+    "ja": "隠しソウル"
   },
   "hidden_note": {
     "en": "Found in the mystery chest, or unlocked with shards. You get shards when you find a part of a complete animal. +{count}% to Run, Climb, Swim and Fly per worn part.",
-    "de": "Aus der geheimnisvollen Truhe oder mit Splittern. Splitter gibt es, wenn du ein Teil eines schon kompletten Tiers findest. +{count} % auf alle vier Fähigkeiten pro getragenem Teil."
+    "de": "Aus der geheimnisvollen Truhe oder mit Splittern. Splitter gibt es, wenn du ein Teil eines schon kompletten Tiers findest. +{count} % auf alle vier Fähigkeiten pro getragenem Teil.",
+    "ja": "ふしぎな宝箱で見つけるか、かけらで解放します。そろった動物のパーツが出ると、かけらになります。着けたパーツ1つごとに、走り、登り、泳ぎ、飛行が+{count}%。"
   },
   "hidden_locked": {
     "en": "{animal} is a hidden soul. Look for it in the mystery chest or unlock it with shards.",
-    "de": "{animal} ist eine verborgene Seele. Suche sie in der geheimnisvollen Truhe oder schalte sie mit Splittern frei."
+    "de": "{animal} ist eine verborgene Seele. Suche sie in der geheimnisvollen Truhe oder schalte sie mit Splittern frei.",
+    "ja": "{animal}は隠しソウルです。ふしぎな宝箱で探すか、かけらで解放しよう。"
   },
   "hidden_in_use": {
     "en": "All found {animal} parts are in use ({count}/{count}). Find more in the mystery chest or take one off.",
-    "de": "Alle gefundenen Teile von {animal} sind in Benutzung ({count}/{count}). Finde mehr in der geheimnisvollen Truhe oder lege eins ab."
+    "de": "Alle gefundenen Teile von {animal} sind in Benutzung ({count}/{count}). Finde mehr in der geheimnisvollen Truhe oder lege eins ab.",
+    "ja": "見つけた{animal}のパーツは全部使用中です（{count}/{count}）。ふしぎな宝箱で探すか、どれかを外してね。"
   },
   "shard_unlock": {
     "en": "Unlock part {part} of {all} · {count}",
-    "de": "Teil {part} von {all} freischalten · {count}"
+    "de": "Teil {part} von {all} freischalten · {count}",
+    "ja": "パーツ{part}/{all}を解放 · {count}"
   },
   "shard_unlock_title": {
     "en": "{animal}: unlock a part?",
-    "de": "{animal}: Teil freischalten?"
+    "de": "{animal}: Teil freischalten?",
+    "ja": "{animal}：パーツを解放する？"
   },
   "shard_unlock_ask": {
     "en": "You get part {part} of {all} for {price} shards. You have {count} shards.",
-    "de": "Du bekommst Teil {part} von {all} für {price} Splitter. Du hast {count} Splitter."
+    "de": "Du bekommst Teil {part} von {all} für {price} Splitter. Du hast {count} Splitter.",
+    "ja": "かけら{price}個で、パーツ{part}/{all}を解放します。今のかけらは{count}個です。"
   },
   "shard_unlock_yes": {
     "en": "Unlock",
-    "de": "Freischalten"
+    "de": "Freischalten",
+    "ja": "解放する"
   },
   "shard_unlocked": {
     "en": "{animal}: you have {part} of {all} parts now. All your monsters can wear them.",
-    "de": "{animal}: Du hast jetzt {part} von {all} Teilen. Alle deine Monster können sie tragen."
+    "de": "{animal}: Du hast jetzt {part} von {all} Teilen. Alle deine Monster können sie tragen.",
+    "ja": "{animal}：パーツが{part}/{all}になった！ すべてのモンスターが着けられるよ。"
   },
   "shard_complete": {
     "en": "{animal} is complete! All your monsters can wear it.",
-    "de": "{animal} ist komplett! Alle deine Monster können es tragen."
+    "de": "{animal} ist komplett! Alle deine Monster können es tragen.",
+    "ja": "{animal}が完成！ すべてのモンスターが着けられるよ。"
   },
   "codex_hidden_text": {
     "en": "Mystery chest or shards, {parts} parts. +{count}% to Run, Climb, Swim and Fly per worn part",
-    "de": "Geheimnisvolle Truhe oder Splitter, {parts} Teile. +{count} % auf alle vier Fähigkeiten pro getragenem Teil"
+    "de": "Geheimnisvolle Truhe oder Splitter, {parts} Teile. +{count} % auf alle vier Fähigkeiten pro getragenem Teil",
+    "ja": "ふしぎな宝箱かかけらで入手、パーツ{parts}個。着けたパーツ1つごとに、走り、登り、泳ぎ、飛行が+{count}%"
   },
   "rarity_rare": {
     "en": "rare",
-    "de": "selten"
+    "de": "selten",
+    "ja": "レア"
   },
   "rarity_epic": {
     "en": "epic",
-    "de": "episch"
+    "de": "episch",
+    "ja": "エピック"
   },
   "rarity_legendary": {
     "en": "legendary",
-    "de": "legendär"
+    "de": "legendär",
+    "ja": "レジェンド"
   },
   "test_chest_coins": {
     "en": "5000 coins",
-    "de": "5000 Gold"
+    "de": "5000 Gold",
+    "ja": "5000コイン"
   },
   "test_shards": {
     "en": "50 shards",
-    "de": "50 Splitter"
+    "de": "50 Splitter",
+    "ja": "かけら50個"
   },
   "test_hidden": {
     "en": "All hidden souls on / off",
-    "de": "Alle verborgenen Seelen an / aus"
+    "de": "Alle verborgenen Seelen an / aus",
+    "ja": "隠しソウルを全部オン / オフ"
   },
   "soul_all": {
     "en": "All",
-    "de": "Alle"
+    "de": "Alle",
+    "ja": "全部"
   },
   "soul_clear": {
     "en": "Take everything off",
-    "de": "Alles ablegen"
+    "de": "Alles ablegen",
+    "ja": "全部外す"
   },
   "soul_locked": {
     "en": "{animal} is locked. It needs {need}.",
-    "de": "{animal} ist gesperrt. Es braucht {need}."
+    "de": "{animal} ist gesperrt. Es braucht {need}.",
+    "ja": "{animal}はまだ使えません。必要なもの：{need}。"
   },
   "soul_all_stats": {
     "en": "All stats",
-    "de": "Alle Werte"
+    "de": "Alle Werte",
+    "ja": "全能力"
   },
   "soul_in_use": {
     "en": "All {animal} parts are in use ({count}/{count}). Raise the stat or take one off.",
-    "de": "Alle Teile von {animal} sind in Benutzung ({count}/{count}). Erhöhe den Wert oder lege eins ab."
+    "de": "Alle Teile von {animal} sind in Benutzung ({count}/{count}). Erhöhe den Wert oder lege eins ab.",
+    "ja": "{animal}のパーツは全部使用中です（{count}/{count}）。能力を上げるか、どれかを外してね。"
   },
   "soul_unlocked": {
     "en": "{name} unlocked new parts: {parts}! Open Soul Link to wear them.",
-    "de": "{name} hat neue Teile freigeschaltet: {parts}! Öffne die Seelenverbindung, um sie zu tragen."
+    "de": "{name} hat neue Teile freigeschaltet: {parts}! Öffne die Seelenverbindung, um sie zu tragen.",
+    "ja": "{name}が新しいパーツを解放した：{parts}！ ソウルリンクで着けてみよう。"
   },
   "slot_ears": {
     "en": "Ears",
-    "de": "Ohren"
+    "de": "Ohren",
+    "ja": "耳"
   },
   "slot_face": {
     "en": "Face",
-    "de": "Gesicht"
+    "de": "Gesicht",
+    "ja": "顔"
   },
   "slot_arms": {
     "en": "Arms",
-    "de": "Arme"
+    "de": "Arme",
+    "ja": "腕"
   },
   "slot_chest": {
     "en": "Chest",
-    "de": "Brust"
+    "de": "Brust",
+    "ja": "胸"
   },
   "slot_feet": {
     "en": "Feet",
-    "de": "Füße"
+    "de": "Füße",
+    "ja": "足"
   },
   "slot_wings": {
     "en": "Wings",
-    "de": "Flügel"
+    "de": "Flügel",
+    "ja": "翼"
   },
   "test_max": {
     "en": "All stats to 50",
-    "de": "Alle Werte auf 50"
+    "de": "Alle Werte auf 50",
+    "ja": "全能力を50にする"
   },
   "test_all_parts": {
     "en": "All stats to 120 (every part)",
-    "de": "Alle Werte auf 120 (alle Teile)"
+    "de": "Alle Werte auf 120 (alle Teile)",
+    "ja": "全能力を120にする（全パーツ）"
   },
   "test_reset": {
     "en": "Reset stats to 1",
-    "de": "Werte auf 1 zurücksetzen"
+    "de": "Werte auf 1 zurücksetzen",
+    "ja": "能力を1に戻す"
   },
   "test_animations": {
     "en": "Try the animations",
-    "de": "Animationen testen"
+    "de": "Animationen testen",
+    "ja": "動きを試す"
   },
   "animations_idle": {
     "en": "By itself, depending on the alignment",
-    "de": "Von allein, je nach Gesinnung"
+    "de": "Von allein, je nach Gesinnung",
+    "ja": "属性に合わせて自然にする動き"
   },
   "animations_click": {
     "en": "When you click a monster",
-    "de": "Beim Klick auf ein Monster"
+    "de": "Beim Klick auf ein Monster",
+    "ja": "モンスターをクリックしたとき"
   },
   "move_yawn": {
     "en": "Yawn",
-    "de": "Gähnen"
+    "de": "Gähnen",
+    "ja": "あくび"
   },
   "move_scratch": {
     "en": "Scratch",
-    "de": "Kratzen"
+    "de": "Kratzen",
+    "ja": "ポリポリ"
   },
   "move_praise": {
     "en": "Praise the sun",
-    "de": "Sonne preisen"
+    "de": "Sonne preisen",
+    "ja": "太陽をたたえる"
   },
   "move_float": {
     "en": "Float",
-    "de": "Schweben"
+    "de": "Schweben",
+    "ja": "ふわふわ"
   },
   "move_stepdance": {
     "en": "Step dance",
-    "de": "Stepptanz"
+    "de": "Stepptanz",
+    "ja": "タップダンス"
   },
   "move_fire": {
     "en": "Fire hand",
-    "de": "Feuerhand"
+    "de": "Feuerhand",
+    "ja": "炎の手"
   },
   "move_evillaugh": {
     "en": "Evil laugh",
-    "de": "Böses Lachen"
+    "de": "Böses Lachen",
+    "ja": "悪い笑い"
   },
   "move_laser": {
     "en": "Laser",
-    "de": "Laser"
+    "de": "Laser",
+    "ja": "レーザー"
   },
   "move_cloud": {
     "en": "Cloud ride",
-    "de": "Wolkenritt"
+    "de": "Wolkenritt",
+    "ja": "雲に乗る"
   },
   "move_staff": {
     "en": "Staff kung fu",
-    "de": "Stab-Kung-Fu"
+    "de": "Stab-Kung-Fu",
+    "ja": "棒術カンフー"
   },
   "move_hop": {
     "en": "Hop",
-    "de": "Hüpfen"
+    "de": "Hüpfen",
+    "ja": "ジャンプ"
   },
   "move_wave": {
     "en": "Wave",
-    "de": "Winken"
+    "de": "Winken",
+    "ja": "手をふる"
   },
   "move_spin": {
     "en": "Spin",
-    "de": "Drehen"
+    "de": "Drehen",
+    "ja": "くるくる"
   },
   "move_dance": {
     "en": "Dance",
-    "de": "Tanzen"
+    "de": "Tanzen",
+    "ja": "ダンス"
   },
   "move_cheer": {
     "en": "Cheer",
-    "de": "Jubeln"
+    "de": "Jubeln",
+    "ja": "大喜び"
   },
   "move_laugh": {
     "en": "Laugh",
-    "de": "Lachen"
+    "de": "Lachen",
+    "ja": "大笑い"
   },
   "move_sleepy": {
     "en": "Sleepy",
-    "de": "Müde"
+    "de": "Müde",
+    "ja": "ねむねむ"
   },
   "move_shy": {
     "en": "Shy",
-    "de": "Schüchtern"
+    "de": "Schüchtern",
+    "ja": "もじもじ"
   },
   "move_flex": {
     "en": "Flex",
-    "de": "Muskeln zeigen"
+    "de": "Muskeln zeigen",
+    "ja": "力こぶ"
   },
   "move_backflip": {
     "en": "Backflip",
-    "de": "Rückwärtssalto"
+    "de": "Rückwärtssalto",
+    "ja": "バク宙"
   },
   "world_map": {
     "en": "World Map",
-    "de": "Weltkarte"
+    "de": "Weltkarte",
+    "ja": "ワールドマップ"
   },
   "options": {
     "en": "Options",
-    "de": "Optionen"
+    "de": "Optionen",
+    "ja": "設定"
   },
   "language": {
     "en": "Language",
-    "de": "Sprache"
+    "de": "Sprache",
+    "ja": "言語"
   },
   "cheats_on": {
     "en": "Testing cheats: on",
-    "de": "Test-Cheats: an"
+    "de": "Test-Cheats: an",
+    "ja": "テスト用チート：オン"
   },
   "cheats_off": {
     "en": "Testing cheats: off",
-    "de": "Test-Cheats: aus"
+    "de": "Test-Cheats: aus",
+    "ja": "テスト用チート：オフ"
   },
   "cheats_title": {
     "en": "Turn on testing cheats",
-    "de": "Test-Cheats anschalten"
+    "de": "Test-Cheats anschalten",
+    "ja": "テスト用チートをオンにする"
   },
   "cheats_ask": {
     "en": "Type the password. The cheats turn off again when the game is closed.",
-    "de": "Gib das Passwort ein. Die Cheats gehen wieder aus, wenn das Spiel geschlossen wird."
+    "de": "Gib das Passwort ein. Die Cheats gehen wieder aus, wenn das Spiel geschlossen wird.",
+    "ja": "パスワードを入力してね。ゲームを閉じると、チートはまたオフになります。"
   },
   "cheats_wrong": {
     "en": "Wrong password",
-    "de": "Falsches Passwort"
+    "de": "Falsches Passwort",
+    "ja": "パスワードがちがいます"
   },
   "delete_all": {
     "en": "Delete all data and start over",
-    "de": "Alle Daten löschen und neu anfangen"
+    "de": "Alle Daten löschen und neu anfangen",
+    "ja": "全データを消して最初から"
   },
   "delete_title": {
     "en": "Delete all data?",
-    "de": "Alle Daten löschen?"
+    "de": "Alle Daten löschen?",
+    "ja": "全データを消しますか？"
   },
   "delete_ask": {
     "en": "This deletes every monster, egg, DNA and coin. It cannot be undone.\n\nOnly your options stay.",
-    "de": "Das löscht alle Monster, Eier, DNA und dein Gold. Es kann nicht rückgängig gemacht werden.\n\nNur deine Optionen bleiben."
+    "de": "Das löscht alle Monster, Eier, DNA und dein Gold. Es kann nicht rückgängig gemacht werden.\n\nNur deine Optionen bleiben.",
+    "ja": "モンスター、タマゴ、DNA、コインがすべて消えます。元に戻すことはできません。\n\n設定だけは残ります。"
   },
   "delete_yes": {
     "en": "Delete everything",
-    "de": "Alles löschen"
+    "de": "Alles löschen",
+    "ja": "すべて消す"
   },
   "fresh_start": {
     "en": "Fresh start! Welcome back.",
-    "de": "Neuanfang! Willkommen zurück."
+    "de": "Neuanfang! Willkommen zurück.",
+    "ja": "新しいスタート！ おかえりなさい。"
   },
   "naughty": {
     "en": "Naughty!",
-    "de": "Unartig!"
+    "de": "Unartig!",
+    "ja": "こらっ！"
   },
   "punish_ask": {
     "en": "Do you really want to punish {name}? A magic glove will slap it and knock it on its butt.\n\nIt loses {love} love, but you get {coins} coins.",
-    "de": "Willst du {name} wirklich bestrafen? Ein magischer Handschuh gibt ihm einen Klaps und haut es auf den Po.\n\nEs verliert {love} Liebe, aber du bekommst {coins} Gold."
+    "de": "Willst du {name} wirklich bestrafen? Ein magischer Handschuh gibt ihm einen Klaps und haut es auf den Po.\n\nEs verliert {love} Liebe, aber du bekommst {coins} Gold.",
+    "ja": "本当に{name}におしおきする？ 魔法の手ぶくろがペチンとたたいて、しりもちをつかせるよ。\n\n愛情が{love}減るけど、{coins}コインもらえます。"
   },
   "punish_yes": {
     "en": "Yes, punish",
-    "de": "Ja, bestrafen"
+    "de": "Ja, bestrafen",
+    "ja": "おしおきする"
   },
   "punish_no": {
     "en": "No, I am sorry",
-    "de": "Nein, tut mir leid"
+    "de": "Nein, tut mir leid",
+    "ja": "やめる、ごめんね"
   },
   "shakes_off": {
     "en": "{name} shakes it off. Love {love}",
-    "de": "{name} schüttelt es ab. Liebe {love}"
+    "de": "{name} schüttelt es ab. Liebe {love}",
+    "ja": "{name}はブルブルッと立ち直った。愛情 {love}"
   },
   "less_love": {
     "en": "-{love} love",
-    "de": "-{love} Liebe"
+    "de": "-{love} Liebe",
+    "ja": "愛情 -{love}"
   },
   "more_coins": {
     "en": "+{count} coins",
-    "de": "+{count} Gold"
+    "de": "+{count} Gold",
+    "ja": "+{count}コイン"
   },
   "soul_auto": {
     "en": "Auto-dress",
-    "de": "Automatisch anziehen"
+    "de": "Automatisch anziehen",
+    "ja": "おまかせ着せかえ"
   },
   "tutorial_again": {
     "en": "Show tutorial again",
-    "de": "Tutorial erneut zeigen"
+    "de": "Tutorial erneut zeigen",
+    "ja": "チュートリアルをもう一度見る"
   },
   "tutorial_skip": {
     "en": "Skip",
-    "de": "Überspringen"
+    "de": "Überspringen",
+    "ja": "スキップ"
   },
   "tutorial_next": {
     "en": "Continue",
-    "de": "Weiter"
+    "de": "Weiter",
+    "ja": "次へ"
   },
   "tutorial_go": {
     "en": "Let's go!",
-    "de": "Los geht's!"
+    "de": "Los geht's!",
+    "ja": "さあ、行こう！"
   },
   "tutorial_eggs_title": {
     "en": "Your eggs",
-    "de": "Deine Eier"
+    "de": "Deine Eier",
+    "ja": "タマゴ"
   },
   "tutorial_eggs": {
     "en": "These are your eggs. Press Hatch to hatch a brand new monster!",
-    "de": "Das sind deine Monster-Eier. Drück auf Schlüpfen, um ein brandneues Monster schlüpfen zu lassen!"
+    "de": "Das sind deine Monster-Eier. Drück auf Schlüpfen, um ein brandneues Monster schlüpfen zu lassen!",
+    "ja": "これがきみのタマゴ。「ふ化」を押すと、新しいモンスターが生まれるよ！"
   },
   "tutorial_list_title": {
     "en": "Your monsters",
-    "de": "Deine Monster"
+    "de": "Deine Monster",
+    "ja": "モンスター"
   },
   "tutorial_list": {
     "en": "Here are all your monsters. Click one to make it the active monster in your garden.",
-    "de": "Hier sind alle deine Monster. Klick eins an, damit es dein aktives Monster im Garten wird."
+    "de": "Hier sind alle deine Monster. Klick eins an, damit es dein aktives Monster im Garten wird.",
+    "ja": "きみのモンスターはみんなここにいるよ。クリックすると、ガーデンの主役になるよ。"
   },
   "tutorial_align_title": {
     "en": "Alignment",
-    "de": "Ausrichtung"
+    "de": "Ausrichtung",
+    "ja": "属性"
   },
   "tutorial_align": {
     "en": "This shows if your monster leans to the holy side or the dark side. Light eggs make it brighter, dark eggs make it darker, and basic eggs keep it calm and neutral.",
-    "de": "Hier siehst du, ob dein Monster eher zur heiligen oder zur dunklen Seite neigt. Helle Eier machen es heller, dunkle Eier dunkler, und simple Eier halten es ruhig und neutral."
+    "de": "Hier siehst du, ob dein Monster eher zur heiligen oder zur dunklen Seite neigt. Helle Eier machen es heller, dunkle Eier dunkler, und simple Eier halten es ruhig und neutral.",
+    "ja": "モンスターが聖なる側と闇の側のどちらに近いかを表すよ。光のタマゴで明るく、闇のタマゴで暗くなり、ふつうのタマゴで中立に近づくよ。"
   },
   "tutorial_stats_title": {
     "en": "Stats",
-    "de": "Statuswerte"
+    "de": "Statuswerte",
+    "ja": "能力"
   },
   "tutorial_stats": {
     "en": "These are the stats that matter in races. Feed your monster animal DNA to raise them.",
-    "de": "Das sind die wichtigen Werte für die Rennen. Füttere dein Monster mit Tier-DNA, um sie zu steigern."
+    "de": "Das sind die wichtigen Werte für die Rennen. Füttere dein Monster mit Tier-DNA, um sie zu steigern.",
+    "ja": "これがレースで大切な能力。動物のDNAを食べさせると上がるよ。"
   },
   "tutorial_fruit_title": {
     "en": "Fruit",
-    "de": "Früchte"
+    "de": "Früchte",
+    "ja": "フルーツ"
   },
   "tutorial_fruit": {
     "en": "Fruit you buy in the Shop lands here. It raises your monster's love, and more love means it can dash more often in races. And if it is being naughty, you can punish it with the Naughty! button on the right.",
-    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! rechts bestrafen."
+    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! rechts bestrafen.",
+    "ja": "ショップで買ったフルーツはここに入るよ。あげると愛情が上がって、レースでもっとたくさんダッシュできるよ。いたずらしたら、右の「こらっ！」ボタンでおしおきもできるよ。"
   },
   "tutorial_feed_title": {
     "en": "Feed an egg",
-    "de": "Fütter ein Ei"
+    "de": "Fütter ein Ei",
+    "ja": "タマゴを食べさせる"
   },
   "tutorial_feed": {
     "en": "Feed your monster eggs here to move it toward holy, dark or neutral. Every side has its own looks and bonuses, so explore them all!",
-    "de": "Hier fütterst du deinem Monster Eier, damit es heilig, dunkel oder neutral wird. Jede Seite hat eigene Looks und Boni, probier sie alle aus!"
+    "de": "Hier fütterst du deinem Monster Eier, damit es heilig, dunkel oder neutral wird. Jede Seite hat eigene Looks und Boni, probier sie alle aus!",
+    "ja": "ここでタマゴを食べさせると、属性が聖、闇、中立へ動くよ。それぞれ見た目もボーナスもちがうから、全部試してみてね！"
   },
   "tutorial_dna_title": {
     "en": "Evolve with DNA",
-    "de": "Entwickle mit DNA"
+    "de": "Entwickle mit DNA",
+    "ja": "DNAで進化"
   },
   "tutorial_dna": {
     "en": "This is your animal DNA. You got one Rabbit DNA to start. Press the button on its card to feed it and watch a stat go up!",
-    "de": "Das ist deine Tier-DNA. Zum Start hast du eine Hasen-DNA bekommen. Drück auf den Knopf auf der Karte, um sie zu füttern, und schau zu, wie ein Statuswert steigt!"
+    "de": "Das ist deine Tier-DNA. Zum Start hast du eine Hasen-DNA bekommen. Drück auf den Knopf auf der Karte, um sie zu füttern, und schau zu, wie ein Statuswert steigt!",
+    "ja": "これが動物のDNA。最初にウサギのDNAを1つプレゼント！ カードのボタンを押して食べさせて、能力が上がるのを見てみよう！"
   },
   "tutorial_souls_title": {
     "en": "Soul Link",
-    "de": "Seelenverbindung"
+    "de": "Seelenverbindung",
+    "ja": "ソウルリンク"
   },
   "tutorial_souls": {
     "en": "Here you dress your monster with animal parts. Every 10 points in a stat unlock a new part. Try it out later!",
-    "de": "Hier ziehst du deinem Monster Tierteile an. Je 10 Punkte in einem Wert schalten ein neues Teil frei. Probier es später aus!"
+    "de": "Hier ziehst du deinem Monster Tierteile an. Je 10 Punkte in einem Wert schalten ein neues Teil frei. Probier es später aus!",
+    "ja": "ここでモンスターに動物のパーツを着けられるよ。能力が10上がるごとに新しいパーツが増えるよ。あとで試してみてね！"
   },
   "tutorial_map_title": {
     "en": "World Map",
-    "de": "Weltkarte"
+    "de": "Weltkarte",
+    "ja": "ワールドマップ"
   },
   "tutorial_map": {
     "en": "Here you start your races. Pick your path across Noob Island, win DNA and find relics. Enjoy the game!",
-    "de": "Hier startest du deine Rennen. Wähle deinen Weg über die Anfänger Insel, gewinne DNA und finde Relikte. Viel Spaß beim Spielen!"
+    "de": "Hier startest du deine Rennen. Wähle deinen Weg über die Anfänger Insel, gewinne DNA und finde Relikte. Viel Spaß beim Spielen!",
+    "ja": "レースはここから始まるよ。ビギナー島の道を選んで、DNAを勝ち取り、レリックを見つけよう。楽しんでね！"
   },
   "codex": {
     "en": "Codex",
-    "de": "Kodex"
+    "de": "Kodex",
+    "ja": "図鑑"
   },
   "codex_fruit": {
     "en": "Fruit",
-    "de": "Früchte"
+    "de": "Früchte",
+    "ja": "フルーツ"
   },
   "codex_love": {
     "en": "Love and hate",
-    "de": "Liebe und Hass"
+    "de": "Liebe und Hass",
+    "ja": "愛情と憎しみ"
   },
   "codex_eggs": {
     "en": "Eggs",
-    "de": "Eier"
+    "de": "Eier",
+    "ja": "タマゴ"
   },
   "codex_align": {
     "en": "Alignment",
-    "de": "Ausrichtung"
+    "de": "Ausrichtung",
+    "ja": "属性"
   },
   "codex_dna": {
     "en": "Animal DNA",
-    "de": "Tier-DNA"
+    "de": "Tier-DNA",
+    "ja": "動物のDNA"
   },
   "codex_souls": {
     "en": "Soul Link",
-    "de": "Seelenverbindung"
+    "de": "Seelenverbindung",
+    "ja": "ソウルリンク"
   },
   "codex_fruit_note": {
     "en": "Buy fruit in the Shop and feed it to your monster to raise its love.",
-    "de": "Kauf Früchte im Shop und füttere sie deinem Monster, damit seine Liebe steigt."
+    "de": "Kauf Früchte im Shop und füttere sie deinem Monster, damit seine Liebe steigt.",
+    "ja": "ショップでフルーツを買ってモンスターにあげると、愛情が上がります。"
   },
   "codex_brush": {
     "en": "Color brush",
-    "de": "Farbpinsel"
+    "de": "Farbpinsel",
+    "ja": "カラーブラシ"
   },
   "codex_brush_text": {
     "en": "Changes the color for good. Only from the mystery chest",
-    "de": "Ändert die Farbe dauerhaft. Nur aus der geheimnisvollen Truhe"
+    "de": "Ändert die Farbe dauerhaft. Nur aus der geheimnisvollen Truhe",
+    "ja": "モンスターの色をずっと変えます。ふしぎな宝箱からしか出ません"
   },
   "codex_love_note": {
     "en": "Love goes from -100 to 100. Below 0 it is hate.",
-    "de": "Liebe geht von -100 bis 100. Unter 0 ist es Hass."
+    "de": "Liebe geht von -100 bis 100. Unter 0 ist es Hass.",
+    "ja": "愛情は-100から100まで。0より下は憎しみになります。"
   },
   "codex_love_text": {
     "en": "A small see-through heart floats above the head from {small} love, and a bigger one from {big}. Little hearts float around your monster from {float}. Every 10 love make the dash cooldown {percent}% shorter: from {base} seconds down to {best} at 100.",
-    "de": "Ab {small} Liebe schwebt ein kleines durchsichtiges Herz über dem Kopf, ab {big} ein größeres. Ab {float} schweben kleine Herzen um dein Monster. Je 10 Liebe verkürzen die Dash-Abklingzeit um {percent} %: von {base} Sekunden bis auf {best} bei 100."
+    "de": "Ab {small} Liebe schwebt ein kleines durchsichtiges Herz über dem Kopf, ab {big} ein größeres. Ab {float} schweben kleine Herzen um dein Monster. Je 10 Liebe verkürzen die Dash-Abklingzeit um {percent} %: von {base} Sekunden bis auf {best} bei 100.",
+    "ja": "愛情が{small}になると頭の上に小さな透明のハートが、{big}になると大きなハートが浮かびます。{float}からは小さなハートがまわりをただよいます。愛情10ごとに、ダッシュの待ち時間が{percent}%短くなります。{base}秒から、100で{best}秒まで。"
   },
   "codex_hate_text": {
     "en": "A purple broken heart floats above the head from -{small}, and a bigger one from -{big}. A purple aura surrounds your monster from -{aura}. Every 10 hate make the dash cooldown {percent}% longer: up to {worst} seconds at -100.",
-    "de": "Ab -{small} schwebt ein lila zerbrochenes Herz über dem Kopf, ab -{big} ein größeres. Ab -{aura} umgibt eine lila Aura dein Monster. Je 10 Hass verlängern die Dash-Abklingzeit um {percent} %: bis auf {worst} Sekunden bei -100."
+    "de": "Ab -{small} schwebt ein lila zerbrochenes Herz über dem Kopf, ab -{big} ein größeres. Ab -{aura} umgibt eine lila Aura dein Monster. Je 10 Hass verlängern die Dash-Abklingzeit um {percent} %: bis auf {worst} Sekunden bei -100.",
+    "ja": "-{small}になると頭の上に紫の割れたハートが、-{big}になると大きなハートが浮かびます。-{aura}からは紫のオーラに包まれます。憎しみ10ごとに、ダッシュの待ち時間が{percent}%長くなります。-100で{worst}秒まで。"
   },
   "codex_naughty_text": {
     "en": "The magic glove slaps your monster. It loses {slap} love and you get {coins} coins.",
-    "de": "Der magische Handschuh gibt deinem Monster einen Klaps. Es verliert {slap} Liebe und du bekommst {coins} Gold."
+    "de": "Der magische Handschuh gibt deinem Monster einen Klaps. Es verliert {slap} Liebe und du bekommst {coins} Gold.",
+    "ja": "魔法の手ぶくろがモンスターをペチンとたたきます。愛情が{slap}減り、{coins}コインもらえます。"
   },
   "codex_eggs_note": {
     "en": "Hatch an egg to get a new monster, or feed it to change the alignment of a monster you have. The Shop doesn't always have eggs.",
-    "de": "Lass ein Ei schlüpfen und du bekommst ein neues Monster. Oder füttere es, um die Ausrichtung eines Monsters zu ändern. Der Shop hat nicht immer Eier."
+    "de": "Lass ein Ei schlüpfen und du bekommst ein neues Monster. Oder füttere es, um die Ausrichtung eines Monsters zu ändern. Der Shop hat nicht immer Eier.",
+    "ja": "タマゴをふ化させると新しいモンスターが生まれます。今いるモンスターに食べさせると属性が変わります。ショップにいつもあるとは限りません。"
   },
   "codex_egg_basic": {
     "en": "Hatches a neutral monster. Feeding it moves the alignment toward neutral.",
-    "de": "Ein neutrales Monster schlüpft. Als Futter bewegt es die Ausrichtung Richtung neutral."
+    "de": "Ein neutrales Monster schlüpft. Als Futter bewegt es die Ausrichtung Richtung neutral.",
+    "ja": "中立のモンスターが生まれます。食べさせると属性が中立に近づきます。"
   },
   "codex_egg_light": {
     "en": "Hatches a positive monster. Feeding it moves the alignment toward light.",
-    "de": "Ein positives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur hellen Seite."
+    "de": "Ein positives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur hellen Seite.",
+    "ja": "光のモンスターが生まれます。食べさせると属性が光に近づきます。"
   },
   "codex_egg_dark": {
     "en": "Hatches a negative monster. Feeding it moves the alignment toward dark.",
-    "de": "Ein negatives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur dunklen Seite."
+    "de": "Ein negatives Monster schlüpft. Als Futter bewegt es die Ausrichtung zur dunklen Seite.",
+    "ja": "闇のモンスターが生まれます。食べさせると属性が闇に近づきます。"
   },
   "codex_align_note": {
     "en": "Alignment goes from -100 to 100. Each egg moves it a little, and it gets harder near the ends. The bonus shows in green next to your stats and counts in races, but never changes the stat itself.",
-    "de": "Die Ausrichtung geht von -100 bis 100. Jedes Ei bewegt sie ein wenig, und nahe den Enden wird es schwerer. Der Bonus steht grün neben deinen Werten und zählt in Rennen, ändert aber nie den Wert selbst."
+    "de": "Die Ausrichtung geht von -100 bis 100. Jedes Ei bewegt sie ein wenig, und nahe den Enden wird es schwerer. Der Bonus steht grün neben deinen Werten und zählt in Rennen, ändert aber nie den Wert selbst.",
+    "ja": "属性は-100から100まで。タマゴを食べるたびに少し動き、端に近いほど動きにくくなります。ボーナスは能力の横に緑で表示され、レースで効果がありますが、能力そのものは変わりません。"
   },
   "codex_holy": {
     "en": "Holy side",
-    "de": "Heilige Seite"
+    "de": "Heilige Seite",
+    "ja": "聖なる側"
   },
   "codex_unholy": {
     "en": "Unholy side",
-    "de": "Dunkle Seite"
+    "de": "Dunkle Seite",
+    "ja": "闇の側"
   },
   "codex_holy_text": {
     "en": "A halo appears from 60, and a strong golden aura from 80.",
-    "de": "Ab 60 erscheint ein Heiligenschein, ab 80 eine starke goldene Aura."
+    "de": "Ab 60 erscheint ein Heiligenschein, ab 80 eine starke goldene Aura.",
+    "ja": "60で天使の輪が、80で強い金色のオーラが現れます。"
   },
   "codex_unholy_text": {
     "en": "Horns appear from -60, and a strong red aura from -80.",
-    "de": "Ab -60 erscheinen Hörner, ab -80 eine starke rote Aura."
+    "de": "Ab -60 erscheinen Hörner, ab -80 eine starke rote Aura.",
+    "ja": "-60で角が、-80で強い赤いオーラが現れます。"
   },
   "codex_beast": {
     "en": "Beast and King",
-    "de": "Beast und König"
+    "de": "Beast und König",
+    "ja": "ビーストとキング"
   },
   "codex_beast_text": {
     "en": "Keep a monster between -{calm} and {calm} and feed it basic eggs. After {beast} it becomes a Beast ({beast_boost}% bonus), after {king} a King with a golden headband ({king_boost}% bonus). If it leaves neutral, at -{edge} or {edge}, this is lost for good and has to be earned again.",
-    "de": "Halte ein Monster zwischen -{calm} und {calm} und füttere es mit simplen Eiern. Nach {beast} wird es ein Beast ({beast_boost} % Bonus), nach {king} ein König mit goldenem Stirnreif ({king_boost} % Bonus). Verlässt es neutral, bei -{edge} oder {edge}, ist das verloren und muss neu verdient werden."
+    "de": "Halte ein Monster zwischen -{calm} und {calm} und füttere es mit simplen Eiern. Nach {beast} wird es ein Beast ({beast_boost} % Bonus), nach {king} ein König mit goldenem Stirnreif ({king_boost} % Bonus). Verlässt es neutral, bei -{edge} oder {edge}, ist das verloren und muss neu verdient werden.",
+    "ja": "属性を-{calm}から{calm}の間に保って、ふつうのタマゴを食べさせます。{beast}個でビースト（{beast_boost}%ボーナス）、{king}個で金の輪をつけたキング（{king_boost}%ボーナス）になります。-{edge}か{edge}になって中立から外れると、この姿は失われ、また最初からになります。"
   },
   "codex_dna_note": {
     "en": "You will win DNA in races. Light gives +{light}, Medium +{medium} and Heavy +{heavy}.",
-    "de": "DNA gewinnst du später in Rennen. Leicht gibt +{light}, Mittel +{medium} und Schwer +{heavy}."
+    "de": "DNA gewinnst du später in Rennen. Leicht gibt +{light}, Mittel +{medium} und Schwer +{heavy}.",
+    "ja": "DNAはレースでもらえます。小は+{light}、中は+{medium}、大は+{heavy}。"
   },
   "codex_dna_text": {
     "en": "Raises {stat}.",
-    "de": "Erhöht {stat}."
+    "de": "Erhöht {stat}.",
+    "ja": "{stat}が上がります。"
   },
   "codex_dna_injector": {
     "en": "+1 {stat}, up to {max}. More stamina means longer nitro in races.",
-    "de": "+1 {stat}, höchstens {max}. Mehr Ausdauer heißt längeres Nitro in Rennen."
+    "de": "+1 {stat}, höchstens {max}. Mehr Ausdauer heißt längeres Nitro in Rennen.",
+    "ja": "{stat} +1、最大{max}。スタミナが多いほど、レースでニトロを長く使えます。"
   },
   "codex_soul_text": {
     "en": "{stats}: {step} points per part, up to {parts} parts",
-    "de": "{stats}: {step} Punkte pro Teil, bis zu {parts} Teile"
+    "de": "{stats}: {step} Punkte pro Teil, bis zu {parts} Teile",
+    "ja": "{stats}：{step}ポイントごとにパーツ1つ、最大{parts}個"
   },
   "map_back": {
     "en": "Back to the garden",
-    "de": "Zurück zum Garten"
+    "de": "Zurück zum Garten",
+    "ja": "ガーデンに戻る"
   },
   "map_restart": {
     "en": "Restart world",
-    "de": "Welt neu starten"
+    "de": "Welt neu starten",
+    "ja": "ワールドをやり直す"
   },
   "map_restart_text": {
     "en": "This throws away your current path, lives and relics and starts a fresh run on {first}, the first world. Your monsters, eggs, DNA, coins and fruit stay. The fruit shop also gets a new random stock.",
-    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und startet einen neuen Lauf auf {first}, der ersten Welt. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand."
+    "de": "Das wirft deinen aktuellen Weg, deine Leben und Relikte weg und startet einen neuen Lauf auf {first}, der ersten Welt. Deine Monster, Eier, DNA, Gold und Früchte bleiben. Der Shop bekommt außerdem einen neuen zufälligen Bestand.",
+    "ja": "今の道、ライフ、レリックを捨てて、最初のワールド「{first}」から新しい冒険を始めます。モンスター、タマゴ、DNA、コイン、フルーツは残ります。ショップの品ぞろえも新しくなります。"
   },
   "map_help": {
     "en": "Click a stop: choose it\nDrag: spin the camera\nWheel: zoom\nCamera button: fly freely",
-    "de": "Klick auf einen Stopp: wählen\nZiehen: Kamera drehen\nRad: Zoomen\nKamera-Knopf: frei fliegen"
+    "de": "Klick auf einen Stopp: wählen\nZiehen: Kamera drehen\nRad: Zoomen\nKamera-Knopf: frei fliegen",
+    "ja": "マスをクリック：選ぶ\nドラッグ：カメラを回す\nホイール：ズーム\nカメラボタン：自由に飛ぶ"
   },
   "map_continue": {
     "en": "Continue",
-    "de": "Weiter"
+    "de": "Weiter",
+    "ja": "続ける"
   },
   "map_chest": {
     "en": "Treasure chest",
-    "de": "Schatztruhe"
+    "de": "Schatztruhe",
+    "ja": "宝箱"
   },
   "map_relic": {
     "en": "Relic event",
-    "de": "Relikt Event"
+    "de": "Relikt Event",
+    "ja": "レリックイベント"
   },
   "map_rest": {
     "en": "Resting spot",
-    "de": "Schlafplatz"
+    "de": "Schlafplatz",
+    "ja": "休憩所"
   },
   "map_boss": {
     "en": "Boss",
-    "de": "Boss"
+    "de": "Boss",
+    "ja": "ボス"
   },
   "map_special": {
     "en": "Special Boss",
-    "de": "Spezial Boss"
+    "de": "Spezial Boss",
+    "ja": "スペシャルボス"
   },
   "special_boss": {
     "en": "Special Boss",
-    "de": "Spezial Boss"
+    "de": "Spezial Boss",
+    "ja": "スペシャルボス"
   },
   "symbols": {
     "en": "Symbols",
-    "de": "Symbole"
+    "de": "Symbole",
+    "ja": "マーク"
   },
   "relics": {
     "en": "Relics",
-    "de": "Relikte"
+    "de": "Relikte",
+    "ja": "レリック"
   },
   "relics_none": {
     "en": "None yet. Find them in chests, relic events and races.",
-    "de": "Noch keine. Finde sie in Truhen, Relikt Events und Rennen."
+    "de": "Noch keine. Finde sie in Truhen, Relikt Events und Rennen.",
+    "ja": "まだありません。宝箱、レリックイベント、レースで見つけよう。"
   },
   "pick_path": {
     "en": "Choose your path on the map ahead of you.",
-    "de": "Wähle deinen Weg auf der Karte vor dir."
+    "de": "Wähle deinen Weg auf der Karte vor dir.",
+    "ja": "目の前のマップで道を選ぼう。"
   },
   "go": {
     "en": "Go!",
-    "de": "Los!"
+    "de": "Los!",
+    "ja": "出発！"
   },
   "locked": {
     "en": "Locked",
-    "de": "Gesperrt"
+    "de": "Gesperrt",
+    "ja": "ロック中"
   },
   "choose": {
     "en": "Choose",
-    "de": "Wählen"
+    "de": "Wählen",
+    "ja": "選ぶ"
   },
   "race_title": {
     "en": "{stat} race",
-    "de": "Rennen: {stat}"
+    "de": "Rennen: {stat}",
+    "ja": "{stat}のレース"
   },
   "race_text": {
     "en": "Places 1 to 3 win DNA and coins, and sometimes a relic. A lower place costs 1 life.",
-    "de": "Platz 1 bis 3 gewinnt DNA und Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+    "de": "Platz 1 bis 3 gewinnt DNA und Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben.",
+    "ja": "1位から3位でDNAとコイン、ときどきレリックももらえます。4位以下はライフが1減ります。"
   },
   "map_chest_text": {
     "en": "{min} to {max} coins and a small chance of a common relic.",
-    "de": "{min} bis {max} Gold und eine kleine Chance auf ein gewöhnliches Relikt."
+    "de": "{min} bis {max} Gold und eine kleine Chance auf ein gewöhnliches Relikt.",
+    "ja": "{min}〜{max}コインと、低い確率でコモンのレリック。"
   },
   "map_relic_text": {
     "en": "Choose 1 of 3 relics. Mostly green (common), sometimes blue (rare) and very rarely purple (epic). Relics last this run only.",
-    "de": "Wähle 1 von 3 Relikten. Meist grün (gewöhnlich), manchmal blau (selten) und sehr selten lila (episch). Relikte halten nur diesen Lauf."
+    "de": "Wähle 1 von 3 Relikten. Meist grün (gewöhnlich), manchmal blau (selten) und sehr selten lila (episch). Relikte halten nur diesen Lauf.",
+    "ja": "3つのレリックから1つ選びます。ほとんどは緑（コモン）、ときどき青（レア）、ごくまれに紫（エピック）。レリックの効果は今回の冒険の間だけです。"
   },
   "map_rest_text": {
     "en": "The last rest before the boss. Regain 1 life and visit the little dragon, who swaps relics and sells a secret one.",
-    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück und besuch den kleinen Drachen, der Relikte tauscht und ein geheimes verkauft."
+    "de": "Die letzte Rast vor dem Boss. Erhalte 1 Leben zurück und besuch den kleinen Drachen, der Relikte tauscht und ein geheimes verkauft.",
+    "ja": "ボス前の最後の休憩。ライフが1回復し、小さなドラゴンのお店に寄れます。レリックを交換したり、ひみつのレリックを買ったりできます。"
   },
   "map_boss_text": {
     "en": "A tough race over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and open the way to the next world. The first win on Normal also gives a light or dark egg. Harder versions give more coins and more often an egg.",
-    "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei."
+    "de": "Ein hartes Rennen über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und öffnen den Weg in die nächste Welt. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei. Schwerere Versionen geben mehr Gold und öfter ein Ei.",
+    "ja": "Rexと、全身動物コスチュームのライバル4匹を相手に、4つの地形すべてを走るきびしいレース。1位から3位で{treasure}、スタミナ注射、DNA、コインがもらえて、次のワールドへの道が開きます。「ふつう」での初勝利では、光か闇のタマゴももらえます。難しいほどコインが増え、タマゴも出やすくなります。"
   },
   "map_special_text": {
     "en": "One against one with a fully holy or fully dark animal champion. It has {stats}% of your stats and +10 in your weakest one. Win a light or dark egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat {stats}% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "de": "Eins gegen eins gegen einen voll heiligen oder voll dunklen Tier Champion. Er hat {stats}% deiner Statuswerte und +10 in deinem schwächsten. Gewinne ein helles oder dunkles Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts.",
+    "ja": "聖なる、または闇の動物チャンピオンと1対1の勝負。相手の能力はきみの{stats}%で、一番低い能力は+10されます。勝つと光か闇のタマゴと{min}〜{max}コイン。挑戦はマップごとに1回だけで、負けても何も失いません。"
   },
   "special_lost_text": {
     "en": "No reward, but it cost no life and no love. The Special Boss has left this map.",
-    "de": "Keine Belohnung, aber es hat kein Leben und keine Liebe gekostet. Der Spezial Boss hat diese Karte verlassen."
+    "de": "Keine Belohnung, aber es hat kein Leben und keine Liebe gekostet. Der Spezial Boss hat diese Karte verlassen.",
+    "ja": "ごほうびはありませんが、ライフも愛情も減っていません。スペシャルボスはこのマップを去りました。"
   },
   "boss_first_win": {
     "en": "Glory reward for your first boss win!",
-    "de": "Ruhm Belohnung für deinen ersten Boss Sieg!"
+    "de": "Ruhm Belohnung für deinen ersten Boss Sieg!",
+    "ja": "ボス初勝利の栄光のごほうび！"
   },
   "champion_holy": {
     "en": "Holy {animal}",
-    "de": "Heilig: {animal}"
+    "de": "Heilig: {animal}",
+    "ja": "聖なる{animal}"
   },
   "champion_dark": {
     "en": "Dark {animal}",
-    "de": "Dunkel: {animal}"
+    "de": "Dunkel: {animal}",
+    "ja": "闇の{animal}"
   },
   "race_against": {
     "en": "Your toughest rival: {name}",
-    "de": "Dein stärkster Rivale: {name}"
+    "de": "Dein stärkster Rivale: {name}",
+    "ja": "一番手ごわいライバル：{name}"
   },
   "world_arrived": {
     "en": "Welcome to {world}!",
-    "de": "Willkommen auf {world}!"
+    "de": "Willkommen auf {world}!",
+    "ja": "{world}へようこそ！"
   },
   "legendary": {
     "en": "Legendary",
-    "de": "Legendär"
+    "de": "Legendär",
+    "ja": "レジェンド"
   },
   "treasure_one_stat": {
     "en": "+{count} in one stat",
-    "de": "+{count} auf einen Wert"
+    "de": "+{count} auf einen Wert",
+    "ja": "能力1つに+{count}"
   },
   "ate_treasure": {
     "en": "{name} got the {item}: {gifts}",
-    "de": "{name} hat {item} bekommen: {gifts}"
+    "de": "{name} hat {item} bekommen: {gifts}",
+    "ja": "{name}は{item}を手に入れた：{gifts}"
   },
   "map_special_wild_text": {
     "en": "One against one with a holy or dark animal champion, or sometimes a Beast or King. It has {stats}% of your stats and +10 in your {weakest} weakest ones. Win its egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen heiligen oder dunklen Tier Champion, manchmal auch ein Beast oder König. Er hat {stats}% deiner Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne sein Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "de": "Eins gegen eins gegen einen heiligen oder dunklen Tier Champion, manchmal auch ein Beast oder König. Er hat {stats}% deiner Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne sein Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts.",
+    "ja": "聖なる、または闇の動物チャンピオン、ときにはビーストやキングと1対1の勝負。相手の能力はきみの{stats}%で、低い方から{weakest}つの能力は+10されます。勝つと相手のタマゴと{min}〜{max}コイン。挑戦はマップごとに1回だけで、負けても何も失いません。"
   },
   "race_mixed_text": {
     "en": "A race for two skills. The rivals on {world} are stronger. Places 1 to 3 win DNA and more coins, and sometimes a relic. A lower place costs 1 life.",
-    "de": "Ein Rennen für zwei Fähigkeiten. Die Rivalen auf {world} sind stärker. Platz 1 bis 3 gewinnt DNA und mehr Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+    "de": "Ein Rennen für zwei Fähigkeiten. Die Rivalen auf {world} sind stärker. Platz 1 bis 3 gewinnt DNA und mehr Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben.",
+    "ja": "2つの能力を使うレース。{world}のライバルはもっと強いです。1位から3位でDNAと多めのコイン、ときどきレリックももらえます。4位以下はライフが1減ります。"
   },
   "race_triple_text": {
     "en": "A race for three skills. The rivals on {world} are much stronger. Places 1 to 3 win DNA and double coins, and sometimes a relic. A lower place costs 1 life.",
-    "de": "Ein Rennen für drei Fähigkeiten. Die Rivalen auf {world} sind viel stärker. Platz 1 bis 3 gewinnt DNA und doppelt so viel Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+    "de": "Ein Rennen für drei Fähigkeiten. Die Rivalen auf {world} sind viel stärker. Platz 1 bis 3 gewinnt DNA und doppelt so viel Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben.",
+    "ja": "3つの能力を使うレース。{world}のライバルはずっと強いです。1位から3位でDNAと2倍のコイン、ときどきレリックももらえます。4位以下はライフが1減ります。"
   },
   "map_triple": {
     "en": "Three skills",
-    "de": "Drei Fähigkeiten"
+    "de": "Drei Fähigkeiten",
+    "ja": "3つの能力"
   },
   "map_special_dragon_text": {
     "en": "One against one with a neutral champion in full dragon armour. It has all of your stats and +10 in your {weakest} weakest ones. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen einen neutralen Champion in voller Drachen Rüstung. Er hat alle deine Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "de": "Eins gegen eins gegen einen neutralen Champion in voller Drachen Rüstung. Er hat alle deine Statuswerte und +10 in deinen {weakest} schwächsten. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts.",
+    "ja": "全身ドラゴンのよろいを着た中立のチャンピオンと1対1の勝負。相手の能力はきみと同じで、低い方から{weakest}つの能力は+10されます。勝つとふつうのタマゴと{min}〜{max}コイン。挑戦はマップごとに1回だけで、負けても何も失いません。"
   },
   "champion_dragon": {
     "en": "Neutral Dragon",
-    "de": "Neutraler Drache"
+    "de": "Neutraler Drache",
+    "ja": "中立のドラゴン"
   },
   "map_mixed": {
     "en": "Two skills",
-    "de": "Zwei Fähigkeiten"
+    "de": "Zwei Fähigkeiten",
+    "ja": "2つの能力"
   },
   "run_taken": {
     "en": "{name} is still racing",
-    "de": "{name} ist noch unterwegs"
+    "de": "{name} ist noch unterwegs",
+    "ja": "{name}がまだ冒険中"
   },
   "run_taken_text": {
     "en": "You can't enter the World Map with {selected}: {name} started the run on {world}, and only {name} can finish it.\n\nSwitch back to {name}, or start a new run with {selected}? A new run begins again on {first}, the first world, with 3 lives and no relics.",
-    "de": "Mit {selected} kannst du die Weltkarte nicht betreten: {name} hat den Lauf auf {world} begonnen, und nur {name} kann ihn beenden.\n\nZurück zu {name} wechseln oder mit {selected} einen neuen Lauf starten? Ein neuer Lauf beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte."
+    "de": "Mit {selected} kannst du die Weltkarte nicht betreten: {name} hat den Lauf auf {world} begonnen, und nur {name} kann ihn beenden.\n\nZurück zu {name} wechseln oder mit {selected} einen neuen Lauf starten? Ein neuer Lauf beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte.",
+    "ja": "{selected}ではワールドマップに入れません。{world}の冒険を始めたのは{name}なので、最後まで進めるのも{name}だけです。\n\n{name}に戻しますか？ それとも{selected}で新しい冒険を始めますか？ 新しい冒険は、最初のワールド「{first}」から、ライフ3、レリックなしで始まります。"
   },
   "run_left": {
     "en": "Start a new run?",
-    "de": "Neuen Lauf starten?"
+    "de": "Neuen Lauf starten?",
+    "ja": "新しい冒険を始める？"
   },
   "run_left_text": {
     "en": "The monster that started the run on {world} is not in your garden any more, so nobody can finish it.\n\nStart a new run with {selected}? It begins again on {first}, the first world, with 3 lives and no relics.",
-    "de": "Das Monster, das den Lauf auf {world} begonnen hat, ist nicht mehr in deinem Garten. Niemand kann ihn beenden.\n\nMit {selected} einen neuen Lauf starten? Er beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte."
+    "de": "Das Monster, das den Lauf auf {world} begonnen hat, ist nicht mehr in deinem Garten. Niemand kann ihn beenden.\n\nMit {selected} einen neuen Lauf starten? Er beginnt wieder auf {first}, der ersten Welt, mit 3 Leben und ohne Relikte.",
+    "ja": "{world}の冒険を始めたモンスターは、もうガーデンにいません。この冒険は続けられません。\n\n{selected}で新しい冒険を始めますか？ 最初のワールド「{first}」から、ライフ3、レリックなしで始まります。"
   },
   "run_new": {
     "en": "New run",
-    "de": "Neuer Lauf"
+    "de": "Neuer Lauf",
+    "ja": "新しい冒険"
   },
   "run_switch_back": {
     "en": "Switch back",
-    "de": "Zurück wechseln"
+    "de": "Zurück wechseln",
+    "ja": "元に戻す"
   },
   "release_racer": {
     "en": "{name} is racing on {world} right now. Without {name} this run can't go on, and its path and relics are lost.",
-    "de": "{name} ist gerade auf {world} unterwegs. Ohne {name} kann dieser Lauf nicht weitergehen, und Weg und Relikte sind verloren."
+    "de": "{name} ist gerade auf {world} unterwegs. Ohne {name} kann dieser Lauf nicht weitergehen, und Weg und Relikte sind verloren.",
+    "ja": "{name}は今、{world}を冒険中です。{name}がいなくなると冒険は続けられず、道もレリックも失われます。"
   },
   "map_restart_where": {
     "en": "Testing cheats are on, so you can start on any open island:",
-    "de": "Die Test Cheats sind an, also kannst du auf jeder offenen Insel beginnen:"
+    "de": "Die Test Cheats sind an, also kannst du auf jeder offenen Insel beginnen:",
+    "ja": "テスト用チートがオンなので、開放された好きな島から始められます："
   },
   "world_locked": {
     "en": "{world} (beat the boss first)",
-    "de": "{world} (besiege erst den Boss)"
+    "de": "{world} (besiege erst den Boss)",
+    "ja": "{world}（先にボスを倒そう）"
   },
   "race_all_text": {
     "en": "A race for all four skills. The rivals on {world} are the strongest of all. Places 1 to 3 win DNA and the most coins, and sometimes a relic. A lower place costs 1 life.",
-    "de": "Ein Rennen für alle vier Fähigkeiten. Die Rivalen auf {world} sind die stärksten von allen. Platz 1 bis 3 gewinnt DNA und das meiste Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben."
+    "de": "Ein Rennen für alle vier Fähigkeiten. Die Rivalen auf {world} sind die stärksten von allen. Platz 1 bis 3 gewinnt DNA und das meiste Gold und manchmal ein Relikt. Ein schlechterer Platz kostet 1 Leben.",
+    "ja": "4つの能力すべてを使うレース。{world}のライバルは最強です。1位から3位でDNAと一番多くのコイン、ときどきレリックももらえます。4位以下はライフが1減ります。"
   },
   "race_all_title": {
     "en": "Race for all skills",
-    "de": "Rennen für alle Fähigkeiten"
+    "de": "Rennen für alle Fähigkeiten",
+    "ja": "全能力のレース"
   },
   "map_all": {
     "en": "All four skills",
-    "de": "Alle vier Fähigkeiten"
+    "de": "Alle vier Fähigkeiten",
+    "ja": "4つの能力すべて"
   },
   "map_special_king_text": {
     "en": "One against one with a Beast or a King. It has all of your stats and +10 in every skill. Win a basic egg and {min} to {max} coins. Only one try per map, and losing costs nothing.",
-    "de": "Eins gegen eins gegen ein Beast oder einen König. Er hat alle deine Statuswerte und +10 in jeder Fähigkeit. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts."
+    "de": "Eins gegen eins gegen ein Beast oder einen König. Er hat alle deine Statuswerte und +10 in jeder Fähigkeit. Gewinne ein simples Ei und {min} bis {max} Gold. Nur ein Versuch pro Karte, und Verlieren kostet nichts.",
+    "ja": "ビーストかキングと1対1の勝負。相手の能力はきみと同じで、さらに全能力が+10されます。勝つとふつうのタマゴと{min}〜{max}コイン。挑戦はマップごとに1回だけで、負けても何も失いません。"
   },
   "map_boss_last_text": {
     "en": "The last race of the game, over all 4 terrains against Rex and 4 more rivals in full animal costumes. Places 1 to 3 win the {treasure}, an injector, DNA and coins, and finish the game. The first win on Normal also gives a light or dark egg.",
-    "de": "Das letzte Rennen des Spiels, über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und schaffen das Spiel. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei."
+    "de": "Das letzte Rennen des Spiels, über alle 4 Geländearten gegen Rex und 4 weitere Rivalen in vollen Tierkostümen. Platz 1 bis 3 gewinnen {treasure}, einen Injektor, DNA und Gold und schaffen das Spiel. Der erste Sieg auf Normal gibt auch ein helles oder dunkles Ei.",
+    "ja": "ゲーム最後のレース。Rexと、全身動物コスチュームのライバル4匹を相手に、4つの地形すべてを走ります。1位から3位で{treasure}、スタミナ注射、DNA、コインがもらえて、ゲームクリア！「ふつう」での初勝利では、光か闇のタマゴももらえます。"
   },
   "ending_title": {
     "en": "Congratulations!",
-    "de": "Glückwunsch!"
+    "de": "Glückwunsch!",
+    "ja": "おめでとう！"
   },
   "ending_text": {
     "en": "{name} beat all four islands. You finished Monster Garden!",
-    "de": "{name} hat alle vier Inseln geschafft. Du hast Monster Garden durchgespielt!"
+    "de": "{name} hat alle vier Inseln geschafft. Du hast Monster Garden durchgespielt!",
+    "ja": "{name}は4つの島をすべて制覇した。Monster Gardenクリア！"
   },
   "ending_back": {
     "en": "Back to the garden",
-    "de": "Zurück zum Garten"
+    "de": "Zurück zum Garten",
+    "ja": "ガーデンに戻る"
   },
   "ending_home": {
     "en": "Welcome home! The World Map starts again at {world}.",
-    "de": "Willkommen zu Hause! Die Weltkarte beginnt wieder auf {world}."
+    "de": "Willkommen zu Hause! Die Weltkarte beginnt wieder auf {world}.",
+    "ja": "おかえりなさい！ ワールドマップはまた{world}から始まるよ。"
   },
   "test_ending": {
     "en": "Watch the ending",
-    "de": "Das Ende ansehen"
+    "de": "Das Ende ansehen",
+    "ja": "エンディングを見る"
   },
   "champion_beast": {
     "en": "Beast",
-    "de": "Beast"
+    "de": "Beast",
+    "ja": "ビースト"
   },
   "champion_king": {
     "en": "King",
-    "de": "König"
+    "de": "König",
+    "ja": "キング"
   },
   "test_worlds": {
     "en": "Open all islands",
-    "de": "Alle Inseln öffnen"
+    "de": "Alle Inseln öffnen",
+    "ja": "すべての島を開放"
   },
   "test_worlds_done": {
     "en": "All islands are unlocked! Choose one with World Map, then Restart world.",
-    "de": "Alle Inseln sind freigeschaltet! Wähle eine über Weltkarte, dann Welt neu starten."
+    "de": "Alle Inseln sind freigeschaltet! Wähle eine über Weltkarte, dann Welt neu starten.",
+    "ja": "すべての島が開放されました！「ワールドマップ」から「ワールドをやり直す」で島を選べます。"
   },
   "boss_normal": {
     "en": "Normal",
-    "de": "Normal"
+    "de": "Normal",
+    "ja": "ふつう"
   },
   "boss_hard": {
     "en": "Hard",
-    "de": "Schwer"
+    "de": "Schwer",
+    "ja": "難しい"
   },
   "boss_vhard": {
     "en": "Very hard",
-    "de": "Sehr schwer"
+    "de": "Sehr schwer",
+    "ja": "とても難しい"
   },
   "boss_extreme": {
     "en": "Extreme",
-    "de": "Extrem"
+    "de": "Extrem",
+    "ja": "極限"
   },
   "race_won": {
     "en": "You won!",
-    "de": "Gewonnen!"
+    "de": "Gewonnen!",
+    "ja": "勝った！"
   },
   "race_lost": {
     "en": "You lost a life. {lives} left.",
-    "de": "Du hast ein Leben verloren. Noch {lives}."
+    "de": "Du hast ein Leben verloren. Noch {lives}.",
+    "ja": "ライフが1減った。残り{lives}。"
   },
   "special_won": {
     "en": "Special Boss defeated!",
-    "de": "Spezial Boss besiegt!"
+    "de": "Spezial Boss besiegt!",
+    "ja": "スペシャルボスに勝った！"
   },
   "special_lost": {
     "en": "The Special Boss was faster",
-    "de": "Der Spezial Boss war schneller"
+    "de": "Der Spezial Boss war schneller",
+    "ja": "スペシャルボスの方が速かった"
   },
   "special_used": {
     "en": "Already tried",
-    "de": "Schon versucht"
+    "de": "Schon versucht",
+    "ja": "挑戦済み"
   },
   "rested": {
     "en": "You rested and regained 1 life.",
-    "de": "Du hast gerastet und 1 Leben zurückbekommen."
+    "de": "Du hast gerastet und 1 Leben zurückbekommen.",
+    "ja": "ゆっくり休んで、ライフが1回復した。"
   },
   "rested_full": {
     "en": "You rested. Lives are already full.",
-    "de": "Du hast gerastet. Die Leben sind schon voll."
+    "de": "Du hast gerastet. Die Leben sind schon voll.",
+    "ja": "ゆっくり休んだ。ライフはもう満タン。"
   },
   "relic_choose": {
     "en": "Choose 1 relic. It lasts for this run.",
-    "de": "Wähle 1 Relikt. Es hält diesen Lauf."
+    "de": "Wähle 1 Relikt. Es hält diesen Lauf.",
+    "ja": "レリックを1つ選ぼう。効果は今回の冒険の間続くよ。"
   },
   "relic_taken": {
     "en": "You took: {name}",
-    "de": "Du hast genommen: {name}"
+    "de": "Du hast genommen: {name}",
+    "ja": "手に入れた：{name}"
   },
   "rarity_green": {
     "en": "common",
-    "de": "gewöhnlich"
+    "de": "gewöhnlich",
+    "ja": "コモン"
   },
   "rarity_blue": {
     "en": "rare",
-    "de": "selten"
+    "de": "selten",
+    "ja": "レア"
   },
   "rarity_purple": {
     "en": "epic",
-    "de": "episch"
+    "de": "episch",
+    "ja": "エピック"
   },
   "map_over": {
     "en": "Out of lives",
-    "de": "Keine Leben mehr"
+    "de": "Keine Leben mehr",
+    "ja": "ライフがなくなった"
   },
   "map_over_text": {
     "en": "Your run ended. You keep your monsters, DNA, coins, eggs and fruit, but your relics are gone.",
-    "de": "Dein Lauf ist zu Ende. Du behältst deine Monster, DNA, Gold, Eier und Früchte, aber deine Relikte sind weg."
+    "de": "Dein Lauf ist zu Ende. Du behältst deine Monster, DNA, Gold, Eier und Früchte, aber deine Relikte sind weg.",
+    "ja": "冒険はここで終わり。モンスター、DNA、コイン、タマゴ、フルーツは残りますが、レリックはなくなりました。"
   },
   "map_start_over": {
     "en": "Start Over",
-    "de": "Neu beginnen"
+    "de": "Neu beginnen",
+    "ja": "最初から"
   },
   "map_cleared": {
     "en": "{world} cleared!",
-    "de": "{world} geschafft!"
+    "de": "{world} geschafft!",
+    "ja": "{world}クリア！"
   },
   "map_cleared_text": {
     "en": "You beat the boss! A portal opens to {next}. You keep your lives and relics.",
-    "de": "Du hast den Boss besiegt! Ein Portal öffnet sich nach {next}. Du behältst deine Leben und Relikte."
+    "de": "Du hast den Boss besiegt! Ein Portal öffnet sich nach {next}. Du behältst deine Leben und Relikte.",
+    "ja": "ボスに勝った！{next}へのポータルが開きます。ライフとレリックはそのまま持っていけます。"
   },
   "map_next": {
     "en": "Into the portal",
-    "de": "Ins Portal"
+    "de": "Ins Portal",
+    "ja": "ポータルに入る"
   },
   "codex_relics": {
     "en": "Relics",
-    "de": "Relikte"
+    "de": "Relikte",
+    "ja": "レリック"
   },
   "codex_relics_note": {
     "en": "Relics come from chests, relic events, won races on the world map and the shop of the little dragon at the resting spots. They last until your lives are gone. Their bonuses count in races. A percentage counts from the monster's own stat.",
-    "de": "Relikte kommen aus Truhen, Relikt Events, gewonnenen Rennen auf der Weltkarte und aus dem Laden des kleinen Drachen an den Schlafplätzen. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen. Prozente zählen vom eigenen Wert des Monsters."
+    "de": "Relikte kommen aus Truhen, Relikt Events, gewonnenen Rennen auf der Weltkarte und aus dem Laden des kleinen Drachen an den Schlafplätzen. Sie halten, bis deine Leben weg sind. Ihre Boni zählen in Rennen. Prozente zählen vom eigenen Wert des Monsters.",
+    "ja": "レリックは宝箱、レリックイベント、ワールドマップのレースの勝利、休憩所にある小さなドラゴンのお店で手に入ります。ライフがなくなるまで使えます。ボーナスはレースで効果があります。%はモンスター自身の能力から計算します。"
   },
   "race_parts": {
     "en": "This race has {count} parts: {parts}.",
-    "de": "Dieses Rennen hat {count} Teile: {parts}."
+    "de": "Dieses Rennen hat {count} Teile: {parts}.",
+    "ja": "このレースは全{count}区間：{parts}。"
+  },
+  "parts_known": {
+    "en": "{count} {stat}",
+    "de": "{count} {stat}",
+    "ja": "{stat}×{count}"
   },
   "parts_random": {
     "en": "{count} random",
-    "de": "{count} zufällig"
+    "de": "{count} zufällig",
+    "ja": "ランダム×{count}"
   },
   "and": {
     "en": "and",
-    "de": "und"
+    "de": "und",
+    "ja": "と"
   },
   "start": {
     "en": "Start",
-    "de": "Start"
+    "de": "Start",
+    "ja": "スタート"
   },
   "intro_begin": {
     "en": "Click to begin",
-    "de": "Klick zum Anfangen"
+    "de": "Klick zum Anfangen",
+    "ja": "クリックでスタート"
   },
   "intro_skip": {
     "en": "Click: skip",
-    "de": "Klick: überspringen"
+    "de": "Klick: überspringen",
+    "ja": "クリックでスキップ"
   },
   "race_start_sign": {
     "en": "START",
-    "de": "START"
+    "de": "START",
+    "ja": "スタート"
   },
   "race_finish_sign": {
     "en": "FINISH",
-    "de": "ZIEL"
+    "de": "ZIEL",
+    "ja": "ゴール"
   },
   "race_go": {
     "en": "GO!",
-    "de": "LOS!"
+    "de": "LOS!",
+    "ja": "ゴー！"
   },
   "race_nitro": {
     "en": "NITRO · hold {key}",
-    "de": "NITRO · {key} halten"
+    "de": "NITRO · {key} halten",
+    "ja": "ニトロ · {key}長押し"
   },
   "race_dash": {
     "en": "DASH · {key}",
-    "de": "DASH · {key}"
+    "de": "DASH · {key}",
+    "ja": "ダッシュ · {key}"
   },
   "race_ready": {
     "en": "Ready",
-    "de": "Bereit"
+    "de": "Bereit",
+    "ja": "準備OK"
   },
   "race_speed": {
     "en": "Speed {speed}",
-    "de": "Tempo {speed}"
+    "de": "Tempo {speed}",
+    "ja": "スピード {speed}"
   },
   "race_your_stat": {
     "en": "Your {stat}: {value}",
-    "de": "Dein Wert {stat}: {value}"
+    "de": "Dein Wert {stat}: {value}",
+    "ja": "きみの{stat}：{value}"
   },
   "race_waiting": {
     "en": "Ready to race",
-    "de": "Bereit zum Rennen"
+    "de": "Bereit zum Rennen",
+    "ja": "準備完了"
   },
   "race_done": {
     "en": "Finished",
-    "de": "Im Ziel"
+    "de": "Im Ziel",
+    "ja": "ゴール"
   },
   "race_hard": {
     "en": "Struggling!",
-    "de": "Hat es schwer!"
+    "de": "Hat es schwer!",
+    "ja": "苦戦中！"
   },
   "race_easy": {
     "en": "Racing ahead!",
-    "de": "Zieht davon!"
+    "de": "Zieht davon!",
+    "ja": "絶好調！"
   },
   "race_even": {
     "en": "Keeping pace",
-    "de": "Hält mit"
+    "de": "Hält mit",
+    "ja": "いい勝負"
   },
   "race_section_run": {
     "en": "Run!",
-    "de": "Laufen!"
+    "de": "Laufen!",
+    "ja": "走れ！"
   },
   "race_section_climb": {
     "en": "Climb the wall!",
-    "de": "Kletterwand!"
+    "de": "Kletterwand!",
+    "ja": "壁を登れ！"
   },
   "race_section_swim": {
     "en": "Swim!",
-    "de": "Schwimmen!"
+    "de": "Schwimmen!",
+    "ja": "泳げ！"
   },
   "race_section_fly": {
     "en": "Fly!",
-    "de": "Fliegen!"
+    "de": "Fliegen!",
+    "ja": "飛べ！"
   },
   "race_finished": {
     "en": "{place} place!",
-    "de": "{place} Platz!"
+    "de": "{place} Platz!",
+    "ja": "{place}！"
   },
   "race_result": {
     "en": "You finished {place} of 6",
-    "de": "{place} Platz von 6"
+    "de": "{place} Platz von 6",
+    "ja": "6匹中{place}でゴール"
   },
   "race_outside": {
     "en": "Outside the top 3, so you lose 1 life and 1 love. The stop stays open, so you can try again.",
-    "de": "Nicht unter den ersten 3, also verlierst du 1 Leben und 1 Liebe. Der Stopp bleibt offen, du kannst es noch einmal versuchen."
+    "de": "Nicht unter den ersten 3, also verlierst du 1 Leben und 1 Liebe. Der Stopp bleibt offen, du kannst es noch einmal versuchen.",
+    "ja": "3位以内に入れなかったので、ライフと愛情が1ずつ減ります。このマスはまだ開いているので、もう一度挑戦できます。"
   },
   "race_help": {
     "en": "Your monster runs by itself. Hold nitro to burst ahead. The tank holds {nitro} seconds and doesn't refill. Tap dash for a short boost, ready again after {dash} seconds. Your rivals use both too. They get stronger with your monster's DNA, and in every skill they also get half of the bonus from your relics, animal parts and alignment.",
-    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch. Sie werden mit der DNA deines Monsters stärker und bekommen in jeder Fähigkeit auch die Hälfte des Bonus durch deine Relikte, Tierteile und Ausrichtung."
+    "de": "Dein Monster läuft von allein. Halte Nitro gedrückt, um loszuschießen. Der Tank reicht für {nitro} Sekunden und füllt sich nicht auf. Tippe auf Dash für einen kurzen Schub, nach {dash} Sekunden ist er wieder bereit. Deine Rivalen nutzen beides auch. Sie werden mit der DNA deines Monsters stärker und bekommen in jeder Fähigkeit auch die Hälfte des Bonus durch deine Relikte, Tierteile und Ausrichtung.",
+    "ja": "モンスターは自動で走ります。ニトロを長押しすると一気に加速！ タンクは{nitro}秒分で、補充はされません。ダッシュを押すと少しだけ加速し、{dash}秒後にまた使えます。ライバルも両方使います。ライバルはきみのモンスターのDNAに合わせて強くなり、レリック、動物パーツ、属性のボーナスも、能力ごとに半分もらえます。"
   },
   "key_change_nitro": {
     "en": "Nitro key: {key}",
-    "de": "Nitro Taste: {key}"
+    "de": "Nitro Taste: {key}",
+    "ja": "ニトロのキー：{key}"
   },
   "key_change_dash": {
     "en": "Dash key: {key}",
-    "de": "Dash Taste: {key}"
+    "de": "Dash Taste: {key}",
+    "ja": "ダッシュのキー：{key}"
   },
   "key_press": {
     "en": "Press a key…",
-    "de": "Drück eine Taste…"
+    "de": "Drück eine Taste…",
+    "ja": "キーを押してね…"
   },
   "key_space": {
     "en": "Space",
-    "de": "Leertaste"
+    "de": "Leertaste",
+    "ja": "スペース"
   },
   "key_shift": {
     "en": "Shift",
-    "de": "Umschalt"
+    "de": "Umschalt",
+    "ja": "Shift"
   },
   "stamina_less": {
     "en": "{name} lost 1 stamina and has {stamina} now. That happens every 10 races.",
-    "de": "{name} hat 1 Ausdauer verloren und jetzt noch {stamina}. Das passiert alle 10 Rennen."
+    "de": "{name} hat 1 Ausdauer verloren und jetzt noch {stamina}. Das passiert alle 10 Rennen.",
+    "ja": "{name}のスタミナが1減って、{stamina}になった。10レースごとに減るよ。"
   },
   "back": {
     "en": "Back",
-    "de": "Zurück"
+    "de": "Zurück",
+    "ja": "戻る"
   },
   "turn_phone": {
     "en": "Turn your phone sideways",
-    "de": "Dreh dein Handy quer"
+    "de": "Dreh dein Handy quer",
+    "ja": "スマホを横向きにしてね"
   },
   "full_screen": {
     "en": "Full screen on / off",
-    "de": "Vollbild an / aus"
+    "de": "Vollbild an / aus",
+    "ja": "全画面 オン / オフ"
   },
   "camera_free_on_touch": {
     "en": "Free camera! Joystick: fly · Arrows: up, down · Drag: look around · Camera button: back",
-    "de": "Freie Kamera! Joystick: fliegen · Pfeile: hoch, runter · Wischen: umsehen · Kamera-Knopf: zurück"
+    "de": "Freie Kamera! Joystick: fliegen · Pfeile: hoch, runter · Wischen: umsehen · Kamera-Knopf: zurück",
+    "ja": "フリーカメラ！ スティック：飛ぶ · 矢印：上、下 · ドラッグ：見まわす · カメラボタン：戻る"
   },
   "help_text_touch": {
     "en": "Drag: rotate camera · Two fingers: zoom · Double-tap: reset\nCamera button: fly freely with the joystick, tap again to come back\nTap a monster: it does a trick\nTap its name in the list: it comes to the middle\nTap the jukebox: next song\nTap the pirate chest: mystery chest\nEye button: hide or show all menus\nSmall arrows open and close the panels at the sides\nTap the open tab (Eggs, Fruit, DNA) again: hide the cards",
-    "de": "Wischen: Kamera drehen · Zwei Finger: Zoomen · Doppelt tippen: Zurücksetzen\nKamera-Knopf: mit dem Joystick frei fliegen, nochmal tippen: zurück\nTipp auf ein Monster: es macht einen Trick\nTipp auf seinen Namen in der Liste: es kommt in die Mitte\nTipp auf die Jukebox: nächstes Lied\nTipp auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf: alle Menüs aus- oder einblenden\nKleine Pfeile öffnen und schließen die Felder an den Seiten\nTipp nochmal auf den offenen Reiter (Eier, Früchte, DNA): Karten ausblenden"
+    "de": "Wischen: Kamera drehen · Zwei Finger: Zoomen · Doppelt tippen: Zurücksetzen\nKamera-Knopf: mit dem Joystick frei fliegen, nochmal tippen: zurück\nTipp auf ein Monster: es macht einen Trick\nTipp auf seinen Namen in der Liste: es kommt in die Mitte\nTipp auf die Jukebox: nächstes Lied\nTipp auf die Piratentruhe: geheimnisvolle Truhe\nAugen-Knopf: alle Menüs aus- oder einblenden\nKleine Pfeile öffnen und schließen die Felder an den Seiten\nTipp nochmal auf den offenen Reiter (Eier, Früchte, DNA): Karten ausblenden",
+    "ja": "ドラッグ：カメラを回す · 2本指：ズーム · ダブルタップ：リセット\nカメラボタン：スティックで自由に飛ぶ、もう一度タップで戻る\nモンスターをタップ：芸をする\nリストの名前をタップ：真ん中に来る\nジュークボックスをタップ：次の曲\n海賊の宝箱をタップ：ふしぎな宝箱\n目のボタン：メニューを隠す、表示する\n小さな矢印：横のパネルを開く、閉じる\n開いているタブ（タマゴ、フルーツ、DNA）をもう一度タップ：カードを隠す"
   },
   "map_help_touch": {
     "en": "Tap a stop: choose it\nDrag: spin the camera\nTwo fingers: zoom",
-    "de": "Tipp auf einen Stopp: wählen\nWischen: Kamera drehen\nZwei Finger: Zoomen"
+    "de": "Tipp auf einen Stopp: wählen\nWischen: Kamera drehen\nZwei Finger: Zoomen",
+    "ja": "マスをタップ：選ぶ\nドラッグ：カメラを回す\n2本指：ズーム"
   },
   "animations_click_touch": {
     "en": "When you tap a monster",
-    "de": "Beim Tippen auf ein Monster"
+    "de": "Beim Tippen auf ein Monster",
+    "ja": "モンスターをタップしたとき"
   },
   "tutorial_list_touch": {
     "en": "Here are all your monsters. Tap one to make it the active monster in your garden. The small arrow opens and closes the list.",
-    "de": "Hier sind alle deine Monster. Tipp eins an, damit es dein aktives Monster im Garten wird. Der kleine Pfeil öffnet und schließt die Liste."
+    "de": "Hier sind alle deine Monster. Tipp eins an, damit es dein aktives Monster im Garten wird. Der kleine Pfeil öffnet und schließt die Liste.",
+    "ja": "きみのモンスターはみんなここにいるよ。タップすると、ガーデンの主役になるよ。小さな矢印でリストを開いたり閉じたりできるよ。"
   },
   "tutorial_fruit_touch": {
     "en": "Fruit you buy in the Shop lands here. It raises your monster's love, and more love means it can dash more often in races. And if it is being naughty, you can punish it with the Naughty! button below its stats.",
-    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! unter seinen Werten bestrafen."
+    "de": "Früchte, die du im Shop kaufst, landen hier. Sie erhöhen die Liebe deines Monsters, und mehr Liebe heißt: Es kann in Rennen öfter dashen. Und wenn es frech ist, kannst du es mit dem Knopf Unartig! unter seinen Werten bestrafen.",
+    "ja": "ショップで買ったフルーツはここに入るよ。あげると愛情が上がって、レースでもっとたくさんダッシュできるよ。いたずらしたら、能力の下の「こらっ！」ボタンでおしおきもできるよ。"
   },
   "intro_begin_touch": {
     "en": "Tap to begin",
-    "de": "Tippen zum Anfangen"
+    "de": "Tippen zum Anfangen",
+    "ja": "タップでスタート"
   },
   "intro_skip_touch": {
     "en": "Tap: skip",
-    "de": "Tippen: überspringen"
+    "de": "Tippen: überspringen",
+    "ja": "タップでスキップ"
   },
   "race_nitro_touch": {
     "en": "NITRO · hold",
-    "de": "NITRO · halten"
+    "de": "NITRO · halten",
+    "ja": "ニトロ · 長押し"
   },
   "race_dash_touch": {
     "en": "DASH · tap",
-    "de": "DASH · tippen"
+    "de": "DASH · tippen",
+    "ja": "ダッシュ · タップ"
   },
   "start_perfect": {
     "en": "Perfect start!",
-    "de": "Perfekter Start!"
+    "de": "Perfekter Start!",
+    "ja": "パーフェクトスタート！"
   },
   "start_dash": {
     "en": "Dash!",
-    "de": "Dash!"
+    "de": "Dash!",
+    "ja": "ダッシュ！"
   },
   "start_help": {
     "en": "Tip: watch the bar during the countdown and press dash once. In the red part at the top it is a perfect start.",
-    "de": "Tipp: Achte beim Countdown auf den Balken und drück einmal Dash. Im roten Bereich ganz oben gibt es einen perfekten Start."
+    "de": "Tipp: Achte beim Countdown auf den Balken und drück einmal Dash. Im roten Bereich ganz oben gibt es einen perfekten Start.",
+    "ja": "ヒント：カウントダウン中のバーをよく見て、ダッシュを1回押そう。上の赤いところで押すとパーフェクトスタート！"
   },
   "first_race_title": {
     "en": "Your first race!",
-    "de": "Dein erstes Rennen!"
+    "de": "Dein erstes Rennen!",
+    "ja": "初めてのレース！"
   },
   "first_race_rival": {
     "en": "Quacky",
-    "de": "Quaki"
+    "de": "Quaki",
+    "ja": "ガーコ"
   },
   "first_race_text": {
     "en": "{rival} waddles over and wants to race {name}! Come in first to win your first animal part.",
-    "de": "{rival} watschelt herbei und will gegen {name} rennen! Werde Erster und gewinne dein erstes Tierteil."
+    "de": "{rival} watschelt herbei und will gegen {name} rennen! Werde Erster und gewinne dein erstes Tierteil.",
+    "ja": "{rival}がよちよちやってきて、{name}と競走したいみたい！ 1位になって、初めての動物パーツを手に入れよう。"
   },
   "first_race_won": {
     "en": "You won your first race!",
-    "de": "Du hast dein erstes Rennen gewonnen!"
+    "de": "Du hast dein erstes Rennen gewonnen!",
+    "ja": "初めてのレースに勝った！"
   },
   "first_race_prize": {
     "en": "{name} won a part of a hidden soul: {animal}! It wears the ears already. Look in Soul Link to change them.",
-    "de": "{name} hat einen Teil einer verborgenen Seele gewonnen: {animal}! Die Ohren trägt es schon. Unter Seelenverbindung kannst du sie wechseln."
+    "de": "{name} hat einen Teil einer verborgenen Seele gewonnen: {animal}! Die Ohren trägt es schon. Unter Seelenverbindung kannst du sie wechseln.",
+    "ja": "{name}は隠しソウルのパーツを手に入れた：{animal}！ 耳はもう着けているよ。ソウルリンクで変えられるよ。"
   },
   "shop_title": {
     "en": "Little dragon's shop",
-    "de": "Laden des kleinen Drachen"
+    "de": "Laden des kleinen Drachen",
+    "ja": "小さなドラゴンのお店"
   },
   "shop_visit": {
     "en": "Visit the shop",
-    "de": "Laden besuchen"
+    "de": "Laden besuchen",
+    "ja": "お店に行く"
   },
   "shop_hello": {
     "en": "Rawr! I am small, but my treasures are big. I swap each of your relics once for another one of the same rarity.",
-    "de": "Rawr! Ich bin klein, aber meine Schätze sind groß. Ich tausche jedes deiner Relikte einmal gegen ein anderes der gleichen Seltenheit."
+    "de": "Rawr! Ich bin klein, aber meine Schätze sind groß. Ich tausche jedes deiner Relikte einmal gegen ein anderes der gleichen Seltenheit.",
+    "ja": "ガオー！ 体は小さいけど、お宝は大きいよ。きみのレリックを、同じレア度の別のレリックと1回ずつ交換してあげる。"
   },
   "shop_no_relics": {
     "en": "Rawr! You have no relics to swap yet. But I have a secret one for you!",
-    "de": "Rawr! Du hast noch keine Relikte zum Tauschen. Aber ich habe ein geheimes für dich!"
+    "de": "Rawr! Du hast noch keine Relikte zum Tauschen. Aber ich habe ein geheimes für dich!",
+    "ja": "ガオー！ 交換できるレリックがまだないね。でも、ひみつのレリックがあるよ！"
   },
   "shop_give": {
     "en": "You give",
-    "de": "Du gibst"
+    "de": "Du gibst",
+    "ja": "わたす"
   },
   "shop_get": {
     "en": "You get",
-    "de": "Du bekommst"
+    "de": "Du bekommst",
+    "ja": "もらう"
   },
   "shop_swap": {
     "en": "Swap",
-    "de": "Tauschen"
+    "de": "Tauschen",
+    "ja": "交換"
   },
   "shop_swapped": {
     "en": "Swapped",
-    "de": "Getauscht"
+    "de": "Getauscht",
+    "ja": "交換済み"
   },
   "shop_secret": {
     "en": "Secret relic",
-    "de": "Geheimes Relikt"
+    "de": "Geheimes Relikt",
+    "ja": "ひみつのレリック"
   },
   "shop_secret_text": {
     "en": "A random relic you do not have yet. Mostly common, sometimes rare, very rarely epic.",
-    "de": "Ein zufälliges Relikt, das du noch nicht hast. Meist gewöhnlich, manchmal selten, sehr selten episch."
+    "de": "Ein zufälliges Relikt, das du noch nicht hast. Meist gewöhnlich, manchmal selten, sehr selten episch.",
+    "ja": "まだ持っていないレリックがランダムで1つ。ほとんどはコモン、ときどきレア、ごくまれにエピック。"
   },
   "shop_sold": {
     "en": "Sold",
-    "de": "Verkauft"
+    "de": "Verkauft",
+    "ja": "売り切れ"
   },
   "shop_leave": {
     "en": "Bye bye!",
-    "de": "Tschüss!"
+    "de": "Tschüss!",
+    "ja": "バイバイ！"
   },
   "achievements": {
     "en": "Achievements",
-    "de": "Achievements"
+    "de": "Achievements",
+    "ja": "実績"
   },
   "achievements_note": {
     "en": "Finished ones get a golden border. Press them to collect your coins.",
-    "de": "Fertige bekommen einen goldenen Rand. Drück darauf, um dein Gold abzuholen."
+    "de": "Fertige bekommen einen goldenen Rand. Drück darauf, um dein Gold abzuholen.",
+    "ja": "達成すると金色のわくがつきます。押してコインを受け取ろう。"
   },
   "achievements_easy": {
     "en": "Easy",
-    "de": "Leicht"
+    "de": "Leicht",
+    "ja": "かんたん"
   },
   "achievements_middle": {
     "en": "Medium",
-    "de": "Mittel"
+    "de": "Mittel",
+    "ja": "ふつう"
   },
   "achievements_hard": {
     "en": "Hard",
-    "de": "Schwer"
+    "de": "Schwer",
+    "ja": "難しい"
   },
   "achievement_collect": {
     "en": "Collect",
-    "de": "Abholen"
+    "de": "Abholen",
+    "ja": "受け取る"
   },
   "achievement_done": {
     "en": "Achievement unlocked!",
-    "de": "Achievement geschafft!"
+    "de": "Achievement geschafft!",
+    "ja": "実績を達成！"
   },
   "achievement_paid": {
     "en": "+{coins} coins",
-    "de": "+{coins} Gold"
+    "de": "+{coins} Gold",
+    "ja": "+{coins}コイン"
   }
 }

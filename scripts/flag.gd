@@ -20,6 +20,9 @@ func _draw() -> void:
 		var colors: Array[Color] = [Color("#1a1a1a"), Color("#dd0000"), Color("#ffce00")]
 		for i in 3:
 			draw_rect(Rect2(0, size.y * i / 3.0, size.x, size.y / 3.0 + 0.5), colors[i])
+	elif language == "ja":
+		draw_rect(all, Color.WHITE)
+		draw_circle(size / 2.0, size.y * 0.3, Color("#bc002d"), true, -1.0, true)
 	else:
 		var red := Color("#c8102e")
 		draw_rect(all, Color("#012169"))

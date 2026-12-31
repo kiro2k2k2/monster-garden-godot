@@ -4,7 +4,8 @@
     "tier": 1,
     "name": {
       "en": "Apple",
-      "de": "Apfel"
+      "de": "Apfel",
+      "ja": "リンゴ"
     },
     "price": 6,
     "love": 2,
@@ -15,7 +16,8 @@
     "tier": 2,
     "name": {
       "en": "Banana",
-      "de": "Banane"
+      "de": "Banane",
+      "ja": "バナナ"
     },
     "price": 10,
     "love": 3,
@@ -26,7 +28,8 @@
     "tier": 3,
     "name": {
       "en": "Strawberry",
-      "de": "Erdbeere"
+      "de": "Erdbeere",
+      "ja": "イチゴ"
     },
     "price": 17,
     "love": 5,
@@ -37,7 +40,8 @@
     "tier": 4,
     "name": {
       "en": "Orange",
-      "de": "Orange"
+      "de": "Orange",
+      "ja": "オレンジ"
     },
     "price": 27,
     "love": 7,
@@ -48,7 +52,8 @@
     "tier": 5,
     "name": {
       "en": "Grapes",
-      "de": "Trauben"
+      "de": "Trauben",
+      "ja": "ブドウ"
     },
     "price": 39,
     "love": 9,
@@ -59,7 +64,8 @@
     "tier": 6,
     "name": {
       "en": "Watermelon",
-      "de": "Wassermelone"
+      "de": "Wassermelone",
+      "ja": "スイカ"
     },
     "price": 54,
     "love": 12,
@@ -70,7 +76,8 @@
     "tier": 7,
     "name": {
       "en": "Peach",
-      "de": "Pfirsich"
+      "de": "Pfirsich",
+      "ja": "モモ"
     },
     "price": 75,
     "love": 15,
@@ -81,7 +88,8 @@
     "tier": 8,
     "name": {
       "en": "Pineapple",
-      "de": "Ananas"
+      "de": "Ananas",
+      "ja": "パイナップル"
     },
     "price": 102,
     "love": 18,
@@ -92,7 +100,8 @@
     "tier": 9,
     "name": {
       "en": "Mango",
-      "de": "Mango"
+      "de": "Mango",
+      "ja": "マンゴー"
     },
     "price": 138,
     "love": 22,
@@ -103,7 +112,8 @@
     "tier": 10,
     "name": {
       "en": "Dragonfruit",
-      "de": "Drachenfrucht"
+      "de": "Drachenfrucht",
+      "ja": "ドラゴンフルーツ"
     },
     "price": 192,
     "love": 28,

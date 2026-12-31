@@ -784,15 +784,15 @@ func _open_codex() -> void:
 func _open_language(first_time := false) -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 14)
-	lines.add_child(_label("Choose your language · Wähle deine Sprache", ""))
+	lines.add_child(_label("Choose your language · Wähle deine Sprache · 言語を選んでね", ""))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
 	lines.add_child(row)
-	for entry: Array in [["en", "English"], ["de", "Deutsch"]]:
-		var button := _button("", _choose_language.bind(entry[0]), "Plain")
+	for id: String in Rules.LANGUAGES:
+		var button := _button("", _choose_language.bind(id), "Plain")
 		button.toggle_mode = true
-		button.button_pressed = entry[0] == Game.settings.language
+		button.button_pressed = id == Game.settings.language
 		button.custom_minimum_size = Vector2(180, 104)
 		row.add_child(button)
 		var inside := VBoxContainer.new()
@@ -800,11 +800,11 @@ func _open_language(first_time := false) -> void:
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(inside)
 		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		inside.add_child(Flag.new(entry[0], 64))
-		var title := _label(entry[1], "")
+		inside.add_child(Flag.new(id, 64))
+		var title := _label(Rules.LANGUAGES[id], "")
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		inside.add_child(title)
-	_open_window("Language · Sprache", lines, [] if first_time else [["close", Callable()]])
+	_open_window("Language · Sprache · 言語", lines, [] if first_time else [["close", Callable()]])
 	_must_answer = first_time
 
 

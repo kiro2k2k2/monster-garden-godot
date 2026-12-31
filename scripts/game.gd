@@ -240,7 +240,7 @@ func _use(saved: Variant) -> bool:
 				settings[volume] = clampf(saved_settings[volume], 0.0, 1.0)
 		if Rules.songs.has(saved_settings.get("song")):
 			settings.song = saved_settings.song
-		if saved_settings.get("language") in ["en", "de"]:
+		if saved_settings.get("language") in Rules.LANGUAGES:
 			settings.language = saved_settings.language
 			Rules.language = settings.language
 		for key: String in ["key_nitro", "key_dash"]:

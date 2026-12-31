@@ -372,11 +372,10 @@ func _fill_track(lines: Control, track: Array[String], main: String) -> void:
 			random += 1
 	var names := PackedStringArray()
 	for part: String in known:
-		names.append("%d %s" % [known[part], Rules.text("stat_" + part)])
+		names.append(Rules.text("parts_known", {"count": known[part], "stat": Rules.text("stat_" + part)}))
 	if random > 0:
 		names.append(Rules.text("parts_random", {"count": random}))
-	var all := ", ".join(names.slice(0, -1)) + " %s " % Rules.text("and") + names[-1] if names.size() > 1 else names[0]
-	lines.add_child(_label(Rules.text("race_parts", {"count": track.size(), "parts": all}), ""))
+	lines.add_child(_label(Rules.text("race_parts", {"count": track.size(), "parts": Rules.list_of(names)}), ""))
 	_track_row(lines, track.map(func(part: String) -> String: return part if known.has(part) else ""))
 
 

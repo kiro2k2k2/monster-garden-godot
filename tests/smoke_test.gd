@@ -484,7 +484,7 @@ func _check_choosing() -> void:
 
 func _check_menus() -> void:
 	var hud: Node = _garden.hud
-	for language: String in ["de", "en"]:
+	for language: String in ["de", "ja", "en"]:
 		_rules.language = language
 		for tab: String in ["eggs", "fruit", "dna"]:
 			hud._open_tab(tab)
@@ -509,8 +509,46 @@ func _check_menus() -> void:
 	_check("closing gives them back", _garden.rig.keys_enabled)
 	var missing := 0
 	for key: String in _rules.texts:
-		missing += int(not (_rules.texts[key].has("en") and _rules.texts[key].has("de")))
-	_check("all %d texts exist in English and German" % _rules.texts.size(), missing == 0)
+		missing += int(not _rules.texts[key].has_all(_rules.LANGUAGES.keys()))
+	_check("all %d texts exist in %s" % [_rules.texts.size(), ", ".join(_rules.LANGUAGES.values())], missing == 0)
+	_check_words()
+
+
+## Every {"en": ...} in data/ has all languages with the same {values}, and the font has all letters.
+func _check_words() -> void:
+	var font: Font = load("res://scenes/ui_theme.tres").default_font
+	var value := RegEx.create_from_string("\\{\\w+\\}")
+	var bad := PackedStringArray()
+	var unknown := {}
+	var open: Array = [_rules.texts, _rules.fruits, _rules.brushes, _rules.worlds, _rules.treasures, _rules.animals_to_wear, _rules.songs, _rules.relics, _rules.achievements]
+	while not open.is_empty():
+		var item: Variant = open.pop_back()
+		if item is Array:
+			open.append_array(item)
+		elif item is Dictionary and not item.has("en"):
+			open.append_array(item.values())
+		elif item is Dictionary:
+			var values := {}
+			for language: String in _rules.LANGUAGES:
+				var words: String = item.get(language, "")
+				var found := {}
+				for one in value.search_all(words):
+					found[one.get_string()] = true
+				var sorted := found.keys()
+				sorted.sort()
+				values[sorted] = true
+				for letter in words:
+					if letter != "\n" and not font.has_char(letter.unicode_at(0)):
+						unknown[letter] = true
+				if words == "":
+					bad.append("%s of %s" % [language, item.en])
+			if values.size() > 1:
+				bad.append("values of " + item.en)
+	_check("every text has all languages with the same values %s" % ", ".join(bad), bad.is_empty())
+	_check("the fonts have every letter %s" % "".join(unknown.keys()), unknown.is_empty())
+	_rules.language = "ja"
+	_check("Japanese lines can break where a phrase starts", _rules.with_breaks("次のワールドへ、お店") == "次の\u200bワールドへ、\u200bお店" and _rules.with_breaks("勝った！」") == "勝った！」")
+	_rules.language = "en"
 
 
 func _souls_in_line(hud: Node) -> bool:
@@ -690,7 +728,7 @@ func _check_mystery_chest() -> void:
 			rivals = rivals and racer.data.equip.values().all(func(id: String) -> bool: return id not in _rules.hidden_animals)
 	_check("rivals never wear hidden souls", rivals)
 
-	for language: String in ["de", "en"]:
+	for language: String in ["de", "ja", "en"]:
 		_rules.language = language
 		hud.open_chest()
 		hud._open_chest_list()
@@ -1622,8 +1660,8 @@ func _check_achievements() -> void:
 	var list: Dictionary = _rules.achievements
 	var good := list.size() == 15
 	for id: String in list:
-		good = good and list[id].level in ["easy", "middle", "hard"] and list[id].name.has("de") and list[id].text.has("de") and ResourceLoader.exists("res://assets/icons/%s.png" % list[id].icon)
-	_check("15 achievements with a picture and texts in both languages", good)
+		good = good and list[id].level in ["easy", "middle", "hard"] and list[id].name.has_all(_rules.LANGUAGES.keys()) and list[id].text.has_all(_rules.LANGUAGES.keys()) and ResourceLoader.exists("res://assets/icons/%s.png" % list[id].icon)
+	_check("15 achievements with a picture and texts in all languages", good)
 	_game.progress = {}
 	_game.claimed.clear()
 	var news := []

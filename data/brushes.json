@@ -4,11 +4,13 @@
     "hue": 0.01,
     "color": {
       "en": "Cherry",
-      "de": "Kirsch"
+      "de": "Kirsch",
+      "ja": "チェリー"
     },
     "name": {
       "en": "Cherry Brush",
-      "de": "Kirsch Pinsel"
+      "de": "Kirsch Pinsel",
+      "ja": "チェリーブラシ"
     }
   },
   {
@@ -16,11 +18,13 @@
     "hue": 0.07,
     "color": {
       "en": "Orange",
-      "de": "Orange"
+      "de": "Orange",
+      "ja": "オレンジ"
     },
     "name": {
       "en": "Orange Brush",
-      "de": "Orange Pinsel"
+      "de": "Orange Pinsel",
+      "ja": "オレンジブラシ"
     }
   },
   {
@@ -28,11 +32,13 @@
     "hue": 0.12,
     "color": {
       "en": "Honey",
-      "de": "Honig"
+      "de": "Honig",
+      "ja": "ハニー"
     },
     "name": {
       "en": "Honey Brush",
-      "de": "Honig Pinsel"
+      "de": "Honig Pinsel",
+      "ja": "ハニーブラシ"
     }
   },
   {
@@ -40,11 +46,13 @@
     "hue": 0.16,
     "color": {
       "en": "Lemon",
-      "de": "Zitronen"
+      "de": "Zitronen",
+      "ja": "レモン"
     },
     "name": {
       "en": "Lemon Brush",
-      "de": "Zitronen Pinsel"
+      "de": "Zitronen Pinsel",
+      "ja": "レモンブラシ"
     }
   },
   {
@@ -52,11 +60,13 @@
     "hue": 0.27,
     "color": {
       "en": "Lime",
-      "de": "Limetten"
+      "de": "Limetten",
+      "ja": "ライム"
     },
     "name": {
       "en": "Lime Brush",
-      "de": "Limetten Pinsel"
+      "de": "Limetten Pinsel",
+      "ja": "ライムブラシ"
     }
   },
   {
@@ -64,11 +74,13 @@
     "hue": 0.4,
     "color": {
       "en": "Mint",
-      "de": "Minz"
+      "de": "Minz",
+      "ja": "ミント"
     },
     "name": {
       "en": "Mint Brush",
-      "de": "Minz Pinsel"
+      "de": "Minz Pinsel",
+      "ja": "ミントブラシ"
     }
   },
   {
@@ -76,11 +88,13 @@
     "hue": 0.5,
     "color": {
       "en": "Aqua",
-      "de": "Aqua"
+      "de": "Aqua",
+      "ja": "アクア"
     },
     "name": {
       "en": "Aqua Brush",
-      "de": "Aqua Pinsel"
+      "de": "Aqua Pinsel",
+      "ja": "アクアブラシ"
     }
   },
   {
@@ -88,11 +102,13 @@
     "hue": 0.56,
     "color": {
       "en": "Sky",
-      "de": "Himmel"
+      "de": "Himmel",
+      "ja": "スカイ"
     },
     "name": {
       "en": "Sky Brush",
-      "de": "Himmel Pinsel"
+      "de": "Himmel Pinsel",
+      "ja": "スカイブラシ"
     }
   },
   {
@@ -100,11 +116,13 @@
     "hue": 0.62,
     "color": {
       "en": "Blue",
-      "de": "Blau"
+      "de": "Blau",
+      "ja": "ブルー"
     },
     "name": {
       "en": "Blue Brush",
-      "de": "Blau Pinsel"
+      "de": "Blau Pinsel",
+      "ja": "ブルーブラシ"
     }
   },
   {
@@ -112,11 +130,13 @@
     "hue": 0.74,
     "color": {
       "en": "Violet",
-      "de": "Violett"
+      "de": "Violett",
+      "ja": "バイオレット"
     },
     "name": {
       "en": "Violet Brush",
-      "de": "Violett Pinsel"
+      "de": "Violett Pinsel",
+      "ja": "バイオレットブラシ"
     }
   },
   {
@@ -124,11 +144,13 @@
     "hue": 0.83,
     "color": {
       "en": "Magenta",
-      "de": "Magenta"
+      "de": "Magenta",
+      "ja": "マゼンタ"
     },
     "name": {
       "en": "Magenta Brush",
-      "de": "Magenta Pinsel"
+      "de": "Magenta Pinsel",
+      "ja": "マゼンタブラシ"
     }
   },
   {
@@ -136,11 +158,13 @@
     "hue": 0.92,
     "color": {
       "en": "Rose",
-      "de": "Rosé"
+      "de": "Rosé",
+      "ja": "ローズ"
     },
     "name": {
       "en": "Rose Brush",
-      "de": "Rosé Pinsel"
+      "de": "Rosé Pinsel",
+      "ja": "ローズブラシ"
     }
   }
 ]
